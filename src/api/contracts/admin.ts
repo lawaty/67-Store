@@ -126,6 +126,15 @@ export type AdminUserPageDto = {
   readonly skip: number
 }
 
+export type AdminUserProfileDto = {
+  readonly id: string
+  readonly game: string
+  readonly userId: string
+  readonly serverId: string
+  readonly playerName: string | null
+  readonly createdAt: string | null
+}
+
 export type AdminUserDetailDto = {
   readonly account: { readonly id: string; readonly email: string; readonly username: string; readonly clientId: string }
   readonly wallet: { readonly coinBalance: number }
@@ -148,6 +157,7 @@ export type AdminUserDetailDto = {
     readonly monthlyPaidCoins: number
   }
   readonly orders: readonly AdminUserOrderDto[]
+  readonly profiles: readonly AdminUserProfileDto[]
 }
 
 export type AdminClientProjectionDto = {

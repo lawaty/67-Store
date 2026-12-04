@@ -112,6 +112,7 @@ function fakeContainer(overrides: TestOverrides = {}): Container {
     confirmPayment: async () => paidOrder,
     fulfilOrder: async () => {},
     settleWalletFunding: async () => ({ ok: true as const, funding, depositId: null, alreadySettled: false }),
+    coinPurchasesEnabled: () => true,
     ...overrides,
   } as unknown as Container
 }

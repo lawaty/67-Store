@@ -870,7 +870,7 @@ export async function readUser(c: Container, id: string): Promise<AdminUserDetai
 
   const now = new Date()
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
-  const [wallet, entries, coinsConsumed30d, curve, override, orders, stats, levels] = await Promise.all([
+  const [wallet, entries, coinsConsumed30d, curve, override, orders, stats, levels, profiles] = await Promise.all([
     c.wallets.getOrCreate(account.clientId),
     c.wallets.listEntries(account.clientId, 20),
     readQualifyingVolume(c.activity, account.clientId, now),
@@ -879,6 +879,7 @@ export async function readUser(c: Container, id: string): Promise<AdminUserDetai
     c.orders.listByClient(account.clientId, 50),
     c.orders.summarizeByClient(account.clientId, monthStart),
     readVipLevels(c.settings, "mlbb"),
+    c.gamingProfiles.listByClient(account.clientId),
   ])
 
   const markupBasisPoints = await resolveClientMarkup(c.settings, "mlbb", {
@@ -927,6 +928,14 @@ export async function readUser(c: Container, id: string): Promise<AdminUserDetai
               : String(o.createdAt),
       }),
     ),
+    profiles: profiles.map((p) => ({
+      id: p.id,
+      game: p.game,
+      userId: p.userId,
+      serverId: p.serverId,
+      playerName: p.playerName ?? null,
+      createdAt: p.createdAt ?? null,
+    })),
   }
 }
 

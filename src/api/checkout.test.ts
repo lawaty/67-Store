@@ -140,7 +140,7 @@ describe("checkout", () => {
       products: {
         listActive: async () => [],
         listAll: async () => [],
-        upsertMany: async () => {},
+        upsertMany: async (products: readonly import("@/catalogue").Product[]) => [...products],
         deactivateExcept: async () => 0,
         appendCostHistory: async () => {},
       },
@@ -886,7 +886,7 @@ describe("checkout", () => {
     }))
     const placeOrder = vi.fn(async (args: Record<string, unknown>) => ({ order: { ...created, profileId: args.profileId as string }, promoError: null as null }))
     const container = fakeContainer({
-      gamingProfiles: { listByAccount: async () => [], add, remove: async () => {} },
+      gamingProfiles: { listByAccount: async () => [], listByClient: async () => [], add, remove: async () => {} },
       placeOrder: placeOrder as never,
       orders: {
         update: async () => {},
@@ -931,7 +931,7 @@ describe("checkout", () => {
     }))
     const placeOrder = vi.fn(async (args: Record<string, unknown>) => ({ order: { ...created, profileId: args.profileId as string }, promoError: null as null }))
     const container = fakeContainer({
-      gamingProfiles: { listByAccount: async () => [], add, remove: async () => {} },
+      gamingProfiles: { listByAccount: async () => [], listByClient: async () => [], add, remove: async () => {} },
       clients: { findById: async () => null, save: async () => {} },
       placeOrder: placeOrder as never,
       orders: {
@@ -969,7 +969,7 @@ describe("checkout", () => {
     const placeOrder = vi.fn(async (args: Record<string, unknown>) => ({ order: { ...created, profileId: args.profileId as string }, promoError: null as null }))
     const saved = { id: "p-saved", clientId: "c1", accountId: "a1", userId: "9", serverId: "8", game: "mlbb", playerName: "Saved", createdAt: null }
     const container = fakeContainer({
-      gamingProfiles: { listByAccount: async () => [saved], add, remove: async () => {} },
+      gamingProfiles: { listByAccount: async () => [saved], listByClient: async () => [], add, remove: async () => {} },
       placeOrder: placeOrder as never,
       orders: {
         update: async () => {},

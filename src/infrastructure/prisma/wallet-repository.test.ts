@@ -37,7 +37,10 @@ function makeDb(tx: Tx): PrismaClient {
     $transaction: vi.fn(async (fn: (t: Tx) => Promise<unknown>) => fn(tx)),
     wallet: {
       upsert: vi.fn(),
-      findFirst: vi.fn(),
+      findUnique: vi.fn(),
+    },
+    walletEntry: {
+      findUnique: vi.fn(),
     },
   } as unknown as PrismaClient
 }
@@ -263,7 +266,7 @@ describe("createPrismaWalletRepository (mocked Prisma)", () => {
   it("findEntryByReference returns a mapped entry and null when absent", async () => {
     const db = {
       $transaction: vi.fn(),
-      wallet: { upsert: vi.fn(), findFirst: vi.fn() },
+      wallet: { upsert: vi.fn(), findUnique: vi.fn() },
       walletEntry: { findUnique: vi.fn() },
     } as unknown as PrismaClient
     const createdAt = new Date("2026-11-10T00:00:00.000Z")
@@ -294,6 +297,25 @@ describe("createPrismaWalletRepository (mocked Prisma)", () => {
     expect(tx.wallet.update).toHaveBeenCalledWith({ where: { id: "w1" }, data: { coinBalance: { increment: 30 } } })
     expect(tx.walletEntry.delete).toHaveBeenCalledTimes(1)
     expect(tx.walletEntry.delete).toHaveBeenCalledWith({ where: { id: "e1" } })
+  })
+
+  it("getOrCreate returns the same global wallet for repeated calls", async () => {
+    const db = makeDb(makeTx())
+    ;(db.wallet.upsert as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: "wallet-1",
+      clientId: "client-1",
+      coinBalance: 7,
+      createdAt: new Date(),
+    })
+    const repo = createPrismaWalletRepository(db)
+
+    const a = await repo.getOrCreate("client-1")
+    const b = await repo.getOrCreate("client-1")
+
+    expect(a).toEqual({ clientId: "client-1", coinBalance: 7 })
+    expect(b).toEqual({ clientId: "client-1", coinBalance: 7 })
+    expect(db.wallet.upsert).toHaveBeenNthCalledWith(1, { where: { clientId: "client-1" }, create: { clientId: "client-1" }, update: {} })
+    expect(db.wallet.upsert).toHaveBeenNthCalledWith(2, { where: { clientId: "client-1" }, create: { clientId: "client-1" }, update: {} })
   })
 })
 

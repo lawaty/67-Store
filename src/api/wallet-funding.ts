@@ -27,6 +27,7 @@ export async function quoteWalletFunding(
   c: Container,
   input: { readonly currency: unknown; readonly amountMinor: unknown },
 ): Promise<{ readonly ok: true; readonly quote: WalletFundingQuoteDto } | { readonly ok: false; readonly error: string }> {
+  if (!c.coinPurchasesEnabled() || !c.fakeRailsEnabled()) return { ok: false, error: "not_found" }
   if (!isFundingCurrency(input.currency) || !isValidAmountMinor(input.amountMinor)) {
     return { ok: false, error: "amount" }
   }
@@ -52,6 +53,7 @@ export async function startWalletFunding(
   c: Container,
   input: { readonly clientId: string; readonly currency: unknown; readonly amountMinor: unknown },
 ): Promise<{ readonly ok: true; readonly redirectUrl: string } | { readonly ok: false; readonly error: string }> {
+  if (!c.coinPurchasesEnabled() || !c.fakeRailsEnabled()) return { ok: false, error: "not_found" }
   if (input.clientId.trim() === "" || !isFundingCurrency(input.currency) || !isValidAmountMinor(input.amountMinor)) {
     return { ok: false, error: "amount" }
   }

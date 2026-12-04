@@ -75,5 +75,6 @@ describe("POST /api/jobs/poll", () => {
       refundRetries: { checked: 2, refunded: 1, failed: 1 },
     })
     expect(pollMock).toHaveBeenCalledTimes(1)
+    expect(retryFailedRefundsMock).toHaveBeenCalledTimes(1)
   })
 })

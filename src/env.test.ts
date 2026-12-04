@@ -20,6 +20,7 @@ describe("readEnv", () => {
       jobsSecret: "",
       allowFakeFulfilment: false,
       allowFakePayments: false,
+      coinPurchasesEnabled: false,
       paymobApiKey: "",
       paymobPublicKey: "",
       paymobIntegrationIdCard: "",
@@ -132,6 +133,7 @@ describe("readEnv", () => {
       jobsSecret: "",
       allowFakeFulfilment: false,
       allowFakePayments: false,
+      coinPurchasesEnabled: false,
       paymobApiKey: "",
       paymobPublicKey: "",
       paymobIntegrationIdCard: "",
@@ -147,6 +149,13 @@ describe("readEnv", () => {
     expect(readEnv({ G2BULK_API_KEY: "k", ALLOW_FAKE_PAYMENTS: "true" }).allowFakePayments).toBe(true);
     expect(readEnv({ G2BULK_API_KEY: "k" }).allowFakePayments).toBe(false);
     expect(readEnv({ G2BULK_API_KEY: "k", ALLOW_FAKE_PAYMENTS: "false" }).allowFakePayments).toBe(false);
+  });
+
+  it("should parse ALLOW_COIN_PURCHASES", () => {
+    expect(readEnv({ G2BULK_API_KEY: "k", ALLOW_COIN_PURCHASES: "true" }).coinPurchasesEnabled).toBe(true);
+    expect(readEnv({ G2BULK_API_KEY: "k", ALLOW_COIN_PURCHASES: "TRUE" }).coinPurchasesEnabled).toBe(true);
+    expect(readEnv({ G2BULK_API_KEY: "k" }).coinPurchasesEnabled).toBe(false);
+    expect(readEnv({ G2BULK_API_KEY: "k", ALLOW_COIN_PURCHASES: "false" }).coinPurchasesEnabled).toBe(false);
   });
 
   it("should accept paymob as PAYMENT_PROVIDER", () => {

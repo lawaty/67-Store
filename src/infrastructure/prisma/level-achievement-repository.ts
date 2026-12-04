@@ -1,6 +1,7 @@
 /**
  * Prisma adapter for `LevelAchievementRepository`: upserts earned levels with
  * first-earn-wins semantics so repeated evaluation never rewrites the snapshot.
+ * Earned levels are global per client (not per treasury).
  */
 import type { PrismaClient } from "@prisma/client"
 import type { EarnedLevel, LevelAchievementRepository } from "@/ordering"
@@ -22,7 +23,12 @@ export function createPrismaLevelAchievementRepository(db: PrismaClient): LevelA
         throw new RangeError("earnedAt must be a valid date")
       }
       await db.levelAchievement.upsert({
-        where: { clientId_levelKey: { clientId: input.clientId, levelKey: input.levelKey } },
+        where: {
+          clientId_levelKey: {
+            clientId: input.clientId,
+            levelKey: input.levelKey,
+          },
+        },
         create: {
           clientId: input.clientId,
           levelKey: input.levelKey,

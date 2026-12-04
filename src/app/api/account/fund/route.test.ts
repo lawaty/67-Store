@@ -4,14 +4,20 @@ import { NextRequest } from "next/server"
 const quoteDepositMock = vi.fn()
 const startWalletFundingMock = vi.fn()
 const sessionFromRequestMock = vi.fn()
+const coinPurchasesEnabledMock = vi.fn()
 
 vi.mock("@/api/container", () => ({
   getContainer: () => ({
+    coinPurchasesEnabled: () => coinPurchasesEnabledMock(),
+    fakeRailsEnabled: () => true,
     quoteDeposit: (...args: unknown[]) => quoteDepositMock(...args),
     startWalletFunding: (...args: unknown[]) => startWalletFundingMock(...args),
   }),
 }))
-vi.mock("@/api/auth", () => ({ sessionFromRequest: (request: Request) => sessionFromRequestMock(request) }))
+vi.mock("@/api/auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/auth")>()
+  return { ...actual, sessionFromRequest: (request: Request) => sessionFromRequestMock(request) }
+})
 
 const { GET, POST } = await import("./route")
 
@@ -30,6 +36,7 @@ function postFund(body: unknown): Promise<Response> {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  coinPurchasesEnabledMock.mockReturnValue(true)
   sessionFromRequestMock.mockReturnValue({ accountId: "a1", clientId: "c1" })
   quoteDepositMock.mockResolvedValue({
     ok: true,
@@ -130,5 +137,37 @@ describe("POST /api/account/fund", () => {
       currency: "EGP",
       amountMinor: 10000,
     })
+  })
+})
+
+describe("flag OFF", () => {
+  beforeEach(() => {
+    coinPurchasesEnabledMock.mockReturnValue(false)
+  })
+
+  it("authenticated GET returns 404 with not_found and does not call quote", async () => {
+    const response = await getFund("?currency=EGP&amountMinor=10000")
+
+    expect(response.status).toBe(404)
+    await expect(response.json()).resolves.toEqual({ error: "not_found" })
+    expect(quoteDepositMock).not.toHaveBeenCalled()
+  })
+
+  it("authenticated POST returns 404 with not_found and does not call start", async () => {
+    const response = await postFund({ currency: "EGP", amountMinor: 10000 })
+
+    expect(response.status).toBe(404)
+    await expect(response.json()).resolves.toEqual({ error: "not_found" })
+    expect(startWalletFundingMock).not.toHaveBeenCalled()
+  })
+
+  it("unauthenticated still returns 401", async () => {
+    sessionFromRequestMock.mockReturnValue(null)
+
+    const response = await getFund("?currency=EGP&amountMinor=10000")
+
+    expect(response.status).toBe(401)
+    await expect(response.json()).resolves.toEqual({ error: "unauthorized" })
+    expect(quoteDepositMock).not.toHaveBeenCalled()
   })
 })

@@ -31,6 +31,7 @@ export async function readFakePayment(c: Container, reference: string): Promise<
   }
   const funding = await c.walletFundings.findByReference(reference)
   if (funding !== null) {
+    if (!c.coinPurchasesEnabled()) return null
     return {
       amount: money(funding.amountMinor, funding.currency as CurrencyCode),
       provider: funding.provider,

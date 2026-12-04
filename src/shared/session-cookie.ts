@@ -12,7 +12,7 @@ type CookieOptions = {
   sameSite: "lax"
   path: "/"
   secure: boolean
-  maxAge: number
+  maxAge?: number
 }
 
 type Cookie = {
@@ -21,7 +21,7 @@ type Cookie = {
   options: CookieOptions
 }
 
-function cookie(name: string, token: string, maxAge: number): Cookie {
+function cookie(name: string, token: string, maxAge?: number): Cookie {
   return {
     name,
     value: token,
@@ -30,7 +30,7 @@ function cookie(name: string, token: string, maxAge: number): Cookie {
       sameSite: "lax",
       path: "/",
       secure: process.env.NODE_ENV === "production",
-      maxAge,
+      ...(maxAge === undefined ? {} : { maxAge }),
     },
   }
 }

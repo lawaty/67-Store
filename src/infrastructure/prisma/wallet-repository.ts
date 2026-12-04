@@ -4,7 +4,7 @@
  * consistency.
  */
 import type { PrismaClient } from "@prisma/client"
-import { WalletRepository, Wallet, WalletEntry } from "@/wallet"
+import { WalletRepository } from "@/wallet"
 import { assertPositiveCoins } from "@/wallet"
 
 function isUniqueViolation(e: unknown): boolean {
@@ -126,7 +126,7 @@ export function createPrismaWalletRepository(db: PrismaClient): WalletRepository
       }
     },
     listEntries: async (clientId: string, limit: number) => {
-      const row = await db.wallet.findFirst({
+      const row = await db.wallet.findUnique({
         where: { clientId },
         include: {
           entries: {

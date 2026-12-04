@@ -59,6 +59,7 @@ export function SiteHeader({ locale, method }: { locale: Locale; method: UrlMeth
           <Link className="brand" href="/" onClick={() => setOpen(false)}>
             <img src={brand.logo64} srcSet={`${brand.logo64} 1x, ${brand.logo128} 2x`} alt="" width={47} height={32} decoding="async" />
           </Link>
+          <span className="brand-beta">{t(locale, "header.beta")}</span>
           <nav className="ms-auto hidden items-center gap-1 md:flex">{nav}</nav>
           <div className="ms-auto flex items-center gap-2 md:ms-0">
             <UserMenu locale={locale} method={method} />

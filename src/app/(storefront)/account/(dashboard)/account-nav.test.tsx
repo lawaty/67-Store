@@ -40,13 +40,13 @@ describe("AccountNav", () => {
   it("marks profiles active by default on /account", () => {
     renderNav("/account")
     expect(screen.getByRole("link", { name: /profiles/i }).getAttribute("aria-current")).toBe("page")
-    expect(screen.getByRole("link", { name: /wallet/i }).getAttribute("aria-current")).toBeNull()
+    expect(screen.getByRole("link", { name: /store coins/i }).getAttribute("aria-current")).toBeNull()
   })
 
   it("marks the requested tab active for ?tab=", () => {
     renderNav("/account", "tab=orders")
     expect(screen.getByRole("link", { name: /orders/i }).getAttribute("aria-current")).toBe("page")
-    expect(screen.getByRole("link", { name: /wallet/i }).getAttribute("aria-current")).toBeNull()
+    expect(screen.getByRole("link", { name: /store coins/i }).getAttribute("aria-current")).toBeNull()
   })
 
   it("marks profiles active for ?tab=profiles and on /account/profiles", () => {
@@ -60,7 +60,7 @@ describe("AccountNav", () => {
   it("links profiles to the dedicated page and other sections to their tabs", () => {
     renderNav("/account")
     expect(screen.getByRole("link", { name: /profiles/i }).getAttribute("href")).toBe("/account/profiles")
-    expect(screen.getByRole("link", { name: /wallet/i }).getAttribute("href")).toBe("/account?tab=wallet")
+    expect(screen.getByRole("link", { name: /store coins/i }).getAttribute("href")).toBe("/account?tab=wallet")
     expect(screen.getByRole("link", { name: /levels/i }).getAttribute("href")).toBe("/account?tab=levels")
   })
 

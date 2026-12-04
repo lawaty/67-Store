@@ -19,14 +19,14 @@ afterEach(() => {
 })
 
 describe("FundWalletDialog", () => {
-  it("renders a Fund wallet button that opens the dialog form", () => {
+  it("renders a Buy store coins button that opens the dialog form", () => {
     render(<FundWalletDialog locale="en" />)
 
-    expect(screen.getByRole("button", { name: /Fund wallet/i })).toBeTruthy()
+    expect(screen.getByRole("button", { name: /Buy store coins/i })).toBeTruthy()
     expect(screen.getByLabelText("Amount")).toBeTruthy()
     expect(screen.getByLabelText("Currency")).toBeTruthy()
 
-    fireEvent.click(screen.getByRole("button", { name: /Fund wallet/i }))
+    fireEvent.click(screen.getByRole("button", { name: /Buy store coins/i }))
     expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalled()
   })
 

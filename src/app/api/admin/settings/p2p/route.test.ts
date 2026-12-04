@@ -5,7 +5,10 @@ const saveP2pSettingsMock = vi.fn()
 const isAdminRequestMock = vi.fn()
 
 vi.mock("@/api/container", () => ({ getContainer: () => ({ settings: {} }) }))
-vi.mock("@/api/auth", () => ({ isAdminRequest: (request: Request) => isAdminRequestMock(request) }))
+vi.mock("@/api/auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/auth")>()
+  return { ...actual, isAdminRequest: (request: Request) => isAdminRequestMock(request) }
+})
 vi.mock("@/api/admin", () => ({ saveP2pSettings: (...args: unknown[]) => saveP2pSettingsMock(...args) }))
 
 const { POST } = await import("./route")

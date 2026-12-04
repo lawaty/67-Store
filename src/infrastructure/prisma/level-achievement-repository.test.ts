@@ -111,4 +111,16 @@ describe("createPrismaLevelAchievementRepository.listByClient", () => {
       { levelKey: "mythic", coins: 1000, title: "Mythic", icon: "gem", color: "gold", earnedAt: iso },
     ])
   })
+
+  it("earn and listByClient stay keyed only by client (global scope)", async () => {
+    const { db, upsert, findMany } = makeDb()
+    const repo = createPrismaLevelAchievementRepository(db)
+    await repo.earn({ clientId: "c1", levelKey: "epic", coins: 0, title: "Epic", icon: "shield", color: "sky", earnedAt: iso })
+    await repo.listByClient("c1")
+
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { clientId_levelKey: { clientId: "c1", levelKey: "epic" } } }),
+    )
+    expect(findMany).toHaveBeenCalledWith({ where: { clientId: "c1" }, orderBy: [{ coins: "asc" }] })
+  })
 })

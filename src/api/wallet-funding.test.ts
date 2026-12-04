@@ -4,6 +4,8 @@ import { quoteWalletFunding, startWalletFunding } from "./wallet-funding"
 
 function fakeContainer(overrides: Partial<Container> = {}): Container {
   return {
+    coinPurchasesEnabled: () => true,
+    fakeRailsEnabled: () => true,
     quoteDeposit: vi.fn(async () => ({
       ok: true as const,
       quote: {
@@ -134,5 +136,27 @@ describe("startWalletFunding", () => {
 
     expect(result).toEqual({ ok: false, error: "rate" })
     expect(startWallet).toHaveBeenCalledWith({ clientId: "c1", currency: "EGP", amountMinor: 10000 })
+  })
+})
+
+describe("flag OFF", () => {
+  it("quoteWalletFunding returns not_found and does not call quoteDeposit", async () => {
+    const quoteDeposit = vi.fn(async () => ({ ok: true as const, quote: {} as never }))
+    const container = fakeContainer({ coinPurchasesEnabled: () => false, quoteDeposit: quoteDeposit as never })
+
+    const result = await quoteWalletFunding(container, { currency: "EGP", amountMinor: 10000 })
+
+    expect(result).toEqual({ ok: false, error: "not_found" })
+    expect(quoteDeposit).not.toHaveBeenCalled()
+  })
+
+  it("startWalletFunding returns not_found and does not call startWalletFunding dep", async () => {
+    const startWallet = vi.fn(async () => ({ ok: true as const, funding: {} as never, redirectUrl: "/x" }))
+    const container = fakeContainer({ coinPurchasesEnabled: () => false, startWalletFunding: startWallet as never })
+
+    const result = await startWalletFunding(container, { clientId: "c1", currency: "EGP", amountMinor: 10000 })
+
+    expect(result).toEqual({ ok: false, error: "not_found" })
+    expect(startWallet).not.toHaveBeenCalled()
   })
 })

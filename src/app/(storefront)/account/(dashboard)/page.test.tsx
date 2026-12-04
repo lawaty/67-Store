@@ -110,7 +110,7 @@ describe("AccountPage", () => {
     const { container } = await renderPage("wallet")
 
     const heading = screen.getByRole("heading", { level: 1 })
-    expect(heading.textContent?.toLowerCase()).toContain("wallet")
+    expect(heading.textContent?.toLowerCase()).toContain("store coins")
     expect(screen.getAllByText("player").length).toBeGreaterThan(0)
     expect(screen.getAllByText("player@example.com").length).toBeGreaterThan(0)
 
@@ -123,7 +123,7 @@ describe("AccountPage", () => {
 
   it("renders the funded toast when ?funded=1", async () => {
     const { container } = await renderPage("wallet", "1")
-    expect(container.querySelector('[role="status"]')?.textContent).toContain("Coins added to your wallet")
+    expect(container.querySelector('[role="status"]')?.textContent).toContain("Store coins added to your store credit")
   })
 
   it("orders tab shows Player/Date headers, named player, id·server fallback, and date", async () => {

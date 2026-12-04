@@ -14,6 +14,7 @@ import { join } from "node:path"
 beforeEach(() => {
   process.env.FAKE_PAYMENTS_FILE = "/nonexistent/fake-payments"
   process.env.FAKE_FULFILMENT_FILE = "/nonexistent/fake-fulfilment"
+  process.env.COIN_PURCHASES_FILE = "/nonexistent/coin-purchases-enabled"
 })
 
 function createMemoryDb(initialSettings: Record<string, string> = {}) {
@@ -489,6 +490,14 @@ describe("createContainer payment mode dispatch", () => {
 
     const on = createContainer(readEnv({ G2BULK_API_KEY: "k", ALLOW_FAKE_PAYMENTS: "true" }), createMemoryDb().db)
     await expect(on.fakePaymentsEnabled()).resolves.toBe(true)
+  })
+
+  it("coinPurchasesEnabled follows the coin-purchases-enabled flag", () => {
+    const off = createContainer(readEnv({ G2BULK_API_KEY: "k" }), createMemoryDb().db)
+    expect(off.coinPurchasesEnabled()).toBe(false)
+
+    const on = createContainer(readEnv({ G2BULK_API_KEY: "k", ALLOW_COIN_PURCHASES: "true" }), createMemoryDb().db)
+    expect(on.coinPurchasesEnabled()).toBe(true)
   })
 
   it("paymentProviderAvailable follows the fake-payments flag", async () => {

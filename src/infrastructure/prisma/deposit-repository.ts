@@ -36,7 +36,9 @@ export function createPrismaDepositRepository(db: PrismaClient): DepositReposito
       })
     },
     list: async () => {
-      const rows = await db.deposit.findMany({ orderBy: { createdAt: "asc" } })
+      const rows = await db.deposit.findMany({
+        orderBy: { createdAt: "asc" },
+      })
       return rows.map((row) =>
         deposit({
           id: row.id,
@@ -53,6 +55,7 @@ export function createPrismaDepositRepository(db: PrismaClient): DepositReposito
     },
     listByClient: async (clientId: string, limit: number) => {
       assertPositiveSafeInteger(limit)
+      // Customer-facing funding history is global across treasuries.
       const rows = await db.deposit.findMany({
         where: { clientId },
         orderBy: { createdAt: "asc" },
@@ -74,7 +77,10 @@ export function createPrismaDepositRepository(db: PrismaClient): DepositReposito
     },
     listRecent: async (limit: number) => {
       assertPositiveSafeInteger(limit)
-      const rows = await db.deposit.findMany({ orderBy: { createdAt: "desc" }, take: limit })
+      const rows = await db.deposit.findMany({
+        orderBy: { createdAt: "desc" },
+        take: limit,
+      })
       return rows.map((row) =>
         deposit({
           id: row.id,

@@ -103,7 +103,7 @@ describe("AccountSummary", () => {
 
     expect(screen.getByText("250")).toBeTruthy()
     expect(screen.getByText("Silver")).toBeTruthy()
-    expect(screen.getByRole("button", { name: /Fund wallet/i })).toBeTruthy()
+    expect(screen.getByRole("button", { name: /Buy store coins/i })).toBeTruthy()
     expect(hrefs).not.toContain("/account/fund")
     expect(hrefs).toContain("/account/profiles")
     expect(screen.getAllByText("Default player").length).toBeGreaterThan(0)
@@ -112,7 +112,7 @@ describe("AccountSummary", () => {
 
   it("hides fund link when fundingAvailable is false", () => {
     render(<AccountSummary account={{ ...accountFixture, fundingAvailable: false }} locale="en" />)
-    expect(screen.queryByRole("button", { name: /Fund wallet/i })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Buy store coins/i })).toBeNull()
     const links = screen.getAllByRole("link")
     const hrefs = links.map((link) => link.getAttribute("href"))
     expect(hrefs).not.toContain("/account/fund")

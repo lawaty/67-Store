@@ -15,19 +15,30 @@ function safePositiveInt(value: unknown, name: string): number {
   return n
 }
 
+function toDomain(r: { id: string; distributorId: string; name: string; costMinor: number; currency: string; game: string; active: boolean; syncedAt: Date }): Product {
+  return product({
+    id: r.id,
+    distributorId: r.distributorId,
+    name: r.name,
+    cost: money(r.costMinor, r.currency as CurrencyCode),
+    game: r.game,
+    active: r.active,
+    syncedAt: r.syncedAt,
+  })
+}
+
 export function createPrismaProductRepository(db: PrismaClient): ProductRepository & CostHistoryReader {
   return {
     upsertMany: async (products: readonly Product[]) => {
       if (products.length === 0) {
-        return
+        return []
       }
       await db.$transaction(
         products.map((p) => {
-          const game = p.id.includes(":") ? p.id.split(":")[0] : ""
+          const game = p.id.includes(":") ? p.id.split(":")[0] : p.game
           return db.product.upsert({
-            where: { id: p.id },
+            where: { game_distributorId: { game, distributorId: p.distributorId } },
             create: {
-              id: p.id,
               game,
               distributorId: p.distributorId,
               name: p.name,
@@ -37,7 +48,6 @@ export function createPrismaProductRepository(db: PrismaClient): ProductReposito
               syncedAt: new Date(),
             },
             update: {
-              distributorId: p.distributorId,
               name: p.name,
               costMinor: p.cost.minor,
               currency: p.cost.currency,
@@ -47,40 +57,35 @@ export function createPrismaProductRepository(db: PrismaClient): ProductReposito
           })
         })
       )
+      const rows = await db.product.findMany({
+        where: {
+          OR: products.map((p) => {
+            const game = p.id.includes(":") ? p.id.split(":")[0] : p.game
+            return { game, distributorId: p.distributorId }
+          }),
+        },
+      })
+      const byKey = new Map(rows.map((r) => [`${r.game}:${r.distributorId}`, r]))
+      return products.map((p) => {
+        const game = p.id.includes(":") ? p.id.split(":")[0] : p.game
+        const row = byKey.get(`${game}:${p.distributorId}`)
+        if (!row) throw new Error(`Persisted product missing for ${game}:${p.distributorId}`)
+        return toDomain(row)
+      })
     },
     listActive: async (game: string) => {
       const rows = await db.product.findMany({
         where: { game, active: true },
         orderBy: { costMinor: "asc" },
       })
-      return rows.map((r) =>
-        product({
-          id: r.id,
-          distributorId: r.distributorId,
-          name: r.name,
-          cost: money(r.costMinor, r.currency as CurrencyCode),
-          game: r.game,
-          active: r.active,
-          syncedAt: r.syncedAt,
-        })
-      )
+      return rows.map(toDomain)
     },
     listAll: async (game: string) => {
       const rows = await db.product.findMany({
         where: { game },
         orderBy: [{ distributorId: "asc" }, { name: "asc" }],
       })
-      return rows.map((r) =>
-        product({
-          id: r.id,
-          distributorId: r.distributorId,
-          name: r.name,
-          cost: money(r.costMinor, r.currency as CurrencyCode),
-          game: r.game,
-          active: r.active,
-          syncedAt: r.syncedAt,
-        })
-      )
+      return rows.map(toDomain)
     },
     deactivateExcept: async (game: string, keepIds: readonly string[]) => {
       const result = await db.product.updateMany({
@@ -119,7 +124,9 @@ export function createPrismaProductRepository(db: PrismaClient): ProductReposito
       }))
     },
     latestCostRecordedAt: async () => {
-      const result = await db.productCostHistory.aggregate({ _max: { recordedAt: true } })
+      const result = await db.productCostHistory.aggregate({
+        _max: { recordedAt: true },
+      })
       const max = result._max.recordedAt
       return max ? max.toISOString() : null
     },

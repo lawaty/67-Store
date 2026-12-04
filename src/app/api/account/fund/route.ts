@@ -17,7 +17,8 @@ export async function GET(request: Request): Promise<Response> {
   const amountMinor = amountRaw === null ? null : Number(amountRaw)
 
   const result = await quoteWalletFunding(getContainer(), { currency, amountMinor })
-  return result.ok ? json(result.quote) : failure(result.error, 400)
+  if (!result.ok) return failure(result.error, result.error === "not_found" ? 404 : 400)
+  return json(result.quote)
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -32,5 +33,6 @@ export async function POST(request: Request): Promise<Response> {
     currency: body.currency,
     amountMinor: body.amountMinor,
   })
-  return result.ok ? json({ ok: true, redirectUrl: result.redirectUrl }) : failure(result.error, 400)
+  if (!result.ok) return failure(result.error, result.error === "not_found" ? 404 : 400)
+  return json({ ok: true, redirectUrl: result.redirectUrl })
 }

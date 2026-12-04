@@ -16,7 +16,7 @@ function fakeContainer(overrides: Partial<Container> = {}): Container {
     clients: { findById: async () => null, save: async () => {} },
     orders: { listRecent: async () => [], search: async () => ({ rows: [], total: 0 }), save: async () => {}, findById: async () => null, findByToken: async () => null, update: async () => {}, listByClient: async () => [], findByDistributorOrderId: async () => null, listByStatus: async () => [] },
     distributor: { getBalance: async () => ({ balanceMilli: 10000 }), checkPlayer: async () => ({ valid: true, name: "P" }), placeOrder: async () => ({ distributorOrderId: "d", status: "PENDING" }), getOrder: async () => ({ distributorOrderId: "d", status: "COMPLETED" }) },
-    products: { listActive: async () => [], listAll: async () => [], upsertMany: async () => {}, deactivateExcept: async () => 0 },
+    products: { listActive: async () => [], listAll: async () => [], upsertMany: async (products: readonly import("@/catalogue").Product[]) => [...products], deactivateExcept: async () => 0, appendCostHistory: async () => {} },
     treasury: {
       snapshot: async () => ({ usdtMilli: 10000, basisEgpMinor: 50000, wacEgpMinor: 5000 }),
       recordFunding: async () => ({ id: "f", egpPaidMinor: 0, usdtMilli: 0, createdAt: now }),

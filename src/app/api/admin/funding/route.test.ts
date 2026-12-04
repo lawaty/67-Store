@@ -5,7 +5,10 @@ const recordFundingMock = vi.fn()
 const isAdminRequestMock = vi.fn()
 
 vi.mock("@/api/container", () => ({ getContainer: () => ({}) }))
-vi.mock("@/api/auth", () => ({ isAdminRequest: (request: Request) => isAdminRequestMock(request) }))
+vi.mock("@/api/auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/auth")>()
+  return { ...actual, isAdminRequest: (request: Request) => isAdminRequestMock(request) }
+})
 vi.mock("@/api/admin", () => ({ recordFunding: (...args: unknown[]) => recordFundingMock(...args) }))
 
 const { POST } = await import("./route")

@@ -6,11 +6,13 @@ const cache = new Map<string, { mtimeMs: number; value: boolean | null }>()
 /**
  * Reads a runtime boolean flag from a file (contents "true"/"false"), falling
  * back to the given env value when the file is absent or malformed. The file is
- * re-read when its mtime changes, so flipping it needs no restart.
+ * re-read when its mtime changes, so flipping it needs no restart. The env key
+ * for the file path override defaults to `<UPPER_SNAKE>_FILE` and can be
+ * overridden via the optional third parameter.
  */
-export function readRuntimeFlag(fileName: string, envValue: boolean): boolean {
-  const envKey = `${fileName.toUpperCase().replace(/-/g, "_")}_FILE`
-  const file = process.env[envKey] || join(process.cwd(), fileName)
+export function readRuntimeFlag(fileName: string, envValue: boolean, envKey?: string): boolean {
+  const fileEnvKey = envKey ?? `${fileName.toUpperCase().replace(/-/g, "_")}_FILE`
+  const file = process.env[fileEnvKey] || join(process.cwd(), fileName)
   try {
     const st = statSync(file)
     const cached = cache.get(file)

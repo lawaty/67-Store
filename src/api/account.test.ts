@@ -67,6 +67,7 @@ function fakeLevelAchievements(persisted: readonly EarnedLevel[] = [epicBadge]) 
 
 function fakeContainer(overrides: Partial<Container> = {}): Container {
   return {
+    coinPurchasesEnabled: () => true,
     clients: { findById: async () => client("c1"), save: async () => {} },
     orders: {
       listByClient: async () => [placed],
@@ -165,6 +166,19 @@ describe("readAccount", () => {
     const account = await readAccount(fakeContainer(), { accountId: "a1", clientId: "c1" })
 
     expect(account?.fundingAvailable).toBe(true)
+  })
+
+  it("reports fundingAvailable false when coin purchases are disabled", async () => {
+    const account = await readAccount(
+      fakeContainer({ coinPurchasesEnabled: () => false }),
+      { accountId: "a1", clientId: "c1" },
+    )
+
+    expect(account?.fundingAvailable).toBe(false)
+    expect(account?.identity).toEqual({ username: "a", email: "a@example.com" })
+    expect(account?.wallet.coinBalance).toBe(900)
+    expect(account?.orders[0]?.id).toBe("o1")
+    expect(account?.profiles[0]?.id).toBe("g1")
   })
 
   it("returns null when the client is gone", async () => {
@@ -421,6 +435,7 @@ describe("readAccount", () => {
     const container = fakeContainer({
       gamingProfiles: {
         listByAccount: async () => [profile, dated],
+        listByClient: async () => [profile, dated],
         add: async (input) => ({
           id: input.id,
           clientId: input.clientId,
@@ -443,7 +458,7 @@ describe("readAccount", () => {
   it("marks exactly the preferred profile true; others false", async () => {
     const other = gamingProfile({ id: "g2", clientId: "c1", accountId: "a1", userId: "3", serverId: "4", game: "mlbb" })
     const container = fakeContainer({
-      gamingProfiles: { listByAccount: async () => [profile, other], add: async () => profile, remove: async () => {} },
+      gamingProfiles: { listByAccount: async () => [profile, other], listByClient: async () => [profile, other], add: async () => profile, remove: async () => {} },
       accounts: {
         setPreference: async () => {},
         findByEmail: async () => null,
@@ -467,6 +482,7 @@ describe("readAccount", () => {
       const container = fakeContainer({
         gamingProfiles: {
           listByAccount: async () => profiles,
+          listByClient: async () => profiles,
           add: async (input) => ({
             id: input.id,
             clientId: input.clientId,
@@ -513,7 +529,7 @@ describe("profiles", () => {
       createdAt: null,
     }))
     const container = fakeContainer({
-      gamingProfiles: { listByAccount: async () => [], add, remove: async () => {} },
+      gamingProfiles: { listByAccount: async () => [], listByClient: async () => [], add, remove: async () => {} },
     })
 
     await addProfile(
@@ -539,6 +555,7 @@ describe("profiles", () => {
     const container = fakeContainer({
       gamingProfiles: {
         listByAccount: async () => [profile, other],
+        listByClient: async () => [profile, other],
         add: async (input) => ({
           id: input.id,
           clientId: input.clientId,
@@ -585,7 +602,7 @@ describe("profiles", () => {
           getOrder: async () => ({ distributorOrderId: "d", status: "PENDING" }),
           getBalance: async () => ({ balanceMilli: 0 }),
         },
-        gamingProfiles: { listByAccount: async () => [], add, remove: async () => {} },
+        gamingProfiles: { listByAccount: async () => [], listByClient: async () => [], add, remove: async () => {} },
       })
 
     await expect(
@@ -619,7 +636,7 @@ describe("profiles", () => {
           getOrder: async () => ({ distributorOrderId: "d", status: "PENDING" }),
           getBalance: async () => ({ balanceMilli: 0 }),
         },
-        gamingProfiles: { listByAccount: async () => [], add, remove: async () => {} },
+        gamingProfiles: { listByAccount: async () => [], listByClient: async () => [], add, remove: async () => {} },
       })
 
     await expect(
@@ -638,6 +655,7 @@ describe("profiles", () => {
     const container = fakeContainer({
       gamingProfiles: {
         listByAccount: async () => [],
+        listByClient: async () => [],
         add: async (input) => ({
           id: input.id,
           clientId: input.clientId,

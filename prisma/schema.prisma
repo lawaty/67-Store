@@ -19,17 +19,17 @@ enum AchievementType {
 }
 
 model Client {
-  id        String         @id @default(uuid())
-  suspended Boolean        @default(false)
-  createdAt DateTime       @default(now())
-  account   ClientAccount?
-  orders    Order[]
-  profiles  GamingProfile[]
-  wallet    Wallet?
-  deposits  Deposit[]
+  id                String              @id @default(uuid())
+  suspended         Boolean             @default(false)
+  createdAt         DateTime            @default(now())
+  account           ClientAccount?
+  orders            Order[]
+  profiles          GamingProfile[]
+  wallet            Wallet?
+  deposits          Deposit[]
   levelAchievements LevelAchievement[]
   walletFundings    WalletFunding[]
-  achievements ClientAchievement[]
+  achievements      ClientAchievement[]
 }
 
 model GamingProfile {
@@ -64,7 +64,7 @@ model WalletEntry {
   wallet    Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
   amount    Int
   reason    String
-  reference String? @unique
+  reference String?  @unique
   createdAt DateTime @default(now())
 
   @@index([walletId, createdAt])
@@ -93,7 +93,7 @@ model Preference {
 }
 
 model Product {
-  id            String               @id
+  id            String               @id @default(uuid())
   game          String
   distributorId String
   name          String
@@ -304,15 +304,15 @@ model Alert {
 }
 
 model LevelAchievement {
-  id        String   @id @default(uuid())
-  clientId  String
-  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  levelKey  String
-  coins     Int
-  title     String
-  icon      String
-  color     String
-  earnedAt  DateTime @default(now())
+  id       String   @id @default(uuid())
+  clientId String
+  client   Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  levelKey String
+  coins    Int
+  title    String
+  icon     String
+  color    String
+  earnedAt DateTime @default(now())
 
   @@unique([clientId, levelKey])
   @@index([clientId, coins])

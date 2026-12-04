@@ -6,7 +6,10 @@ const saveAdminGatewaysMock = vi.fn()
 const isAdminRequestMock = vi.fn()
 
 vi.mock("@/api/container", () => ({ getContainer: () => ({ settings: {}, gatewaySettings: vi.fn() }) }))
-vi.mock("@/api/auth", () => ({ isAdminRequest: (request: Request) => isAdminRequestMock(request) }))
+vi.mock("@/api/auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/auth")>()
+  return { ...actual, isAdminRequest: (request: Request) => isAdminRequestMock(request) }
+})
 vi.mock("@/api/admin", () => ({
   readAdminGateways: (...args: unknown[]) => readAdminGatewaysMock(...args),
   saveAdminGateways: (...args: unknown[]) => saveAdminGatewaysMock(...args),
