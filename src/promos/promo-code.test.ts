@@ -26,8 +26,8 @@ describe("isRedeemable", () => {
     id: "p1",
     code: "SAVE10",
     kind: "PERCENT",
-    basisPoints: 1000,
-    amountMinor: null,
+    percent: 1000,
+    amountValue: null,
     maxUses: 10,
     uses: 0,
     active: true,
@@ -55,14 +55,14 @@ describe("isRedeemable", () => {
 
 describe("discountFor", () => {
   it("PERCENT rounding half up like applyOffer", () => {
-    // Math.floor((price.minor * bp + 5000) / 10000)
+    // Math.floor((price.value * bp + 5000) / 10000)
     const price = money(3, "USD")
     const promo: PromoCode = {
       id: "p1",
       code: "X",
       kind: "PERCENT",
-      basisPoints: 5000,
-      amountMinor: null,
+      percent: 5000,
+      amountValue: null,
       maxUses: null,
       uses: 0,
       active: true,
@@ -73,13 +73,13 @@ describe("discountFor", () => {
     expect(discountFor({ price: price2, cost: null, promo })).toEqual(money(1, "USD")) // floor((5000+5000)/10000)=1
   })
 
-  it("FIXED takes min(amountMinor, price.minor)", () => {
+  it("FIXED takes min(amountValue, price.value)", () => {
     const promo: PromoCode = {
       id: "p1",
       code: "X",
       kind: "FIXED",
-      basisPoints: null,
-      amountMinor: 1500,
+      percent: null,
+      amountValue: 1500,
       maxUses: null,
       uses: 0,
       active: true,
@@ -94,8 +94,8 @@ describe("discountFor", () => {
       id: "p1",
       code: "X",
       kind: "PERCENT",
-      basisPoints: 9000,
-      amountMinor: null,
+      percent: 9000,
+      amountValue: null,
       maxUses: null,
       uses: 0,
       active: true,
@@ -110,8 +110,8 @@ describe("discountFor", () => {
       id: "p1",
       code: "X",
       kind: "FIXED",
-      basisPoints: null,
-      amountMinor: 5000,
+      percent: null,
+      amountValue: 5000,
       maxUses: null,
       uses: 0,
       active: true,
@@ -126,8 +126,8 @@ describe("discountFor", () => {
       id: "p1",
       code: "X",
       kind: "FIXED",
-      basisPoints: null,
-      amountMinor: 100,
+      percent: null,
+      amountValue: 100,
       maxUses: null,
       uses: 0,
       active: true,
@@ -136,21 +136,21 @@ describe("discountFor", () => {
     expect(discountFor({ price: money(500, "EGP"), cost: null, promo }).currency).toBe("EGP")
   })
 
-  it("throws RangeError for PERCENT without basisPoints in 1..10000", () => {
-    const promo1: PromoCode = { id: "p1", code: "X", kind: "PERCENT", basisPoints: null, amountMinor: null, maxUses: null, uses: 0, active: true, expiresAt: null }
+  it("throws RangeError for PERCENT without percent in 1..10000", () => {
+    const promo1: PromoCode = { id: "p1", code: "X", kind: "PERCENT", percent: null, amountValue: null, maxUses: null, uses: 0, active: true, expiresAt: null }
     expect(() => discountFor({ price: money(1000, "USD"), cost: null, promo: promo1 })).toThrow(RangeError)
-    const promo2: PromoCode = { ...promo1, basisPoints: 0 }
+    const promo2: PromoCode = { ...promo1, percent: 0 }
     expect(() => discountFor({ price: money(1000, "USD"), cost: null, promo: promo2 })).toThrow(RangeError)
-    const promo3: PromoCode = { ...promo1, basisPoints: 10001 }
+    const promo3: PromoCode = { ...promo1, percent: 10001 }
     expect(() => discountFor({ price: money(1000, "USD"), cost: null, promo: promo3 })).toThrow(RangeError)
   })
 
-  it("throws RangeError for FIXED without a positive amountMinor", () => {
-    const promo1: PromoCode = { id: "p1", code: "X", kind: "FIXED", basisPoints: null, amountMinor: null, maxUses: null, uses: 0, active: true, expiresAt: null }
+  it("throws RangeError for FIXED without a positive amountValue", () => {
+    const promo1: PromoCode = { id: "p1", code: "X", kind: "FIXED", percent: null, amountValue: null, maxUses: null, uses: 0, active: true, expiresAt: null }
     expect(() => discountFor({ price: money(1000, "USD"), cost: null, promo: promo1 })).toThrow(RangeError)
-    const promo2: PromoCode = { ...promo1, amountMinor: 0 }
+    const promo2: PromoCode = { ...promo1, amountValue: 0 }
     expect(() => discountFor({ price: money(1000, "USD"), cost: null, promo: promo2 })).toThrow(RangeError)
-    const promo3: PromoCode = { ...promo1, amountMinor: -10 }
+    const promo3: PromoCode = { ...promo1, amountValue: -10 }
     expect(() => discountFor({ price: money(1000, "USD"), cost: null, promo: promo3 })).toThrow(RangeError)
   })
 })

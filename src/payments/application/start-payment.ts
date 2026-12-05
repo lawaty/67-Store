@@ -36,7 +36,7 @@ export function createStartPayment(deps: {
       return { payment: pending, redirectUrl: redirectUrlFor(pending) }
     }
     const chargeResult = await deps.providers[input.provider].charge({
-      orderId: input.order.id,
+      reference: input.order.id,
       amount: input.order.price,
       returnUrl: input.returnUrl,
     })

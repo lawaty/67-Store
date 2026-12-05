@@ -12,6 +12,7 @@ export type Product = {
   readonly game: string
   readonly active?: boolean
   readonly syncedAt?: Date
+  readonly costValue?: number
 }
 
 export function product(input: {
@@ -22,6 +23,7 @@ export function product(input: {
   game: string
   active?: boolean
   syncedAt?: Date
+  costValue?: number
 }): Product {
   const id = input.id.trim()
   const distributorId = input.distributorId.trim()
@@ -38,5 +40,6 @@ export function product(input: {
     game,
     active: input.active,
     syncedAt: input.syncedAt,
+    costValue: input.costValue,
   })
 }

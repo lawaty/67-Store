@@ -3,44 +3,106 @@
  * settings, promos, and treasury or wallet adjustments mapped to DTOs.
  */
 
+import { randomUUID } from "node:crypto"
 import { Prisma } from "@prisma/client"
 import type { Container } from "@/container"
-import type { Order } from "@/ordering"
-import type { OrderStatus } from "@/ordering"
-import { productAvailability, type Product } from '@/catalogue'
-import { DEFAULT_EGP_RATE, EGP_RATE_KEY, readEgpRate, toEgp } from "@/treasury"
+import { ADMIN_ACTOR } from "@/backoffice"
+import type { Level, Order, OrderStatus } from "@/ordering"
+import type { Checkout } from "@/checkout"
 import {
-  DEFAULT_MARKUP_BASIS_POINTS,
+  DEFAULT_MARKUP_PERCENT,
+  apply,
+  guardMarkupPercent,
+  levelAt,
+  markup,
   markupBaseKey,
   markupOverrideKey,
   nextBreakpoint,
+  player,
+  productPricing,
+  productSellPrice,
   readBaseMarkup,
-  readQualifyingVolume,
+  readGuardConfig,
   readMarkupOverride,
+  readMaxEffectivePercent,
+  readProductPricing,
+  readQualifyingVolume,
+  readVipLevels,
   readVipMarkupCurve,
+  BASE_RESERVE_PERCENT,
+  pricingRules,
+  readPricingRules,
   resolveClientMarkup,
-  resolveMarkupBasisPoints,
-  levelAt,
+  resolveDraftPricing,
+  resolveMarkup,
+  resolveMarkupPercent,
+  savePricingRules,
+  saveProductPricing,
+  saveVipLevels as persistVipLevels,
+  StaleOrder,
+  validateLevels,
 } from "@/ordering"
-import { readVipLevels, saveVipLevels as persistVipLevels } from "@/ordering"
-import { validateLevels, type Level } from "@/ordering"
-import { coinIndexCapped, coinIndexLastMoveBps, coinsForUsdtMilli, readCoinIndex, readCoinValueMinor, reservedUsdtMilli, writeCoinIndexCap } from "@/treasury"
-import { readDepositRate } from "@/treasury"
-import { assertPositiveCoins } from "@/wallet"
+import {
+  costChange,
+  isStorefrontMethod,
+  productAvailability,
+  readStorefrontDefaultMethod,
+  runCatalogueSync,
+  writeStorefrontDefaultMethod,
+  type CostChange,
+  type Product,
+} from "@/catalogue"
+import { sellPriceAmounts } from "@/shared/sell-price"
+import { defaultReserveCeilingValue } from "@/treasury"
+import { PRODUCT_COST_SERIES_KEY } from "@/catalogue"
 import { achievementRule, type AchievementRule } from "@/ordering"
 
-import { availableUsdtMilli, coverageBasisPoints, freeUsdtMilli } from "@/treasury"
-import { fxResultEgpMinor } from "@/treasury"
-import { fillDailySeries } from "@/treasury"
-import { appendP2pHistory, p2pHourKey, readP2pHistory, readP2pLatestRate, readP2pSettings, readP2pWindowRange, writeP2pSettings, MAX_P2P_OUTLIER_SIGMA, MAX_P2P_SYNC_INTERVAL_SECONDS, MAX_P2P_WINDOW_HOURS, MIN_P2P_OUTLIER_SIGMA, MIN_P2P_SYNC_INTERVAL_SECONDS, MIN_P2P_WINDOW_HOURS } from "@/treasury"
+import {
+  aggregateP2pWindowRange,
+  availableOverTotalUsdtValue,
+  availableUsdtValue,
+  coinIndexCapped,
+  coinIndexLastMovePercent,
+  coinsForUsdtValue,
+  coveragePercent,
+  DEFAULT_EGP_RATE,
+  EGP_RATE_KEY,
+  fillDailySeries,
+  freeUsdtValue,
+  fxResultEgpValue,
+  MAX_P2P_OUTLIER_SIGMA,
+  MAX_P2P_SYNC_INTERVAL_SECONDS,
+  MAX_P2P_WINDOW_HOURS,
+  MIN_P2P_OUTLIER_SIGMA,
+  MIN_P2P_SYNC_INTERVAL_SECONDS,
+  MIN_P2P_WINDOW_HOURS,
+  P2P_RATE_MANUAL_KEY,
+  p2pHistoryPointFromTrackingWindow,
+  readCoinIndex,
+  readCoinValue,
+  readDepositRate,
+  readEgpRate,
+  egpRateFromWac,
+  readP2pLatestRate,
+  readP2pManualOverride,
+  readP2pSettings,
+  reservedUsdtValue,
+  sellableUsdtValue,
+  writeCoinIndexCap,
+  writeP2pSettings,
+} from "@/treasury"
+import { priceWithPricing } from "@/api/pricing"
 import { normalizeCode, type PromoKind } from "@/promos"
-import { money, type CurrencyCode } from "@/shared/money"
+import { milliFromIsoMinor, money, toEgp, type CurrencyCode } from "@/shared/money"
+import { startOfMonthInTimeZone } from "@/shared/calendar"
+import { percentFromDisplay } from "@/shared/percent"
+import { decodePathSegment } from "@/shared/path"
 import { USDT_MILLI_PER_USDT, usdMinorFloorFromUsdtMilli } from "@/shared/usdt"
-import { P2P_RATE_MANUAL_KEY, readP2pManualOverride } from "@/treasury"
+import { assertPositiveCoins } from "@/wallet"
+import { writeGatewaySettings, type GatewaySettings } from "@/payments"
+import type { ClientSummarySince } from "@/treasury"
 
 export { readEgpRate } from "@/treasury"
-import { isStorefrontMethod, readStorefrontDefaultMethod, writeStorefrontDefaultMethod } from "@/catalogue"
-import { writeGatewaySettings, type GatewaySettings } from "@/payments"
 import type {
   AdminAchievementDto,
   AdminAchievementInput,
@@ -49,22 +111,67 @@ import type {
   AdminOrderPageDto,
   AdminOrderRowDto,
   AdminProductDto,
+  AdminProductHistoryDto,
+  AdminProductOptionDto,
   AdminPromoDto,
   AdminSettingsDto,
   AdminStatsDto,
   AdminUserDetailDto,
   AdminUserOrderDto,
   AdminUserPageDto,
+  AdminWorkerDetailDto,
+  AdminWorkerDto,
+  AdminWorkerLogDto,
+  AdminWorkerRunDto,
+  AdminWorkerSeriesDto,
+  AdminWorkerSettingsInput,
+  CostChangeDto,
+  PricingTraceDto,
+  ProductPricingDto,
+  ProductPricingTierDto,
+  ProductPricingViewDto,
+  PricingRulesDto,
+  ProductSellPriceDto,
+  ProductSellPricesDto,
+  AdminProductStatsDto,
+  SaveProductSellPricesInput,
+  ProductReserveSummaryDto,
   TreasuryDashboardDto,
   WalletOutcomeDto,
+  ProductActivityItemDto,
+  ProductActivityListDto,
 } from "./contracts"
+import {
+  MAX_TRACKING_RETENTION_SECONDS,
+  MAX_TRACKING_WINDOW_SECONDS,
+  MAX_WORKER_INTERVAL_SECONDS,
+  MIN_TRACKING_RETENTION_SECONDS,
+  MIN_TRACKING_WINDOW_SECONDS,
+  MIN_WORKER_INTERVAL_SECONDS,
+  WORKER_SERIES_KEYS,
+} from "@/shared/worker-settings"
 
 export type AdminResult =
   | { readonly ok: true }
   | { readonly ok: false; readonly error: string }
 
+export type ManualOrderInput = {
+  readonly clientId: string
+  readonly productId: string
+  readonly userId: string
+  readonly serverId: string
+  readonly playerName?: string
+}
+
+export type CreateManualOrderResult =
+  | { readonly ok: true; readonly order: AdminOrderRowDto }
+  | { readonly ok: false; readonly error: string }
+
+export type OrderActionName = "confirm-payment" | "expire" | "fulfil" | "sync" | "refund"
+
 export type OrderQuery = {
   readonly status: OrderStatus | null
+  readonly source?: "STOREFRONT" | "MANUAL" | null
   readonly from: string | null
   readonly to: string | null
   readonly q: string | null
@@ -72,7 +179,7 @@ export type OrderQuery = {
   readonly take: number
 }
 
-export function presentAdminOrder(order: Order): AdminOrderRowDto {
+export function presentAdminOrder(order: Order, checkout: Checkout | null = null): AdminOrderRowDto {
   return {
     id: order.id,
     token: order.token,
@@ -89,11 +196,22 @@ export function presentAdminOrder(order: Order): AdminOrderRowDto {
     productName: order.product.name,
     player: { userId: order.player.userId, serverId: order.player.serverId },
     price: order.price,
-    discountMinor: order.discountMinor ?? null,
-    costMinor: order.costMinor ?? null,
-    costUsdtMilli: order.costUsdtMilli ?? null,
+    discountValue: order.discountValue ?? null,
+    costValue: order.costValue ?? null,
+    costUsdtValue: order.costUsdtValue ?? null,
     coinsCharged: order.coinsCharged ?? null,
     status: order.status,
+    source: order.source,
+    checkoutId: order.checkoutId ?? null,
+    checkout: checkout
+      ? {
+          id: checkout.id,
+          token: checkout.token,
+          totalValue: checkout.totalValue,
+          currency: checkout.currency,
+          status: checkout.status,
+        }
+      : null,
     createdAt:
       order.createdAt === null || order.createdAt === undefined
         ? null
@@ -103,23 +221,86 @@ export function presentAdminOrder(order: Order): AdminOrderRowDto {
   }
 }
 
+function toCostChangeDto(change: CostChange | null): CostChangeDto | null {
+  if (change === null) {
+    return null
+  }
+  return { basis: change.basis, percent: change.percent, deltaValue: change.deltaValue}
+}
+
+export async function readProductHistory(
+  c: Container,
+  productId: string,
+  limit: number,
+): Promise<AdminProductHistoryDto> {
+  const to = new Date()
+  const from = new Date(to.getTime() - 90 * 24 * 60 * 60 * 1000)
+  const windows = await c.tracking.readWindows({
+    seriesKey: PRODUCT_COST_SERIES_KEY,
+    subjectKey: productId,
+    from,
+    to,
+  })
+  const mappedWindows = windows
+    .slice()
+    .sort((a, b) => a.windowStart.getTime() - b.windowStart.getTime())
+    .map((w) => ({
+      windowStart: w.windowStart.toISOString(),
+      windowSeconds: w.windowSeconds,
+      minValue: w.stats.minValue,
+      maxValue: w.stats.maxValue,
+      avgValue: w.stats.avgValue,
+      currentValue: w.stats.currentValue,
+      sampleCount: w.stats.sampleCount,
+      updatedAt: w.updatedAt.toISOString(),
+    }))
+  return {
+    productId,
+    windows: mappedWindows.slice(-limit),
+  }
+}
+
+type AdminCostWindow = {
+  costValue: number
+  currentValue: number
+  sampledAt?: string
+}
+
 export function presentAdminProduct(
   product: Product,
-  availableUsdtMilliValue: number | null,
+  sellableUsdtAmount: number | null,
+  currentWindow?: AdminCostWindow | null,
+  previousWindow?: AdminCostWindow | null,
+  yesterdayWindow?: AdminCostWindow | null,
 ): AdminProductDto {
   const active = product.active !== false
-  // Negative available value means recorded treasury is below coins reserved; render as zero buyable funds instead of failing the request (shared/usdt.ts guard stays as-is).
-  const availableUsdtMinor =
-    availableUsdtMilliValue === null
+  const sellableUsdtIso =
+    sellableUsdtAmount === null
       ? null
-      : availableUsdtMilliValue <= 0
+      : sellableUsdtAmount <= 0
         ? 0
-        : usdMinorFloorFromUsdtMilli(availableUsdtMilliValue)
+        : usdMinorFloorFromUsdtMilli(sellableUsdtAmount)
   const availability = productAvailability({
     active,
-    costMinor: product.cost.minor,
-    availableUsdtMinor,
+    costValue: product.cost.value,
+    sellableUsdtValue: sellableUsdtIso,
   })
+  const costValue = currentWindow?.costValue ?? product.costValue ?? (product.cost.value * 10)
+  const change =
+    currentWindow && previousWindow
+      ? costChange(
+          { amountValue: currentWindow.costValue, costValue: currentWindow.currentValue },
+          { amountValue: previousWindow.costValue, costValue: previousWindow.currentValue },
+        )
+      : null
+  const changeYesterday =
+    currentWindow && yesterdayWindow
+      ? costChange(
+          { amountValue: currentWindow.costValue, costValue: currentWindow.currentValue },
+          { amountValue: yesterdayWindow.costValue, costValue: yesterdayWindow.currentValue },
+        )
+      : null
+  const sampledAt = currentWindow?.sampledAt ?? (product.syncedAt ? product.syncedAt.toISOString() : null)
   return {
     id: product.id,
     name: product.name,
@@ -127,63 +308,68 @@ export function presentAdminProduct(
     active,
     syncedAt: product.syncedAt ? product.syncedAt.toISOString() : null,
     buyable: availability.buyable,
-    fundingGapMinor: availability.fundingGapMinor,
+    fundingGapValue: availability.fundingGapValue,
     unavailableReason: availability.unavailableReason,
+    costValue,
+    change: toCostChangeDto(change),
+    changeYesterday: toCostChangeDto(changeYesterday),
+    sampledAt,
   }
 }
 
 export async function readAdminStats(c: Container): Promise<AdminStatsDto> {
-  let balanceUsdtMilli: number | null = null
+  let balanceUsdtValue: number | null = null
   let balanceError = false
   try {
     const balance = await c.distributor.getBalance()
-    balanceUsdtMilli = balance.balanceMilli
+    balanceUsdtValue = balance.balanceValue
   } catch {
-    balanceUsdtMilli = null
+    balanceUsdtValue = null
     balanceError = true
   }
 
-  let p2pEgpPerUsdtMinor: number | null = null
+  let p2pEgpPerUsdtValue: number | null = null
   try {
     const latest = await readP2pLatestRate(c.settings, new Date().toISOString())
     if (latest !== null) {
-      p2pEgpPerUsdtMinor = latest.egpPerUsdtMinor
+      p2pEgpPerUsdtValue = latest.egpPerUsdtValue
     } else {
       const rate = await c.p2pRate.read()
-      p2pEgpPerUsdtMinor = rate?.egpPerUsdtMinor ?? null
+      p2pEgpPerUsdtValue = rate?.egpPerUsdtValue ?? null
     }
   } catch {
-    p2pEgpPerUsdtMinor = null
+    p2pEgpPerUsdtValue = null
   }
 
-  let wacEgpMinor: number | null = null
-  let recordedUsdtMilli: number | null = null
-  let reservedUsdtMilliValue: number | null = null
-  let availableUsdtMilliValue: number | null = null
+  let wacEgpValue: number | null = null
+  let recordedUsdtValue: number | null = null
+  let reservedUsdtAmount: number | null = null
+  let availableUsdtAmount: number | null = null
   try {
     const snapshot = await c.treasury.snapshot()
-    wacEgpMinor = snapshot.wacEgpMinor
-    const recorded = snapshot.usdtMilli
-    const reserved = reservedUsdtMilli(
+    wacEgpValue = snapshot.wacEgpValue
+    const recorded = snapshot.usdtValue
+    const reserved = reservedUsdtValue(
       await c.coinSupply.totalCoins(),
-      await readCoinValueMinor(c.settings),
+      await readCoinValue(c.settings),
     )
-    recordedUsdtMilli = recorded
-    reservedUsdtMilliValue = reserved
-    availableUsdtMilliValue = availableUsdtMilli(recorded, reserved)
+    const bucketReserve = await c.productReserves.totalBalance()
+    recordedUsdtValue = recorded
+    reservedUsdtAmount = reserved
+    availableUsdtAmount = availableUsdtValue(recorded, reserved + bucketReserve)
   } catch {
-    recordedUsdtMilli = null
-    reservedUsdtMilliValue = null
-    availableUsdtMilliValue = null
+    recordedUsdtValue = null
+    reservedUsdtAmount = null
+    availableUsdtAmount = null
   }
 
   return {
-    balanceUsdtMilli,
-    p2pEgpPerUsdtMinor,
-    wacEgpMinor,
-    availableUsdtMilli: availableUsdtMilliValue,
-    recordedUsdtMilli,
-    reservedUsdtMilli: reservedUsdtMilliValue,
+    balanceUsdtValue,
+    p2pEgpPerUsdtValue,
+    wacEgpValue,
+    availableUsdtValue: availableUsdtAmount,
+    recordedUsdtValue,
+    reservedUsdtValue: reservedUsdtAmount,
     balanceError,
     updatedAt: new Date().toISOString(),
   }
@@ -196,115 +382,132 @@ export async function readDashboard(c: Container): Promise<AdminDashboardDto> {
   let balance: AdminDashboardDto["balance"] = null
   let balanceAt: string | null = null
   let balanceError = false
-  let liveUsdtMilli = 0
+  let liveUsdtValue = 0
   try {
     const distributor = await c.distributor.getBalance()
     balance = {
-      usdMilli: distributor.balanceMilli,
-      egpMinor: toEgp(money(usdMinorFloorFromUsdtMilli(distributor.balanceMilli), "USD"), rate).minor,
+      usdValue: distributor.balanceValue,
+      egpValue: toEgp(money(usdMinorFloorFromUsdtMilli(distributor.balanceValue), "USD"), rate).value,
     }
     balanceAt = new Date().toISOString()
-    liveUsdtMilli = distributor.balanceMilli
+    liveUsdtValue = distributor.balanceValue
   } catch {
     balanceError = true
     balanceAt = null
-    liveUsdtMilli = 0
+    liveUsdtValue = 0
   }
 
-  const usdMinor = balance === null ? null : usdMinorFloorFromUsdtMilli(balance.usdMilli)
+  const usdValue = balance === null ? null : usdMinorFloorFromUsdtMilli(balance.usdValue)
   const cheapest =
     activeProducts.length > 0
       ? activeProducts.reduce(
-          (min, product) => (product.cost.minor < min ? product.cost.minor : min),
-          activeProducts[0].cost.minor,
+          (min, product) => (product.cost.value < min ? product.cost.value : min),
+          activeProducts[0].cost.value,
         )
       : null
 
   const unfulfillableCount =
-    usdMinor === null ? 0 : activeProducts.filter((product) => product.cost.minor > usdMinor).length
-  const showWarning = usdMinor !== null && (usdMinor <= 0 || (cheapest !== null && usdMinor < cheapest))
+    usdValue === null ? 0 : activeProducts.filter((product) => product.cost.value > usdValue).length
+  const showWarning = usdValue !== null && (usdValue <= 0 || (cheapest !== null && usdValue < cheapest))
 
-  const [snapshot, coinsOutstanding, coinIndex, averageCoinFundingCostEgpMinor, p2pSettingsState] = await Promise.all([
+  const [snapshot, coinsOutstanding, coinIndex, averageCoinFundingCostEgpValue, p2pSettingsState, bucketReserve] = await Promise.all([
     c.treasury.snapshot(),
     c.coinSupply.totalCoins(),
     readCoinIndex(c.settings),
-    c.deposits.coinWacEgpMinor(),
+    c.deposits.coinWacEgpValue(),
     readP2pSettings(c.settings),
+    c.productReserves.totalBalance(),
   ])
 
-  const reservedMilli = reservedUsdtMilli(coinsOutstanding, coinIndex.coinValueMinor)
-  const coverage = coverageBasisPoints(liveUsdtMilli, reservedMilli)
-  const available = availableUsdtMilli(snapshot.usdtMilli, reservedMilli)
+  const reservedValue = reservedUsdtValue(coinsOutstanding, coinIndex.coinValue)
+  const coverage = coveragePercent(liveUsdtValue, reservedValue)
+  const available = availableUsdtValue(snapshot.usdtValue, reservedValue + bucketReserve)
+  const totalUsdtValue = balanceError ? null : liveUsdtValue
+  const availableOverTotalUsdtAmount = availableOverTotalUsdtValue(totalUsdtValue, available)
   const availableCoins =
-    available > 0 ? coinsForUsdtMilli(available, coinIndex.coinValueMinor) : 0
+    available > 0 ? coinsForUsdtValue(available, coinIndex.coinValue) : 0
   const now = Date.now()
   const since7 = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString()
   const since30 = new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString()
   const since90 = new Date(now - 89 * 24 * 60 * 60 * 1000).toISOString()
   const nowIso = new Date(now).toISOString()
   const { windowHours } = p2pSettingsState
+  const mapWindowRange = (windowRange: ReturnType<typeof aggregateP2pWindowRange>): NonNullable<AdminDashboardDto["p2p"]>["range"] =>
+    windowRange === null
+      ? null
+      : {
+          minEgpPerUsdtValue: windowRange.minEgpPerUsdtValue,
+          avgEgpPerUsdtValue: windowRange.avgEgpPerUsdtValue,
+          maxEgpPerUsdtValue: windowRange.maxEgpPerUsdtValue,
+          adCount: windowRange.adCount,
+          stdDevEgpPerUsdtValue: windowRange.stdDevEgpPerUsdtValue ?? null,
+          outlierCount: windowRange.outlierCount ?? 0,
+        }
+
   let p2p: AdminDashboardDto["p2p"] = null
+  let p2pHistoryWindows: readonly { windowStart: Date; minValue: number; maxValue: number; avgValue: number; currentValue: number; sampleWeight: number; metadata: unknown }[] = []
+  let p2pRangeWindows: readonly { windowStart: Date; minValue: number; maxValue: number; avgValue: number; currentValue: number; sampleWeight: number; metadata: unknown }[] = []
   try {
-    const mapWindowRange = (windowRange: Awaited<ReturnType<typeof readP2pWindowRange>>): NonNullable<AdminDashboardDto["p2p"]>["range"] =>
-      windowRange === null
-        ? null
-        : {
-            minEgpPerUsdtMinor: windowRange.minEgpPerUsdtMinor,
-            avgEgpPerUsdtMinor: windowRange.avgEgpPerUsdtMinor,
-            maxEgpPerUsdtMinor: windowRange.maxEgpPerUsdtMinor,
-            adCount: windowRange.adCount,
-            stdDevEgpPerUsdtMinor: windowRange.stdDevEgpPerUsdtMinor ?? null,
-            outlierCount: windowRange.outlierCount ?? 0,
-          }
+    const [historyWindowsResult, rangeWindowsResult] = await Promise.all([
+      c.tracking.readSeriesWindows({ seriesKey: "p2p:usdt", from: new Date(now - 90 * 24 * 60 * 60 * 1000), to: new Date(now) }),
+      c.tracking.readSeriesWindows({ seriesKey: "p2p:usdt", from: new Date(now - windowHours * 3600000), to: new Date(now) }),
+    ])
+    p2pHistoryWindows = historyWindowsResult.map((w) => ({
+      windowStart: w.windowStart,
+      minValue: w.minValue,
+      maxValue: w.maxValue,
+      avgValue: w.avgValue,
+      currentValue: w.currentValue,
+      sampleWeight: w.sampleWeight,
+      metadata: w.metadata ?? null,
+    }))
+    p2pRangeWindows = rangeWindowsResult.map((w) => ({
+      windowStart: w.windowStart,
+      minValue: w.minValue,
+      maxValue: w.maxValue,
+      avgValue: w.avgValue,
+      currentValue: w.currentValue,
+      sampleWeight: w.sampleWeight,
+      metadata: w.metadata ?? null,
+    }))
 
     const latest = await readP2pLatestRate(c.settings, nowIso)
     if (latest !== null) {
-      const windowRange = await readP2pWindowRange(c.settings, windowHours, nowIso)
+      const windowRange = aggregateP2pWindowRange(p2pRangeWindows.map(p2pHistoryPointFromTrackingWindow))
       p2p = {
-        egpPerUsdtMinor: latest.egpPerUsdtMinor,
+        egpPerUsdtValue: latest.egpPerUsdtValue,
         source: "binance-p2p",
         fetchedAt: latest.fetchedAt,
         stale: latest.stale,
-        bankTransferEgpPerUsdtMinor: null,
-        vodafoneEgpPerUsdtMinor: null,
+        bankTransferEgpPerUsdtValue: null,
+        vodafoneEgpPerUsdtValue: null,
         range: mapWindowRange(windowRange),
       }
     } else {
       const p2pRate = await c.p2pRate.read()
       if (p2pRate !== null) {
-        if (p2pRate.fetchedAt !== null && p2pRate.range !== null && p2pRate.range !== undefined) {
-          try {
-            const range = p2pRate.range as { minEgpPerUsdtMinor?: number; avgEgpPerUsdtMinor?: number; maxEgpPerUsdtMinor?: number; adCount?: number; priceSumMinor?: number; stdDevEgpPerUsdtMinor?: number; outlierCount?: number }
-            await appendP2pHistory(
-              c.settings,
-              {
-                day: p2pRate.fetchedAt.slice(0, 10),
-                hour: p2pHourKey(p2pRate.fetchedAt) ?? undefined,
-                egpPerUsdtMinor: p2pRate.egpPerUsdtMinor,
-                minEgpPerUsdtMinor: range.minEgpPerUsdtMinor,
-                avgEgpPerUsdtMinor: range.avgEgpPerUsdtMinor,
-                maxEgpPerUsdtMinor: range.maxEgpPerUsdtMinor,
-                offerCount: range.adCount,
-                priceSumMinor: range.priceSumMinor,
-                stdDevEgpPerUsdtMinor: range.stdDevEgpPerUsdtMinor,
-                outlierCount: range.outlierCount,
-                lastObservedAt: p2pRate.fetchedAt,
-              },
-              nowIso,
-            )
-          } catch {
-            // best-effort persist must not fail the dashboard
-          }
-        }
-        const windowRange = await readP2pWindowRange(c.settings, windowHours, nowIso)
+        const windowRange = aggregateP2pWindowRange(p2pRangeWindows.map(p2pHistoryPointFromTrackingWindow))
+        const fallbackRange =
+          windowRange ??
+          (p2pRate.range
+            ? {
+                minEgpPerUsdtValue: p2pRate.range.minEgpPerUsdtValue,
+                avgEgpPerUsdtValue: p2pRate.range.avgEgpPerUsdtValue,
+                maxEgpPerUsdtValue: p2pRate.range.maxEgpPerUsdtValue,
+                adCount: p2pRate.range.adCount,
+                priceSumValue: p2pRate.range.priceSumValue,
+                stdDevEgpPerUsdtValue: p2pRate.range.stdDevEgpPerUsdtValue,
+                outlierCount: p2pRate.range.outlierCount ?? 0,
+              }
+            : null)
         p2p = {
-          egpPerUsdtMinor: p2pRate.egpPerUsdtMinor,
+          egpPerUsdtValue: p2pRate.egpPerUsdtValue,
           source: p2pRate.source,
           fetchedAt: p2pRate.fetchedAt,
           stale: p2pRate.stale,
-          bankTransferEgpPerUsdtMinor: p2pRate.bankTransferEgpPerUsdtMinor ?? null,
-          vodafoneEgpPerUsdtMinor: p2pRate.vodafoneEgpPerUsdtMinor ?? null,
-          range: mapWindowRange(windowRange),
+          bankTransferEgpPerUsdtValue: p2pRate.bankTransferEgpPerUsdtValue ?? null,
+          vodafoneEgpPerUsdtValue: p2pRate.vodafoneEgpPerUsdtValue ?? null,
+          range: mapWindowRange(fallbackRange),
         }
       } else {
         p2p = null
@@ -312,28 +515,29 @@ export async function readDashboard(c: Container): Promise<AdminDashboardDto> {
     }
   } catch {
     p2p = null
+    p2pHistoryWindows = []
   }
 
-  const [s7, s30, depositsSince30, seriesPoints, p2pHistory, wacHistory, sumUsdt7, sumCoins7] =
+  const [s7, s30, depositsSince30, seriesPoints, wacHistory, sumUsdt7, sumCoins7] =
     await Promise.all([
       c.orderReport.summarySince(since7),
       c.orderReport.summarySince(since30),
       c.deposits.listSince(since30),
       c.orderReport.dailySeriesSince(since90),
-      readP2pHistory(c.settings),
       c.orderReport.wacSeriesSince(since90),
       c.consumptions.sumUsdtSince(since7),
       c.orders.sumCoinsChargedSince(since7),
     ])
+  const p2pHistory = p2pHistoryWindows.map(p2pHistoryPointFromTrackingWindow)
 
-  let sevenDaysEgpMinor = 0
-  let thirtyDaysEgpMinor = 0
+  let sevenDaysEgpValue = 0
+  let thirtyDaysEgpValue = 0
   for (let i = 0; i < depositsSince30.length; i++) {
     const d = depositsSince30[i]
-    const fx = fxResultEgpMinor(d)
-    thirtyDaysEgpMinor += fx
+    const fx = fxResultEgpValue(d)
+    thirtyDaysEgpValue += fx
     if (d.createdAt >= since7) {
-      sevenDaysEgpMinor += fx
+      sevenDaysEgpValue += fx
     }
   }
 
@@ -351,21 +555,26 @@ export async function readDashboard(c: Container): Promise<AdminDashboardDto> {
     emailByClient.set(row.clientId, row.email)
   }
 
+  type ClientSummaryRow = ClientSummarySince & {
+    readonly coins?: number
+    readonly profitValue?: number
+    readonly tradingMarginValue?: number
+  }
   const summary7ByClient = new Map<string, { coins: number; profit: number }>()
   for (let i = 0; i < clientSummaries7.length; i++) {
-    const s = clientSummaries7[i] as any
+    const s: ClientSummaryRow = clientSummaries7[i]
     const id = String(s.clientId)
     const coins = Number(s.coinsConsumed ?? s.coins ?? 0)
-    const profit = Number(s.marginUsdMinor ?? s.profitMinor ?? s.tradingMarginMinor ?? 0)
+    const profit = Number(s.marginUsdValue ?? s.profitValue ?? s.tradingMarginValue ?? 0)
     summary7ByClient.set(id, { coins: Number.isFinite(coins) ? coins : 0, profit: Number.isFinite(profit) ? profit : 0 })
   }
 
   const summary30ByClient = new Map<string, { coins: number; profit: number }>()
   for (let i = 0; i < clientSummaries30.length; i++) {
-    const s = clientSummaries30[i] as any
+    const s: ClientSummaryRow = clientSummaries30[i]
     const id = String(s.clientId)
     const coins = Number(s.coinsConsumed ?? s.coins ?? 0)
-    const profit = Number(s.marginUsdMinor ?? s.profitMinor ?? s.tradingMarginMinor ?? 0)
+    const profit = Number(s.marginUsdValue ?? s.profitValue ?? s.tradingMarginValue ?? 0)
     summary30ByClient.set(id, { coins: Number.isFinite(coins) ? coins : 0, profit: Number.isFinite(profit) ? profit : 0 })
   }
 
@@ -376,11 +585,11 @@ export async function readDashboard(c: Container): Promise<AdminDashboardDto> {
     clientId: string
     email: string | null
     coinsConsumed30d: number
-    markupBasisPoints: number
-    expectedMarkupBasisPoints7d: number
-    expectedMarkupBasisPoints30d: number
-    expectedProfit7Minor: number
-    expectedProfit30Minor: number
+    markupPercent: number
+    expectedMarkupPercent7d: number
+    expectedMarkupPercent30d: number
+    expectedProfit7Value: number
+    expectedProfit30Value: number
   }> = []
 
   const nowDate = new Date(now)
@@ -411,28 +620,28 @@ export async function readDashboard(c: Container): Promise<AdminDashboardDto> {
 
     let currentMarkup: number
     if (override !== null) {
-      currentMarkup = override.basisPoints
+      currentMarkup = override.percent
     } else if (curve !== null) {
-      currentMarkup = resolveMarkupBasisPoints(curve, c30)
+      currentMarkup = resolveMarkupPercent(curve, c30)
     } else {
-      currentMarkup = base.basisPoints
+      currentMarkup = base.percent
     }
 
     let expectedMarkup7d: number
     let expectedMarkup30d: number
     if (override !== null) {
-      expectedMarkup7d = override.basisPoints
-      expectedMarkup30d = override.basisPoints
+      expectedMarkup7d = override.percent
+      expectedMarkup30d = override.percent
     } else if (curve !== null) {
-      expectedMarkup7d = resolveMarkupBasisPoints(curve, expectedCoins7)
-      expectedMarkup30d = resolveMarkupBasisPoints(curve, expectedCoins30)
+      expectedMarkup7d = resolveMarkupPercent(curve, expectedCoins7)
+      expectedMarkup30d = resolveMarkupPercent(curve, expectedCoins30)
     } else {
-      expectedMarkup7d = base.basisPoints
-      expectedMarkup30d = base.basisPoints
+      expectedMarkup7d = base.percent
+      expectedMarkup30d = base.percent
     }
 
-    const expectedProfit7Minor = Math.round(dailyProfit * 7)
-    const expectedProfit30Minor = Math.round(dailyProfit * 30)
+    const expectedProfit7Value = Math.round(dailyProfit * 7)
+    const expectedProfit30Value = Math.round(dailyProfit * 30)
 
     const email = emailByClient.has(clientId) ? (emailByClient.get(clientId) ?? null) : null
     // treat empty string as null? keep as-is unless empty
@@ -442,15 +651,15 @@ export async function readDashboard(c: Container): Promise<AdminDashboardDto> {
       clientId,
       email: emailValue,
       coinsConsumed30d: c30,
-      markupBasisPoints: currentMarkup,
-      expectedMarkupBasisPoints7d: expectedMarkup7d,
-      expectedMarkupBasisPoints30d: expectedMarkup30d,
-      expectedProfit7Minor,
-      expectedProfit30Minor,
+      markupPercent: currentMarkup,
+      expectedMarkupPercent7d: expectedMarkup7d,
+      expectedMarkupPercent30d: expectedMarkup30d,
+      expectedProfit7Value,
+      expectedProfit30Value,
     })
   }
 
-  clientProjections.sort((a, b) => b.expectedProfit7Minor - a.expectedProfit7Minor)
+  clientProjections.sort((a, b) => b.expectedProfit7Value - a.expectedProfit7Value)
   if (clientProjections.length > 50) {
     clientProjections.length = 50
   }
@@ -460,13 +669,14 @@ export async function readDashboard(c: Container): Promise<AdminDashboardDto> {
     avgDailyConsumption > 0 ? Math.max(0, Math.floor(available / avgDailyConsumption)) : null
   const avgDailyCoins = sumCoins7 / 7
   const coinRunwayDays = avgDailyCoins > 0 ? Math.max(0, Math.floor(availableCoins / avgDailyCoins)) : null
-  const availableUsdtEgpMinor =
+  // p2p.egpPerUsdtValue is milli-EGP/USDT, available is milli-USDT -> milli-EGP.
+  const availableUsdtEgpValue =
     balanceError || p2p === null || available <= 0
       ? null
-      : Math.floor((available * p2p.egpPerUsdtMinor) / USDT_MILLI_PER_USDT)
+      : Math.floor((available * p2p.egpPerUsdtValue) / USDT_MILLI_PER_USDT)
 
-  const recordedUsdtMilli = snapshot.usdtMilli
-  const freeUsdtMilliValue = freeUsdtMilli(balanceError ? null : liveUsdtMilli, recordedUsdtMilli)
+  const recordedUsdtValue = snapshot.usdtValue
+  const freeUsdtAmount = freeUsdtValue(balanceError ? null : liveUsdtValue, recordedUsdtValue)
 
   return {
     balance,
@@ -475,80 +685,155 @@ export async function readDashboard(c: Container): Promise<AdminDashboardDto> {
     unfulfillableCount,
     showWarning,
     treasury: {
-      expectedUsdtMilli: snapshot.usdtMilli,
-      recordedUsdtMilli,
-      freeUsdtMilli: freeUsdtMilliValue,
-      wacEgpMinor: snapshot.wacEgpMinor,
-      basisEgpMinor: snapshot.basisEgpMinor,
-      breakEvenEgpMinor: snapshot.wacEgpMinor,
+      expectedUsdtValue: snapshot.usdtValue,
+      recordedUsdtValue,
+      freeUsdtValue: freeUsdtAmount,
+      wacEgpValue: snapshot.wacEgpValue,
+      basisEgpValue: snapshot.basisEgpValue,
+      breakEvenEgpValue: snapshot.wacEgpValue,
       coinsOutstanding,
-      reservedUsdtMilli: reservedMilli,
-      availableUsdtMilli: available,
-      coverageBasisPoints: coverage,
+      reservedUsdtValue: reservedValue,
+      availableUsdtValue: available,
+      availableOverTotalUsdtValue: availableOverTotalUsdtAmount,
+      coveragePercent: coverage,
       availableCoins,
-      averageCoinFundingCostEgpMinor,
+      averageCoinFundingCostEgpValue,
       coinIndex: coinIndex.indexMicro / 1_000_000,
-      coinValueUsdMinor: coinIndex.coinValueMinor,
+      coinValueUsdValue: coinIndex.coinValue,
       coinIndexUpdatedAt: coinIndex.updatedAt,
-      coinIndexCapBps: coinIndex.capBps,
-      coinIndexLastMoveBps: coinIndexLastMoveBps(coinIndex),
+      coinIndexCapPercent: coinIndex.capPercent,
+      coinIndexLastMovePercent: coinIndexLastMovePercent(coinIndex),
       coinIndexCapped: coinIndexCapped(coinIndex),
     },
     history: {
       p2p: p2pHistory.map((point) => ({
         day: point.day,
         hour: point.hour ?? null,
-        egpPerUsdtMinor: point.egpPerUsdtMinor,
-        ...(point.minEgpPerUsdtMinor !== undefined ? { minEgpPerUsdtMinor: point.minEgpPerUsdtMinor } : {}),
-        ...(point.avgEgpPerUsdtMinor !== undefined ? { avgEgpPerUsdtMinor: point.avgEgpPerUsdtMinor } : {}),
-        ...(point.maxEgpPerUsdtMinor !== undefined ? { maxEgpPerUsdtMinor: point.maxEgpPerUsdtMinor } : {}),
+        egpPerUsdtValue: point.egpPerUsdtValue,
+        ...(point.minEgpPerUsdtValue !== undefined ? { minEgpPerUsdtValue: point.minEgpPerUsdtValue } : {}),
+        ...(point.avgEgpPerUsdtValue !== undefined ? { avgEgpPerUsdtValue: point.avgEgpPerUsdtValue } : {}),
+        ...(point.maxEgpPerUsdtValue !== undefined ? { maxEgpPerUsdtValue: point.maxEgpPerUsdtValue } : {}),
       })),
       wac: wacHistory,
     },
     projections: {
       treasuryRunwayDays,
       coinRunwayDays,
-      availableUsdtEgpMinor,
+      availableUsdtEgpValue,
     },
     p2p,
     p2pSettings: p2pSettingsState,
     clientProjections,
     pricing: {
-      baseMarkupBasisPoints: base.basisPoints,
-      vipCurve: curve === null ? [] : curve.map((bp) => ({ coins: bp.coins, basisPoints: bp.basisPoints })),
+      baseMarkupPercent: base.percent,
+      vipCurve: curve === null ? [] : curve.map((bp) => ({ coins: bp.coins, percent: bp.percent })),
     },
     summary: {
-      tradingMargin: { sevenDaysMinor: s7.marginUsdMinor, thirtyDaysMinor: s30.marginUsdMinor },
-      fxResult: { sevenDaysEgpMinor, thirtyDaysEgpMinor },
+      tradingMargin: { sevenDaysValue: s7.marginUsdValue, thirtyDaysValue: s30.marginUsdValue },
+      fxResult: { sevenDaysEgpValue, thirtyDaysEgpValue },
       delivered: { sevenDays: s7.deliveredCount, thirtyDays: s30.deliveredCount },
-      revenue: { sevenDaysMinor: s7.revenueUsdMinor, thirtyDaysMinor: s30.revenueUsdMinor },
+      revenue: { sevenDaysValue: s7.revenueUsdValue, thirtyDaysValue: s30.revenueUsdValue },
       series,
     },
   }
 }
 
+
 export async function searchOrders(c: Container, query: OrderQuery): Promise<AdminOrderPageDto> {
-  const { rows, total } = await c.orders.search(query)
-  return { rows: rows.map(presentAdminOrder), total, skip: query.skip }
+  const source = query.source === "STOREFRONT" || query.source === "MANUAL" ? query.source : undefined
+  const { rows, total } = await c.orders.search({
+    status: query.status,
+    source,
+    from: query.from,
+    to: query.to,
+    q: query.q,
+    skip: query.skip,
+    take: query.take,
+  })
+  const checkoutIds = [...new Set(rows.map((row) => row.checkoutId).filter((id): id is string => typeof id === "string" && id.length > 0))]
+  const checkouts = await Promise.all(checkoutIds.map(async (id) => {
+    try {
+      return c.checkouts ? await c.checkouts.findById(id) : null
+    } catch {
+      return null
+    }
+  }))
+  const byId = new Map(checkouts.filter((checkout): checkout is Checkout => checkout !== null).map((checkout) => [checkout.id, checkout]))
+  return { rows: rows.map((row) => presentAdminOrder(row, row.checkoutId ? byId.get(row.checkoutId) ?? null : null)), total, skip: query.skip }
 }
 
-export async function listProducts(c: Container): Promise<{ readonly products: readonly AdminProductDto[] }> {
-  const [products, availableUsdtMilliValue] = await Promise.all([
+export async function listProductsForManagement(
+  c: Container,
+): Promise<{ readonly products: readonly AdminProductDto[] }> {
+  const now = new Date()
+  const yesterdayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString()
+  const [products, sellableUsdtAmount, windows] = await Promise.all([
     c.products.listAll("mlbb"),
     (async (): Promise<number | null> => {
       try {
         const snapshot = await c.treasury.snapshot()
-        const [coins, coinValueMinor] = await Promise.all([
+        const [coins, coinValue, bucketReserve] = await Promise.all([
           c.coinSupply.totalCoins(),
-          readCoinValueMinor(c.settings),
+          readCoinValue(c.settings),
+          c.productReserves.totalBalance(),
         ])
-        return availableUsdtMilli(snapshot.usdtMilli, reservedUsdtMilli(coins, coinValueMinor))
+        const available = availableUsdtValue(snapshot.usdtValue, reservedUsdtValue(coins, coinValue) + bucketReserve)
+        let liveUsdtValue: number | null = null
+        try {
+          liveUsdtValue = (await c.distributor.getBalance()).balanceValue
+        } catch {
+          liveUsdtValue = null
+        }
+        return sellableUsdtValue(liveUsdtValue, available)
       } catch {
         return null
       }
     })(),
+    c.tracking.readSeriesWindows({
+      seriesKey: PRODUCT_COST_SERIES_KEY,
+      from: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000),
+      to: now,
+    }),
   ])
-  return { products: products.map((p) => presentAdminProduct(p, availableUsdtMilliValue)) }
+  const windowsByProduct = new Map<string, typeof windows>()
+  for (let i = 0; i < windows.length; i++) {
+    const window = windows[i]
+    const list = windowsByProduct.get(window.subjectKey)
+    if (list === undefined) {
+      windowsByProduct.set(window.subjectKey, [window])
+    } else {
+      list.push(window)
+    }
+  }
+  const todayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  return {
+    products: products.map((p) => {
+      const list = windowsByProduct.get(p.id) ?? []
+      const current = list.at(-1)
+      const previous = list.length >= 2 ? list.at(-2) : undefined
+      let yesterday = previous
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i].windowStart.getTime() < todayStart) {
+          yesterday = list[i]
+          break
+        }
+      }
+      const snapshot = current
+        ? {
+            costValue: current.currentValue,
+            sampledAt: current.updatedAt.toISOString(),
+            currentValue: Math.round(current.currentValue / 10),
+          }
+        : null
+      const previousSnapshot = previous
+        ? { costValue: previous.currentValue, currentValue: Math.round(previous.currentValue / 10) }
+        : null
+      const yesterdaySnapshot = yesterday
+        ? { costValue: yesterday.currentValue, currentValue: Math.round(yesterday.currentValue / 10) }
+        : null
+      return presentAdminProduct(p, sellableUsdtAmount, snapshot, previousSnapshot, yesterdaySnapshot)
+    }),
+  }
 }
 
 
@@ -578,19 +863,19 @@ export async function createPromo(c: Container, input: PromoInput, newId: () => 
     return { ok: false, error: "amount" }
   }
 
-  let basisPoints: number | null = null
-  let amountMinor: number | null = null
+  let percent: number | null = null
+  let amountValue: number | null = null
   if (kind === "PERCENT") {
     if (input.value < 1 || input.value > 100) {
       return { ok: false, error: "percent" }
     }
-    basisPoints = Math.round(input.value * 100)
+    percent = percentFromDisplay(input.value)
   } else {
     if (input.value <= 0) {
       return { ok: false, error: "amount" }
     }
     const rate = await readEgpRate(c.settings)
-    amountMinor = Math.max(1, Math.round(Math.round(input.value * 100) / rate))
+    amountValue = Math.max(1, Math.round(Math.round(input.value * 100) / rate))
   }
 
   let maxUses: number | null = null
@@ -612,7 +897,7 @@ export async function createPromo(c: Container, input: PromoInput, newId: () => 
   }
 
   try {
-    await c.promos.create({ id: newId(), code, kind, basisPoints, amountMinor, maxUses, expiresAt })
+    await c.promos.create({ id: newId(), code, kind, percent, amountValue, maxUses, expiresAt })
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return { ok: false, error: "duplicate" }
@@ -628,7 +913,7 @@ export async function togglePromo(c: Container, id: string, active: boolean): Pr
 }
 
 export async function readSettings(c: Container): Promise<AdminSettingsDto> {
-  const [markup, vipCurve, vipLevels, egpStored, coinIndex, p2pMinor, defaultMethod] = await Promise.all([
+  const [markup, vipCurve, vipLevels, egpStored, coinIndex, p2pValue, defaultMethod] = await Promise.all([
     readBaseMarkup(c.settings, "mlbb"),
     readVipMarkupCurve(c.settings, "mlbb"),
     readVipLevels(c.settings, "mlbb"),
@@ -639,11 +924,11 @@ export async function readSettings(c: Container): Promise<AdminSettingsDto> {
   ])
 
   return {
-    vipCurve: vipCurve ?? [{ coins: 0, basisPoints: markup.basisPoints }],
+    vipCurve: vipCurve ?? [{ coins: 0, percent: markup.percent }],
     vipLevels: vipLevels.map((level) => ({
       key: level.key,
       coins: level.coins,
-      basisPoints: level.basisPoints,
+      percent: level.percent,
       title: level.title,
       icon: level.icon,
       color: level.color,
@@ -651,19 +936,19 @@ export async function readSettings(c: Container): Promise<AdminSettingsDto> {
     egpRate:
       egpStored !== null && Number.isFinite(Number(egpStored)) ? egpStored : String(DEFAULT_EGP_RATE),
     coinIndex: coinIndex.indexMicro / 1_000_000,
-    coinValueUsd: coinIndex.coinValueMinor / 100,
-    coinIndexCapBps: coinIndex.capBps,
+    coinValueUsd: coinIndex.coinValue / 100,
+    coinIndexCapPercent: coinIndex.capPercent,
     coinIndexUpdatedAt: coinIndex.updatedAt,
-    coinIndexLastMoveBps: coinIndexLastMoveBps(coinIndex),
+    coinIndexLastMovePercent: coinIndexLastMovePercent(coinIndex),
     coinIndexCapped: coinIndexCapped(coinIndex),
-    p2pRateEgp: p2pMinor === null ? null : p2pMinor / 100,
+    p2pRateEgp: p2pValue === null ? null : p2pValue / 1000,
     defaultMethod,
   }
 }
 
 export type SettingsInput = {
   readonly egpRate: number
-  readonly coinIndexCapBps: number
+  readonly coinIndexCapPercent: number
   readonly p2pRateEgp?: string | number | null
   readonly defaultMethod?: string
 }
@@ -696,7 +981,7 @@ export async function saveVipLevels(c: Container, input: VipLevelsInput): Promis
     levels.push({
       key,
       coins,
-      basisPoints: Math.round(percent * 100),
+      percent: percentFromDisplay(percent),
       title,
       icon: icon as Level["icon"],
       color: color as Level["color"],
@@ -717,7 +1002,7 @@ export async function saveSettings(c: Container, input: SettingsInput): Promise<
   if (!Number.isFinite(input.egpRate)) {
     return { ok: false, error: "invalid" }
   }
-  if (!Number.isInteger(input.coinIndexCapBps) || input.coinIndexCapBps < 0 || input.coinIndexCapBps > 10_000) {
+  if (!Number.isInteger(input.coinIndexCapPercent) || input.coinIndexCapPercent < 0 || input.coinIndexCapPercent > 10_000) {
     return { ok: false, error: "invalid" }
   }
 
@@ -749,11 +1034,11 @@ export async function saveSettings(c: Container, input: SettingsInput): Promise<
       if (num > 1000000) {
         return { ok: false, error: "invalid" }
       }
-      const minor = BigInt(intPart) * 100n + BigInt((fracPart + "00").slice(0, 2))
-      if (minor <= 0n) {
+      const value = BigInt(intPart) * 100n + BigInt((fracPart + "00").slice(0, 2))
+      if (value <= 0n) {
         return { ok: false, error: "invalid" }
       }
-      await c.settings.set(P2P_RATE_MANUAL_KEY, minor.toString())
+      await c.settings.set(P2P_RATE_MANUAL_KEY, value.toString())
     }
   } else if (input.p2pRateEgp === null) {
     await c.settings.set(P2P_RATE_MANUAL_KEY, "")
@@ -763,7 +1048,7 @@ export async function saveSettings(c: Container, input: SettingsInput): Promise<
   }
 
   await c.settings.set(EGP_RATE_KEY, String(input.egpRate))
-  await writeCoinIndexCap(c.settings, input.coinIndexCapBps)
+  await writeCoinIndexCap(c.settings, input.coinIndexCapPercent)
   if (input.defaultMethod !== undefined) {
     await writeStorefrontDefaultMethod(c.settings, input.defaultMethod)
   }
@@ -776,7 +1061,7 @@ export async function saveMarkup(c: Container, input: { markupPercent: number })
     return { ok: false, error: "invalid" }
   }
 
-  await c.settings.set(markupBaseKey("mlbb"), String(Math.round(input.markupPercent * 100)))
+  await c.settings.set(markupBaseKey("mlbb"), String(percentFromDisplay(input.markupPercent)))
 
   return { ok: true }
 }
@@ -806,12 +1091,12 @@ export async function saveP2pSettings(
   return { ok: true }
 }
 
-export async function saveCoinIndexCap(c: Container, capBps: number): Promise<AdminResult> {
-  if (!Number.isSafeInteger(capBps) || capBps < 0 || capBps > 10_000) {
+export async function saveCoinIndexCap(c: Container, capPercent: number): Promise<AdminResult> {
+  if (!Number.isSafeInteger(capPercent) || capPercent < 0 || capPercent > 10_000) {
     return { ok: false, error: "invalid" }
   }
   try {
-    await writeCoinIndexCap(c.settings, capBps)
+    await writeCoinIndexCap(c.settings, capPercent)
   } catch {
     return { ok: false, error: "invalid" }
   }
@@ -848,10 +1133,14 @@ export async function saveAdminGateways(c: Container, input: GatewaySettings): P
   return { ok: true }
 }
 
-export async function listUsers(c: Container, skip: number, take: number): Promise<AdminUserPageDto> {
+export async function listUsers(c: Container, skip: number, take: number, q?: string): Promise<AdminUserPageDto> {
+  const query = typeof q === "string" ? q.trim().toLowerCase() : ""
   const { rows, total } = await c.accounts.list({ skip, take })
+  const filtered = query === ""
+    ? rows
+    : rows.filter((row) => row.username.toLowerCase().includes(query) || row.email.toLowerCase().includes(query))
   return {
-    rows: rows.map((row) => ({
+    rows: filtered.map((row) => ({
       id: row.id,
       clientId: row.clientId,
       username: row.username,
@@ -859,7 +1148,7 @@ export async function listUsers(c: Container, skip: number, take: number): Promi
       coinBalance: row.coinBalance,
       createdAt: row.createdAt,
     })),
-    total,
+    total: query === "" ? total : filtered.length,
     skip,
   }
 }
@@ -881,7 +1170,7 @@ export async function readUser(c: Container, id: string): Promise<AdminUserDetai
     readVipLevels(c.settings, "mlbb"),
   ])
 
-  const markupBasisPoints = await resolveClientMarkup(c.settings, "mlbb", {
+  const markupPercent = await resolveClientMarkup(c.settings, "mlbb", {
     clientId: account.clientId,
     coinsConsumed: coinsConsumed30d,
   })
@@ -898,7 +1187,7 @@ export async function readUser(c: Container, id: string): Promise<AdminUserDetai
       createdAt: entry.createdAt,
     })),
     coinsConsumed30d,
-    markupBasisPoints,
+    markupPercent,
     nextBreakpoint: curve === null ? null : nextBreakpoint(curve, coinsConsumed30d),
     override,
     level: {
@@ -907,7 +1196,7 @@ export async function readUser(c: Container, id: string): Promise<AdminUserDetai
       icon: currentLevel.icon,
       color: currentLevel.color,
       coins: currentLevel.coins,
-      basisPoints: currentLevel.basisPoints,
+      percent: currentLevel.percent,
     },
     stats,
     orders: orders.map(
@@ -943,15 +1232,15 @@ export async function saveMarkupOverride(c: Container, input: MarkupOverrideInpu
   if (!Number.isFinite(input.markupPercent) || input.markupPercent < 0) {
     return { ok: false, error: "invalid" }
   }
-  const basisPoints = Math.round(input.markupPercent * 100)
-  if (!Number.isSafeInteger(basisPoints) || basisPoints < 0) {
+  const percent = percentFromDisplay(input.markupPercent)
+  if (!Number.isSafeInteger(percent) || percent < 0) {
     return { ok: false, error: "invalid" }
   }
   const note = input.note?.trim()
   await c.settings.set(
     markupOverrideKey(input.clientId),
     JSON.stringify({
-      basisPoints,
+      percent,
       ...(note ? { note } : {}),
       updatedAt: new Date().toISOString(),
     }),
@@ -1009,9 +1298,6 @@ export async function adjustWallet(c: Container, input: WalletAdjustment): Promi
   return debited ? { ok: true, accountId } : { ok: false, error: "insufficient", accountId }
 }
 
-export async function syncCatalogue(c: Container): Promise<void> {
-  await c.syncCatalogue("mlbb")
-}
 
 export function presentAchievement(rule: AchievementRule): AdminAchievementDto {
   return {
@@ -1059,9 +1345,9 @@ export async function removeAchievement(c: Container, id: string): Promise<void>
 
 export async function recordDeposit(
   c: Container,
-  input: { clientId: string; currency: CurrencyCode; amountMinor: number },
+  input: { clientId: string; currency: CurrencyCode; amountValue: number },
 ): Promise<
-  | { ok: true; deposit: { id: string; currency: string; amountMinor: number; rateMinor: number; coins: number; wacEgpMinor: number; egpValueMinor: number; createdAt: string }; wallet: { clientId: string; coinBalance: number } }
+  | { ok: true; deposit: { id: string; currency: string; amountValue: number; rateValue: number; coins: number; wacEgpValue: number; egpValue: number; createdAt: string }; wallet: { clientId: string; coinBalance: number } }
   | { ok: false; error: string }
 > {
   const outcome = await c.recordDeposit(input)
@@ -1074,11 +1360,11 @@ export async function recordDeposit(
     deposit: {
       id: d.id,
       currency: d.currency,
-      amountMinor: d.amountMinor,
-      rateMinor: d.rateMinor,
+      amountValue: d.amountValue,
+      rateValue: d.rateValue,
       coins: d.coins,
-      wacEgpMinor: d.wacEgpMinor,
-      egpValueMinor: d.egpValueMinor,
+      wacEgpValue: d.wacEgpValue,
+      egpValue: d.egpValue,
       createdAt: d.createdAt,
     },
     wallet: { clientId: outcome.wallet.clientId, coinBalance: outcome.wallet.coinBalance },
@@ -1086,15 +1372,15 @@ export async function recordDeposit(
 }
 
 export type RecordFundingInput = {
-  readonly egpPaidMinor: number
-  readonly usdtMilli: number
+  readonly egpPaidValue: number
+  readonly usdtValue: number
 }
 
 export async function recordFunding(
   c: Container,
   input: RecordFundingInput,
 ): Promise<
-  | { ok: true; funding: { id: string; egpPaidMinor: number; usdtMilli: number; createdAt: string } }
+  | { ok: true; funding: { id: string; egpPaidValue: number; usdtValue: number; createdAt: string } }
   | { ok: false; error: string }
 > {
   let balance: Awaited<ReturnType<Container["distributor"]["getBalance"]>>
@@ -1105,20 +1391,20 @@ export async function recordFunding(
   } catch {
     return { ok: false, error: "exceeds_free" }
   }
-  if (input.usdtMilli > freeUsdtMilli(balance.balanceMilli, snapshot.usdtMilli)) {
+  if (input.usdtValue > freeUsdtValue(balance.balanceValue, snapshot.usdtValue)) {
     return { ok: false, error: "exceeds_free" }
   }
   try {
     const f = await c.treasury.recordFunding({
-      egpPaidMinor: input.egpPaidMinor,
-      usdtMilli: input.usdtMilli,
+      egpPaidValue: input.egpPaidValue,
+      usdtValue: input.usdtValue,
     })
     return {
       ok: true,
       funding: {
         id: f.id,
-        egpPaidMinor: f.egpPaidMinor,
-        usdtMilli: f.usdtMilli,
+        egpPaidValue: f.egpPaidValue,
+        usdtValue: f.usdtValue,
         createdAt: f.createdAt,
       },
     }
@@ -1142,9 +1428,9 @@ export async function rollbackFunding(
     return { ok: false, error: "not_found" }
   }
   const [snapshot, coins, coinIndex] = await Promise.all([c.treasury.snapshot(), c.coinSupply.totalCoins(), readCoinIndex(c.settings)])
-  const reserved = reservedUsdtMilli(coins, coinIndex.coinValueMinor)
-  const recordedAfter = snapshot.usdtMilli - lot.usdtMilli
-  const basisAfter = snapshot.basisEgpMinor - lot.egpPaidMinor
+  const reserved = reservedUsdtValue(coins, coinIndex.coinValue)
+  const recordedAfter = snapshot.usdtValue - lot.usdtValue
+  const basisAfter = snapshot.basisEgpValue - lot.egpPaidValue
   if (recordedAfter < 0 || basisAfter < 0 || recordedAfter < reserved) {
     return { ok: false, error: "locked" }
   }
@@ -1163,13 +1449,13 @@ export async function readTreasuryDashboard(c: Container): Promise<TreasuryDashb
   let balance: TreasuryDashboardDto["balance"] = null
   let balanceAt: string | null = null
   let balanceError = false
-  let liveUsdtMilli: number | null = null
+  let liveUsdtValue: number | null = null
   try {
     const distributor = await c.distributor.getBalance()
-    liveUsdtMilli = distributor.balanceMilli
+    liveUsdtValue = distributor.balanceValue
     balance = {
-      usdMilli: distributor.balanceMilli,
-      egpMinor: toEgp(money(usdMinorFloorFromUsdtMilli(distributor.balanceMilli), "USD"), rate).minor,
+      usdValue: distributor.balanceValue,
+      egpValue: toEgp(money(usdMinorFloorFromUsdtMilli(distributor.balanceValue), "USD"), rate).value,
     }
     balanceAt = new Date().toISOString()
   } catch {
@@ -1177,57 +1463,67 @@ export async function readTreasuryDashboard(c: Container): Promise<TreasuryDashb
     balanceAt = null
   }
 
-  let p2pEgpPerUsdtMinor: number | null = null
-  let p2pMaxEgpPerUsdtMinor: number | null = null
+  let p2pEgpPerUsdtValue: number | null = null
+  let p2pMaxEgpPerUsdtValue: number | null = null
   try {
     const p2pRate = await c.p2pRate.read()
-    p2pEgpPerUsdtMinor = p2pRate?.egpPerUsdtMinor ?? null
-    p2pMaxEgpPerUsdtMinor = p2pRate?.range?.maxEgpPerUsdtMinor ?? null
+    p2pEgpPerUsdtValue = p2pRate?.egpPerUsdtValue ?? null
+    p2pMaxEgpPerUsdtValue = p2pRate?.range?.maxEgpPerUsdtValue ?? null
   } catch {
-    p2pEgpPerUsdtMinor = null
-    p2pMaxEgpPerUsdtMinor = null
+    p2pEgpPerUsdtValue = null
+    p2pMaxEgpPerUsdtValue = null
   }
 
   const coinIndex = await readCoinIndex(c.settings)
-  const depositRates = await Promise.all(
-    (["EGP", "USD"] as const).map(async (currency) => ({
-      currency,
-      rateMinor: await readDepositRate(
-        c.settings,
-        currency,
-        snapshot.wacEgpMinor,
-        coinIndex.coinValueMinor,
+  const [depositRates, fundingsRaw, depositsRaw, consumptionsRaw, products, bucketReserve, coinsOutstanding] =
+    await Promise.all([
+      Promise.all(
+        (["EGP", "USD"] as const).map(async (currency) => ({
+          currency,
+          rateValue: await readDepositRate(
+            c.settings,
+            currency,
+            snapshot.wacEgpValue,
+            coinIndex.coinValue,
+          ),
+        })),
       ),
-    })),
+      c.fundings.listRecent(50),
+      c.deposits.listRecent(50),
+      c.consumptions.listRecent(50),
+      c.products.listAll("mlbb"),
+      c.productReserves.totalBalance(),
+      c.coinSupply.totalCoins(),
+    ])
+
+  const snapshots = await c.productReserveLedger.snapshotAll(
+    products.map((p) => ({ productId: p.id, costValue: p.cost.value })),
   )
-
-  const reconciliationRecord = await c.reconciliations.latest()
-  const reconciliation =
-    reconciliationRecord === null
-      ? null
-      : {
-          status: reconciliationRecord.status,
-          gapUsdtMilli: reconciliationRecord.gapUsdtMilli,
-          createdAt: reconciliationRecord.createdAt,
-        }
-
-  const [fundingsRaw, depositsRaw, consumptionsRaw] = await Promise.all([
-    c.fundings.listRecent(50),
-    c.deposits.listRecent(50),
-    c.consumptions.listRecent(50),
-  ])
-
-  const freeUsdtMilliValue = freeUsdtMilli(liveUsdtMilli, snapshot.usdtMilli)
-  const coinsOutstanding = await c.coinSupply.totalCoins()
-  const availableUsdtMilliValue = availableUsdtMilli(
-    snapshot.usdtMilli,
-    reservedUsdtMilli(coinsOutstanding, coinIndex.coinValueMinor),
+  const snapshotByProductId = new Map(snapshots.map((s) => [s.productId, s]))
+  const reserves: ProductReserveSummaryDto[] = products.map((p) => {
+    const snap = snapshotByProductId.get(p.id)
+    const defaultCeiling = defaultReserveCeilingValue(p.cost.value)
+    return {
+      productId: p.id,
+      productName: p.name,
+      currency: p.cost.currency,
+      balanceValue: snap?.balanceValue ?? 0,
+      ceilingValue: snap?.ceilingValue ?? defaultCeiling,
+      headroomValue: snap?.headroomValue ?? defaultCeiling,
+      overflowTotalValue: snap?.overflowTotalValue ?? 0,
+    }
+  })
+  const freeUsdtAmount = freeUsdtValue(liveUsdtValue, snapshot.usdtValue)
+  const coinBackingUsdtAmount = reservedUsdtValue(coinsOutstanding, coinIndex.coinValue)
+  const availableUsdtAmount = availableUsdtValue(
+    snapshot.usdtValue,
+    coinBackingUsdtAmount + bucketReserve,
   )
 
   const fundings = fundingsRaw.map((f) => ({
     id: f.id,
-    egpPaidMinor: f.egpPaidMinor,
-    usdtMilli: f.usdtMilli,
+    egpPaidValue: f.egpPaidValue,
+    usdtValue: f.usdtValue,
     createdAt: f.createdAt,
   }))
 
@@ -1235,20 +1531,20 @@ export async function readTreasuryDashboard(c: Container): Promise<TreasuryDashb
     id: d.id,
     clientId: d.clientId,
     currency: d.currency,
-    amountMinor: d.amountMinor,
-    rateMinor: d.rateMinor,
+    amountValue: d.amountValue,
+    rateValue: d.rateValue,
     coins: d.coins,
-    wacEgpMinor: d.wacEgpMinor,
-    egpValueMinor: d.egpValueMinor,
+    wacEgpValue: d.wacEgpValue,
+    egpValue: d.egpValue,
     createdAt: d.createdAt,
   }))
 
   const consumptions = consumptionsRaw.map((row) => ({
     id: row.id,
     orderId: row.orderId,
-    usdtMilli: row.usdtMilli,
-    basisEgpMinor: row.basisEgpMinor,
-    wacEgpMinor: row.wacEgpMinor,
+    usdtValue: row.usdtValue,
+    basisEgpValue: row.basisEgpValue,
+    wacEgpValue: row.wacEgpValue,
     createdAt: row.createdAt,
   }))
 
@@ -1256,17 +1552,940 @@ export async function readTreasuryDashboard(c: Container): Promise<TreasuryDashb
     balance,
     balanceAt,
     balanceError,
-    p2pEgpPerUsdtMinor,
-    p2pMaxEgpPerUsdtMinor,
-    recordedUsdtMilli: snapshot.usdtMilli,
-    recordedBasisEgpMinor: snapshot.basisEgpMinor,
-    wacEgpMinor: snapshot.wacEgpMinor,
-    freeUsdtMilli: freeUsdtMilliValue,
-    availableUsdtMilli: availableUsdtMilliValue,
+    p2pEgpPerUsdtValue,
+    p2pMaxEgpPerUsdtValue,
+    recordedUsdtValue: snapshot.usdtValue,
+    recordedBasisEgpValue: snapshot.basisEgpValue,
+    wacEgpValue: snapshot.wacEgpValue,
+    freeUsdtValue: freeUsdtAmount,
+    availableUsdtValue: availableUsdtAmount,
     depositRates,
-    reconciliation,
     fundings,
     deposits,
     consumptions,
+    reserves,
   }
 }
+
+
+export async function syncCatalogue(c: Container): Promise<void> {
+  await runCatalogueSync({
+    sync: c.syncCatalogue,
+    history: c.costHistory,
+    force: true,
+  })
+}
+
+export async function syncCatalogueIfDue(c: Container) {
+  return runCatalogueSync({ sync: c.syncCatalogue, history: c.costHistory, force: false })
+}
+
+export async function listProducts(c: Container): Promise<AdminProductOptionDto[]> {
+  const products = await c.products.listActive("mlbb")
+  return products.map((p) => ({ id: p.id, name: p.name }))
+}
+
+
+export async function createManualOrder(
+  c: Container,
+  input: ManualOrderInput,
+): Promise<CreateManualOrderResult> {
+  const clientId = input.clientId.trim()
+  const productId = input.productId.trim()
+  const userId = input.userId.trim()
+  const serverId = input.serverId.trim()
+  if (clientId === "" || productId === "" || userId === "" || serverId === "") {
+    return { ok: false, error: "invalid" }
+  }
+
+  const foundClient = await c.clients.findById(clientId)
+  if (foundClient === null) {
+    return { ok: false, error: "client-not-found" }
+  }
+
+  const products = await c.products.listActive("mlbb")
+  const found = products.find((p) => p.id === productId)
+  if (found === undefined) {
+    return { ok: false, error: "product-not-found" }
+  }
+
+  if (c.liveReady) {
+    try {
+      const snapshot = await c.treasury.snapshot()
+      const [coins, coinValue, bucketReserve] = await Promise.all([
+        c.coinSupply.totalCoins(),
+        readCoinValue(c.settings),
+        c.productReserves.totalBalance(),
+      ])
+      const available = availableUsdtValue(snapshot.usdtValue, reservedUsdtValue(coins, coinValue) + bucketReserve)
+      let liveUsdtValue: number | null = null
+      try {
+        liveUsdtValue = (await c.distributor.getBalance()).balanceValue
+      } catch {
+        liveUsdtValue = null
+      }
+      const sellable = sellableUsdtValue(liveUsdtValue, available)
+      const availability = productAvailability({
+        active: true,
+        costValue: found.cost.value,
+        sellableUsdtValue: sellable === null ? null : usdMinorFloorFromUsdtMilli(sellable),
+      })
+      if (!availability.buyable) return { ok: false, error: "unavailable" }
+    } catch {
+      return { ok: false, error: "unavailable" }
+    }
+  }
+
+  let target: ReturnType<typeof player>
+  try {
+    target = player(userId, serverId)
+  } catch {
+    return { ok: false, error: "player" }
+  }
+
+  const check = await c.distributor.checkPlayer({ game: "mlbb", player: target })
+  if (!check.valid) return { ok: false, error: "player" }
+
+  const coinsConsumed = await readQualifyingVolume(c.activity, clientId, new Date())
+  const resolvedMarkup = await resolveClientMarkup(c.settings, "mlbb", {
+    clientId,
+    coinsConsumed,
+  })
+  const coinValue = await readCoinValue(c.settings)
+
+  const { rows } = await c.accounts.list({ skip: 0, take: 10000 })
+  const account = rows.find((row) => row.clientId === clientId) ?? null
+  let profileId = (await c.gamingProfiles.findByClientAndPlayer({ clientId, game: found.game, userId, serverId }))?.id ?? null
+  if (profileId === null) {
+    const created = await c.gamingProfiles.add({
+      id: randomUUID(),
+      clientId,
+      accountId: account?.id ?? null,
+      userId,
+      serverId,
+      game: found.game,
+      playerName: check.name ?? input.playerName ?? null,
+    })
+    profileId = created.id
+  }
+
+  const placed = await c.placeOrder({
+    client: foundClient,
+    product: found,
+    player: target,
+    markup: markup(resolvedMarkup),
+    coinValue,
+    promoCode: null,
+    profileId,
+    playerName: check.name ?? input.playerName ?? null,
+    source: "MANUAL",
+  })
+
+  const awaiting = await c.requestOrderPayment({ orderId: placed.order.id })
+  return { ok: true, order: presentAdminOrder(awaiting) }
+}
+
+export async function orderAction(
+  c: Container,
+  input: { orderId: string; action: OrderActionName | string },
+): Promise<AdminResult> {
+  const order = await c.orders.findById(input.orderId)
+  if (order === null) return { ok: false, error: "not-found" }
+
+  switch (input.action) {
+    case "confirm-payment": {
+      if (order.source !== "MANUAL") return { ok: false, error: "source" }
+      if (order.status !== "AWAITING_PAYMENT") return { ok: false, error: "status" }
+      const r = await c.payWithCoins({ orderId: input.orderId })
+      if (r.ok) return { ok: true }
+      return { ok: false, error: r.error }
+    }
+    case "expire": {
+      if (order.status !== "AWAITING_PAYMENT") return { ok: false, error: "status" }
+      const existing = await c.payments.findByProviderReference("COINS", `coins:${order.id}`)
+      if (existing !== null) return { ok: false, error: "payment-exists" }
+      const next = apply(order, "PAYMENT_EXPIRED")
+      try {
+        await c.orders.update(next, "AWAITING_PAYMENT")
+      } catch (e) {
+        if (e instanceof StaleOrder) return { ok: false, error: "conflict" }
+        throw e
+      }
+      return { ok: true }
+    }
+    case "fulfil": {
+      if (order.status !== "PAID") return { ok: false, error: "status" }
+      await c.fulfilOrder(order)
+      return { ok: true }
+    }
+    case "sync": {
+      if (order.status !== "FULFILLING") return { ok: false, error: "status" }
+      await c.syncFulfilment(order)
+      return { ok: true }
+    }
+    case "refund": {
+      if (order.status !== "FAILED") return { ok: false, error: "status" }
+      await c.refundOrder(order)
+      return { ok: true }
+    }
+    default:
+      return { ok: false, error: "invalid-action" }
+  }
+}
+
+
+
+export async function readProductPricingView(
+  c: Container,
+  productId: string,
+): Promise<ProductPricingViewDto | null> {
+  const id = decodePathSegment(productId)
+  const products = await c.products.listAll("mlbb")
+  const product = products.find((p) => p.id === id || p.id === productId)
+  if (!product) return null
+
+  const [pricing, maxEffectivePercent, guardConfig, p2p, snapshot, levels, coinIndex, rules] = await Promise.all([
+    readProductPricing(c.productPricing, product.id),
+    readMaxEffectivePercent(c.settings),
+    readGuardConfig(c.settings),
+    c.p2pRate.read(),
+    c.treasury.snapshot(),
+    readVipLevels(c.settings, "mlbb"),
+    readCoinIndex(c.settings),
+    readPricingRules(c.settings, product.game),
+  ])
+
+  const market = p2p?.egpPerUsdtValue ?? null
+  const wac = milliFromIsoMinor(snapshot.wacEgpValue, "EGP")
+  const egpRate = egpRateFromWac(snapshot.wacEgpValue)
+  if (egpRate === null) {
+    throw new Error("WAC unavailable: cannot compute product EGP price")
+  }
+  const guardPercent = guardMarkupPercent(market, wac, guardConfig)
+
+  const rows: Array<{ key: string; title: string; coins: number }> = []
+  if (!levels.some((l) => l.coins === 0)) {
+    rows.push({ key: "base", title: "بدون استهلاك", coins: 0 })
+  }
+  for (let i = 0; i < levels.length; i++) {
+    const level = levels[i]
+    rows.push({ key: level.key, title: level.title, coins: level.coins })
+  }
+
+  const tiers: ProductPricingTierDto[] = []
+  let bandId: string | null = null
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i]
+    const resolved = await resolveMarkup(c.settings, "mlbb", { clientId: null, coinsConsumed: row.coins })
+    const priced = priceWithPricing({
+      product,
+      resolvedPercent: resolved.percent,
+      markupLayer: resolved.layer,
+      formula: pricing,
+      guardPercent,
+      maxEffectivePercent,
+      egpRate,
+      coinValue: coinIndex.coinValue,
+    })
+    const draft = resolveDraftPricing({
+      rules,
+      costValue: product.cost.value,
+      currency: product.cost.currency as CurrencyCode,
+      levelKey: row.key,
+      levelPercent: resolved.percent,
+    })
+    if (i === 0) bandId = draft.bandId
+    tiers.push({
+      key: row.key,
+      title: row.title,
+      coins: row.coins,
+      layer: resolved.layer,
+      resolvedPercent: resolved.percent,
+      effectivePercent: priced.trace.effectivePercent,
+      price: priced.price,
+      egp: priced.egp,
+      coinsOut: priced.coins,
+      trace: priced.trace as PricingTraceDto,
+      recommended: {
+        costValue: product.cost.value,
+        reserveValue: draft.reserveValue,
+        markupValue: draft.profitValue,
+        priceValue: draft.priceValue,
+        reservePercent: draft.reservePercent,
+        profitPercent: draft.profitPercent,
+      },
+    })
+  }
+
+  return {
+    productId,
+    bandId: tiers.length > 0 ? bandId : null,
+    pricing: {
+      markupMultiplierPercent: pricing.markupMultiplierPercent,
+      markupAdjustmentPercent: pricing.markupAdjustmentPercent,
+      guardExempt: pricing.guardExempt,
+    },
+    maxEffectivePercent,
+    egpRate,
+    guard: {
+      passThroughPercent: guardConfig.passThroughPercent,
+      capPercent: guardConfig.capPercent,
+      floorPercent: guardConfig.floorPercent,
+      baseReservePercent: BASE_RESERVE_PERCENT,
+      marketEgpPerUsdtValue: market,
+      wacEgpPerUsdtValue: wac,
+      guardPercent,
+    },
+    tiers,
+  }
+}
+
+export async function readPricingRulesView(c: Container, game: string): Promise<PricingRulesDto> {
+  return await readPricingRules(c.settings, game)
+}
+
+export async function savePricingRulesConfig(
+  c: Container,
+  game: string,
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const validated = pricingRules(input)
+    await savePricingRules(c.settings, game, validated)
+    return { ok: true }
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return { ok: false, error: "invalid" }
+    }
+    throw error
+  }
+}
+
+export async function saveProductPricingFormula(
+  c: Container,
+  productId: string,
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (typeof productId !== "string" || productId.trim() === "") {
+    return { ok: false, error: "invalid" }
+  }
+  if (input === null || typeof input !== "object" || Array.isArray(input)) {
+    return { ok: false, error: "invalid" }
+  }
+  const product = await findProductById(c, productId)
+  if (product === null) {
+    return { ok: false, error: "not_found" }
+  }
+  const rec = input as Record<string, unknown>
+  try {
+    const validated = productPricing({
+      markupMultiplierPercent: rec.markupMultiplierPercent as number | undefined,
+      markupAdjustmentPercent: rec.markupAdjustmentPercent as number | undefined,
+      guardExempt: rec.guardExempt as boolean | undefined,
+    })
+    await saveProductPricing(c.productPricing, product.id, validated)
+    return { ok: true }
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return { ok: false, error: "invalid" }
+    }
+    throw error
+  }
+}
+
+async function findProductById(c: Container, productId: string): Promise<Product | null> {
+  const id = decodePathSegment(productId)
+  const products = await c.products.listAll("mlbb")
+  return products.find((p) => p.id === id || p.id === productId) ?? null
+}
+
+export async function readProductSellPrices(
+  c: Container,
+  productId: string,
+): Promise<ProductSellPricesDto | null> {
+  const product = await findProductById(c, productId)
+  if (product === null) return null
+  const [levels, rows] = await Promise.all([
+    readVipLevels(c.settings, product.game),
+    c.sellPrices.listByProduct(product.id),
+  ])
+  const levelKeys = new Set(levels.map((l) => l.key))
+  const costValue = product.cost.value
+  const currency = product.cost.currency
+  const prices: ProductSellPriceDto[] = rows
+    .filter((p) => levelKeys.has(p.levelKey))
+    .map((p) => {
+      const amounts = sellPriceAmounts({
+        costValue,
+        currency,
+        reservePercent: p.reservePercent,
+        profitPercent: p.profitPercent,
+      })
+      return {
+        levelKey: p.levelKey,
+        costValue: amounts.costValue,
+        reservePercent: p.reservePercent,
+        profitPercent: p.profitPercent,
+        reserveValue: amounts.reserveValue,
+        profitValue: amounts.profitValue,
+        priceValue: amounts.priceValue,
+        currency: p.currency,
+        confirmedAt: p.confirmedAt,
+      }
+    })
+  return { costValue: product.cost.value, currency: product.cost.currency, prices }
+}
+
+export async function readProductStats(
+  c: Container,
+  productId: string,
+): Promise<AdminProductStatsDto | null> {
+  const product = await findProductById(c, productId)
+  if (product === null) return null
+  const monthStart = startOfMonthInTimeZone(new Date(), "Africa/Cairo").toISOString()
+  const summary = await c.orders.summarizeByProduct(product.id, monthStart)
+  return {
+    productId: product.id,
+    currency: product.cost.currency,
+    monthStart,
+    lifetime: summary.lifetime,
+    thisMonth: summary.thisMonth,
+  }
+}
+
+export async function saveProductSellPrices(
+  c: Container,
+  productId: string,
+  input: SaveProductSellPricesInput,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const product = await findProductById(c, productId)
+  if (product === null) return { ok: false, error: "not_found" }
+  if (input === null || typeof input !== "object" || !Array.isArray((input as SaveProductSellPricesInput).prices)) {
+    return { ok: false, error: "invalid" }
+  }
+  const levels = await readVipLevels(c.settings, product.game)
+  const levelKeys = new Set(levels.map((l) => l.key))
+  const prices = (input as SaveProductSellPricesInput).prices
+  const seenLevelKeys = new Set<string>()
+  try {
+    const validated = prices.map((row) => {
+      const levelKey = typeof row.levelKey === "string" ? row.levelKey.trim() : ""
+      if (!levelKeys.has(levelKey)) {
+        throw new Error("unknown_level_key")
+      }
+      if (seenLevelKeys.has(levelKey)) {
+        throw new Error("duplicate_level_key")
+      }
+      seenLevelKeys.add(levelKey)
+      return productSellPrice({
+        productId: product.id,
+        levelKey,
+        reservePercent: row.reservePercent,
+        profitPercent: row.profitPercent,
+        currency: typeof row.currency === "string" ? row.currency : "",
+        confirmedAt: new Date().toISOString(),
+      })
+    })
+    await c.sellPrices.replaceAll(product.id, validated)
+    await c.productActivity.append([
+      { productId: product.id, kind: "PRICE_PUBLISHED", createdAt: new Date().toISOString() },
+    ])
+    return { ok: true }
+  } catch (error) {
+    if (error instanceof Error && error.message === "unknown_level_key") {
+      return { ok: false, error: "unknown_level_key" }
+    }
+    if (error instanceof Error && error.message === "duplicate_level_key") {
+      return { ok: false, error: "duplicate_level_key" }
+    }
+    if (error instanceof RangeError) {
+      return { ok: false, error: "invalid" }
+    }
+    throw error
+  }
+}
+
+function toActivityIso(value: unknown): string {
+  if (value instanceof Date) return value.toISOString()
+  if (typeof value === "string") {
+    const parsed = new Date(value)
+    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString()
+    return value
+  }
+  if (typeof value === "number") {
+    const parsed = new Date(value)
+    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString()
+  }
+  return new Date().toISOString()
+}
+
+export async function readProductActivity(
+  c: Container,
+  productId: string,
+  limit: number,
+): Promise<ProductActivityListDto> {
+  const [activityRows, movements, orders, costRows] = await Promise.all([
+    (async () => {
+      try {
+        const src = (c as any).productActivity
+        const fn = src?.listByProduct
+        if (typeof fn !== "function") return []
+        return await fn.call(src, productId, limit)
+      } catch {
+        return []
+      }
+    })(),
+    (async () => {
+      try {
+        const src = (c as any).productReserves
+        let fn = src?.listMovements
+        if (typeof fn === "function") return await fn.call(src, productId, limit)
+        const src2 = (c as any).productReserveLedger
+        fn = src2?.listMovements
+        if (typeof fn === "function") return await fn.call(src2, productId, limit)
+        return []
+      } catch {
+        return []
+      }
+    })(),
+    (async () => {
+      try {
+        const src = (c as any).orders
+        const fn = src?.listRecentByProduct
+        if (typeof fn !== "function") return []
+        return await fn.call(src, productId, ["PAID", "DELIVERED"], limit)
+      } catch {
+        return []
+      }
+    })(),
+    (async () => {
+      try {
+        const candidates = [ (c as any).costHistory, (c as any).products ]
+        for (const src of candidates) {
+          if (!src) continue
+          for (const name of ["listByProduct", "listCostHistory", "listCostHistoryByProduct", "list", "listRecent", "listRecentByProduct"]) {
+            const fn = src[name]
+            if (typeof fn === "function") {
+              return await fn.call(src, productId, limit)
+            }
+          }
+        }
+        return []
+      } catch {
+        return []
+      }
+    })(),
+  ])
+
+  const items: ProductActivityItemDto[] = []
+
+  for (const r of (activityRows ?? []) as any[]) {
+    const row = r ?? {}
+    items.push({
+      id: `activity:${row.id ?? row.createdAt ?? ""}`,
+      kind: row.kind as any,
+      at: toActivityIso(row.createdAt),
+      orderId: row.orderId ?? null,
+      value: typeof row.value === "number" ? row.value : null,
+      currency: row.currency ?? null,
+      note: row.note ?? null,
+      actor: row.actor ?? null,
+    })
+  }
+
+  for (const m of (movements ?? []) as any[]) {
+    const row = m ?? {}
+    items.push({
+      id: `movement:${row.id}`,
+      kind: row.kind as any,
+      at: toActivityIso(row.createdAt),
+      orderId: row.orderId ?? null,
+      value: typeof row.value === "number" ? row.value : null,
+      currency: row.currency ?? null,
+      note: row.note ?? null,
+      actor: row.actor ?? null,
+    })
+  }
+
+  for (const o of (orders ?? []) as any[]) {
+    const row = o ?? {}
+    const status = row.status
+    const kind = status === "DELIVERED" ? "ORDER_DELIVERED" : "ORDER_PAID"
+    let value: number | null = null
+    let currency: string | null = null
+    const price = row.price
+    if (price && typeof price === "object") {
+      if (typeof price.value === "number") value = price.value
+      if (typeof price.currency === "string") currency = price.currency
+    }
+    if (value === null && typeof row.priceValue === "number") {
+      value = row.priceValue
+      if (typeof row.currency === "string") currency = row.currency
+    }
+    if (value === null && typeof row.value === "number") {
+      value = row.value
+      if (typeof row.currency === "string") currency = row.currency
+    }
+    items.push({
+      id: `order:${row.id}`,
+      kind,
+      at: toActivityIso(row.createdAt),
+      orderId: row.id ?? null,
+      value,
+      currency,
+      note: null,
+      actor: null,
+    })
+  }
+
+  for (const ch of (costRows ?? []) as any[]) {
+    const row = ch ?? {}
+    items.push({
+      id: `cost:${row.id ?? row.recordedAt ?? ""}`,
+      kind: "COST_CHANGED",
+      at: toActivityIso(row.recordedAt ?? row.createdAt),
+      orderId: null,
+      value: typeof row.costValue === "number" ? row.costValue : null,
+      currency: "USDT",
+      note: null,
+      actor: null,
+    })
+  }
+
+  items.sort((a, b) => {
+    if (a.at !== b.at) return a.at < b.at ? 1 : -1
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+  })
+
+  return { productId, items: items.slice(0, limit) }
+}
+
+export async function readProductReserveView(
+  c: Container,
+  productId: string,
+): Promise<import("./contracts/admin").ProductReserveViewDto | null> {
+  const product = await findProductById(c, productId)
+  if (product === null) return null
+  const costValue = product.costValue ?? product.cost.value
+  const currency = product.cost.currency
+  const bucket = await c.productReserves.getBucket(product.id)
+  const snapshot = await c.productReserveLedger.snapshot(product.id, costValue)
+  const defaultCeiling = defaultReserveCeilingValue(costValue)
+  if (bucket === null || snapshot === null) {
+    return {
+      productId: product.id,
+      currency,
+      ceilingValue: defaultCeiling,
+      defaultCeilingValue: defaultCeiling,
+      isCustomCeiling: false,
+      balanceValue: 0,
+      headroomValue: defaultCeiling,
+      overflowTotalValue: 0,
+      movements: [],
+    }
+  }
+  const movements = await c.productReserveLedger.listMovements(product.id, 50)
+  return {
+    productId: product.id,
+    currency,
+    ceilingValue: snapshot.ceilingValue,
+    defaultCeilingValue: defaultCeiling,
+    isCustomCeiling: bucket.ceilingValue !== null,
+    balanceValue: snapshot.balanceValue,
+    headroomValue: snapshot.headroomValue,
+    overflowTotalValue: snapshot.overflowTotalValue,
+    movements: movements.map((m) => ({
+      id: m.id,
+      kind: m.kind as "RESERVE_IN" | "RESERVE_RELEASE" | "PROFIT_OVERFLOW",
+      value: m.value,
+      currency: m.currency,
+      orderId: m.orderId,
+      note: m.note,
+      actor: m.actor,
+      createdAt: new Date(m.createdAt).toISOString(),
+    })),
+  }
+}
+
+export async function saveProductReserveCeiling(
+  c: Container,
+  productId: string,
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const product = await findProductById(c, productId)
+  if (product === null) return { ok: false, error: "not_found" }
+  if (input === null || typeof input !== "object" || Array.isArray(input)) {
+    return { ok: false, error: "invalid_ceiling" }
+  }
+  const rec = input as Record<string, unknown>
+  if (!Object.prototype.hasOwnProperty.call(rec, "ceilingValue")) {
+    return { ok: false, error: "invalid_ceiling" }
+  }
+  const cv = rec.ceilingValue
+  if (!(cv === null || (typeof cv === "number" && Number.isSafeInteger(cv) && cv >= 0))) {
+    return { ok: false, error: "invalid_ceiling" }
+  }
+  const costValue = product.costValue ?? product.cost.value
+  const currency = product.cost.currency
+  await c.productReserveLedger.setCeiling({ productId: product.id, currency, ceilingValue: cv })
+  if (cv === null) {
+    await c.productActivity.append([
+      { productId: product.id, kind: "CEILING_RESET", createdAt: new Date().toISOString() },
+    ])
+  } else {
+    await c.productActivity.append([
+      { productId: product.id, kind: "CEILING_SET", value: cv, currency, createdAt: new Date().toISOString() },
+    ])
+  }
+  return { ok: true }
+}
+
+export async function adjustProductReserve(
+  c: Container,
+  productId: string,
+  input: unknown,
+): Promise<{ ok: true; appliedValue: number; rejectedValue: number } | { ok: false; error: string }> {
+  const product = await findProductById(c, productId)
+  if (product === null) return { ok: false, error: "not_found" }
+  if (input === null || typeof input !== "object" || Array.isArray(input)) {
+    return { ok: false, error: "invalid_action" }
+  }
+  const rec = input as Record<string, unknown>
+  const action = rec.action
+  if (action !== "reserve" && action !== "release") {
+    return { ok: false, error: "invalid_action" }
+  }
+  const value = rec.value
+  if (!(typeof value === "number" && Number.isSafeInteger(value) && value > 0)) {
+    return { ok: false, error: "invalid_value" }
+  }
+  let normalizedNote: string | null = null
+  if (Object.prototype.hasOwnProperty.call(rec, "note") && rec.note !== undefined && rec.note !== null) {
+    if (typeof rec.note !== "string") {
+      return { ok: false, error: "invalid_note" }
+    }
+    normalizedNote = rec.note.trim()
+    if (normalizedNote.length > 255) {
+      return { ok: false, error: "invalid_note" }
+    }
+    if (normalizedNote.length === 0) normalizedNote = null
+  }
+  const costValue = product.costValue ?? product.cost.value
+  const currency = product.cost.currency
+  const result = await c.productReserveLedger.manualAdjust({
+    productId: product.id,
+    currency,
+    costValue,
+    action,
+    value,
+    note: normalizedNote,
+    actor: "admin",
+  })
+  return { ok: true, appliedValue: result.appliedValue, rejectedValue: result.rejectedValue }
+}
+
+export type PriceAllProductsSummary = {
+  readonly products: number
+  readonly levels: number
+  readonly skipped: number
+}
+
+export async function priceAllProducts(c: Container): Promise<PriceAllProductsSummary> {
+  const products = await c.products.listAll("mlbb")
+  let pricedProducts = 0
+  let pricedLevels = 0
+  let skipped = 0
+
+  for (let i = 0; i < products.length; i++) {
+    const product = products[i]
+    const [productLevels, rules] = await Promise.all([
+      readVipLevels(c.settings, product.game),
+      readPricingRules(c.settings, product.game),
+    ])
+    if (productLevels.length === 0) {
+      skipped += 1
+      continue
+    }
+
+    const gameRows: Array<{ key: string; coins: number }> = []
+    if (!productLevels.some((l) => l.coins === 0)) {
+      gameRows.push({ key: "base", coins: 0 })
+    }
+    for (let j = 0; j < productLevels.length; j++) {
+      gameRows.push({ key: productLevels[j].key, coins: productLevels[j].coins })
+    }
+    if (gameRows.length === 0) {
+      skipped += 1
+      continue
+    }
+
+    const validated = []
+    for (let j = 0; j < gameRows.length; j++) {
+      const row = gameRows[j]
+      const resolved = await resolveMarkup(c.settings, product.game, { clientId: null, coinsConsumed: row.coins })
+      const draft = resolveDraftPricing({
+        rules,
+        costValue: product.cost.value,
+        currency: product.cost.currency as CurrencyCode,
+        levelKey: row.key,
+        levelPercent: resolved.percent,
+      })
+      validated.push(
+        productSellPrice({
+          productId: product.id,
+          levelKey: row.key,
+          reservePercent: draft.reservePercent,
+          profitPercent: draft.profitPercent,
+          currency: product.cost.currency,
+          confirmedAt: new Date().toISOString(),
+        }),
+      )
+    }
+
+    await c.sellPrices.replaceAll(product.id, validated)
+    await c.productActivity.append([
+      { productId: product.id, kind: "PRICE_PUBLISHED", createdAt: new Date().toISOString() },
+    ])
+    pricedProducts += 1
+    pricedLevels += validated.length
+  }
+
+  return { products: pricedProducts, levels: pricedLevels, skipped }
+}
+
+
+function toIso(value: Date | null | undefined): string | null {
+  if (value === null || value === undefined) return null
+  return value instanceof Date ? value.toISOString() : String(value)
+}
+
+function toWorkerSeriesDto(series: { key: string; windowSeconds: number; retentionSeconds: number; enabled: boolean } | null): AdminWorkerSeriesDto | null {
+  if (series === null) return null
+  return {
+    key: series.key,
+    windowSeconds: series.windowSeconds,
+    retentionSeconds: series.retentionSeconds,
+    enabled: series.enabled,
+  }
+}
+
+function toWorkerDto(worker: { key: string; label: string; intervalSeconds: number; enabled: boolean; lastRunAt: Date | null; lastStatus: string | null; lastDurationMs: number | null; lastError: string | null; nextRunAt: Date | null }, series: AdminWorkerSeriesDto | null): AdminWorkerDto {
+  return {
+    key: worker.key,
+    label: worker.label,
+    intervalSeconds: worker.intervalSeconds,
+    enabled: worker.enabled,
+    lastRunAt: toIso(worker.lastRunAt),
+    lastStatus: worker.lastStatus ?? null,
+    lastDurationMs: worker.lastDurationMs ?? null,
+    lastError: worker.lastError ?? null,
+    nextRunAt: toIso(worker.nextRunAt),
+    series,
+  }
+}
+
+async function loadWorkerSeriesMap(c: Container): Promise<Map<string, AdminWorkerSeriesDto>> {
+  const rows = await c.tracking.listSeries()
+  return new Map(rows.map((row) => [row.key, toWorkerSeriesDto(row)!]))
+}
+
+function assertWorkerBounds(input: AdminWorkerSettingsInput): void {
+  if (!Number.isSafeInteger(input.intervalSeconds) || input.intervalSeconds < MIN_WORKER_INTERVAL_SECONDS || input.intervalSeconds > MAX_WORKER_INTERVAL_SECONDS) {
+    throw new Error("Invalid worker intervalSeconds")
+  }
+  if (typeof input.enabled !== "boolean") {
+    throw new Error("Invalid worker enabled flag")
+  }
+  const seriesFields: Array<[key: "windowSeconds" | "retentionSeconds", value: number | undefined, min: number, max: number]> = [
+    ["windowSeconds", input.windowSeconds, MIN_TRACKING_WINDOW_SECONDS, MAX_TRACKING_WINDOW_SECONDS],
+    ["retentionSeconds", input.retentionSeconds, MIN_TRACKING_RETENTION_SECONDS, MAX_TRACKING_RETENTION_SECONDS],
+  ]
+  for (const [name, value, min, max] of seriesFields) {
+    if (value === undefined) continue
+    if (!Number.isSafeInteger(value) || value < min || value > max) {
+      throw new Error(`Invalid ${name}`)
+    }
+  }
+}
+
+export async function readWorkers(c: Container): Promise<AdminWorkerDto[]> {
+  const [workers, seriesMap] = await Promise.all([c.workers.list(), loadWorkerSeriesMap(c)])
+  return workers.map((worker) => {
+    const seriesKey = WORKER_SERIES_KEYS[worker.key]
+    const series = seriesKey ? (seriesMap.get(seriesKey) ?? null) : null
+    return toWorkerDto(worker, series)
+  })
+}
+
+export async function readWorker(c: Container, key: string): Promise<AdminWorkerDetailDto> {
+  const worker = await c.workers.get(key)
+  if (worker === null) {
+    throw new Error("unknown_worker")
+  }
+  const seriesKey = WORKER_SERIES_KEYS[key]
+  const series = seriesKey ? toWorkerSeriesDto(await c.tracking.getSeries(seriesKey)) : null
+  const runs = await c.workers.listRuns(key, 50)
+  const latestRun = runs[0] ?? null
+  const logs = latestRun ? await c.workers.listLogs(latestRun.id, 200) : []
+  return {
+    worker: toWorkerDto(worker, series),
+    runs: runs.map((run) => ({
+      id: run.id,
+      startedAt: run.startedAt.toISOString(),
+      finishedAt: toIso(run.finishedAt),
+      status: run.status,
+      durationMs: run.durationMs ?? null,
+      summary: run.summary ?? null,
+      error: run.error ?? null,
+    })),
+    logs: logs.map((log) => ({
+      id: log.id,
+      at: log.at.toISOString(),
+      level: log.level,
+      message: log.message,
+      context: log.context ?? null,
+    })),
+  }
+}
+
+export async function saveWorkerSettings(c: Container, key: string, input: AdminWorkerSettingsInput): Promise<AdminWorkerDto> {
+  assertWorkerBounds(input)
+  const worker = await c.workers.get(key)
+  if (worker === null) {
+    throw new Error("unknown_worker")
+  }
+  const seriesKey = WORKER_SERIES_KEYS[key]
+  if (seriesKey) {
+    const existingSeries = await c.tracking.getSeries(seriesKey)
+    const windowSeconds = input.windowSeconds ?? existingSeries?.windowSeconds
+    const retentionSeconds = input.retentionSeconds ?? existingSeries?.retentionSeconds
+    if (
+      windowSeconds !== undefined &&
+      retentionSeconds !== undefined &&
+      retentionSeconds < windowSeconds
+    ) {
+      throw new Error("Invalid retentionSeconds")
+    }
+  }
+  await c.workers.saveSettings({
+    key,
+    worker: { intervalSeconds: input.intervalSeconds, enabled: input.enabled },
+    ...(seriesKey
+      ? {
+          series: {
+            key: seriesKey,
+            ...(input.windowSeconds !== undefined ? { windowSeconds: input.windowSeconds } : {}),
+            ...(input.retentionSeconds !== undefined ? { retentionSeconds: input.retentionSeconds } : {}),
+            enabled: input.enabled,
+          },
+        }
+      : {}),
+  })
+  const updated = await c.workers.get(key)
+  if (updated === null) {
+    throw new Error("unknown_worker")
+  }
+  const series = seriesKey ? toWorkerSeriesDto(await c.tracking.getSeries(seriesKey)) : null
+  return toWorkerDto(updated, series)
+}
+

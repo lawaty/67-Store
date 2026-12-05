@@ -6,6 +6,7 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import { Coin } from "@/app/coin"
 import { Icon } from "@/app/icons"
+import { formatMinor } from "@/frontend/format"
 
 export type ProductMethodOption = {
   readonly id: string
@@ -15,7 +16,7 @@ export type ProductMethodOption = {
   readonly coinAmount?: number
   readonly disabled?: boolean
   readonly reason?: string
-  readonly fundingGapMinor?: number
+  readonly fundingGapValue?: number
 }
 
 export function ProductMethods({
@@ -49,8 +50,8 @@ export function ProductMethods({
   }, [defaultId])
   const selected = options.find((option) => option.id === active) ?? options[0]
   if (selected === undefined) return null
-  const fundingGap = selected.fundingGapMinor !== undefined && selected.fundingGapMinor > 0
-    ? `${(selected.fundingGapMinor / 100).toFixed(2)} USDT`
+  const fundingGap = selected.fundingGapValue !== undefined && selected.fundingGapValue > 0
+    ? `${formatMinor(selected.fundingGapValue, "USD")} USDT`
     : null
   const detail = [selected.reason, fundingGap].filter((value): value is string => Boolean(value)).join(" · ")
 

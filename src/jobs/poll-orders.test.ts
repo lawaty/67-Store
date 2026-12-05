@@ -16,7 +16,7 @@ function makeFulfillingOrder(id = "o1") {
     product: product({ id: "mlbb:2793", game: "mlbb", distributorId: "2793", name: "55", cost: money(73, "USD") }),
     player: player("1", "2"),
     price: money(12000, "USD"),
-    markupBasisPoints: 2000,
+    markupPercent: 2000,
   })
   let x = apply(o, "REQUEST_PAYMENT")
   x = apply(x, "PAYMENT_CONFIRMED")

@@ -9,6 +9,8 @@ export interface WalletRepository {
   getOrCreate(clientId: string): Promise<Wallet>
   credit(clientId: string, amount: number, reason: string, reference?: string): Promise<Wallet>
   debit(clientId: string, amount: number, reason: string, reference?: string): Promise<boolean>
+  debitOnce(clientId: string, amount: number, reason: string): Promise<"debited" | "already" | "insufficient">
+  creditOnce(clientId: string, amount: number, reason: string): Promise<"credited" | "already">
   findEntryByReference(reference: string): Promise<WalletEntry | null>
   reverseDebit(reference: string): Promise<void>
   listEntries(clientId: string, limit: number): Promise<WalletEntry[]>

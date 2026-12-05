@@ -14,3 +14,12 @@ export async function adminGet<T>(path: string): Promise<T> {
     throw error
   }
 }
+
+export async function adminGetOptional<T>(path: string): Promise<T | null> {
+  try {
+    return await adminGet<T>(path)
+  } catch (error) {
+    if (error instanceof ApiError) return null
+    throw error
+  }
+}

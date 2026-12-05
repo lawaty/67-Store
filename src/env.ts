@@ -14,6 +14,8 @@ export type Env = {
   readonly jobsSecret: string
   readonly allowFakeFulfilment: boolean
   readonly allowFakePayments: boolean
+  readonly workersAutostart: boolean
+  readonly workersTickIntervalMs: number
   // Required only when PAYMENT_PROVIDER="paymob", validated by the adapter, not at boot.
   readonly paymobApiKey: string
   readonly paymobPublicKey: string
@@ -48,6 +50,16 @@ export function readEnv(source: Record<string, string | undefined>): Env {
   const jobsSecret = source.JOBS_SECRET?.trim() || ""
   const allowFakeFulfilment = source.ALLOW_FAKE_FULFILMENT?.trim().toLowerCase() === "true"
   const allowFakePayments = source.ALLOW_FAKE_PAYMENTS?.trim().toLowerCase() === "true"
+  const workersAutostart = source.WORKERS_AUTOSTART?.trim().toLowerCase() !== "false"
+  const rawWorkersTickIntervalMs = source.WORKERS_TICK_INTERVAL_MS?.trim()
+  const parsedWorkersTickIntervalMs =
+    rawWorkersTickIntervalMs === undefined || rawWorkersTickIntervalMs === ""
+      ? 60_000
+      : Number(rawWorkersTickIntervalMs)
+  const workersTickIntervalMs =
+    Number.isInteger(parsedWorkersTickIntervalMs) && parsedWorkersTickIntervalMs > 0
+      ? parsedWorkersTickIntervalMs
+      : 60_000
 
   // Required only when PAYMENT_PROVIDER="paymob", validated by the adapter, not at boot.
   const paymobApiKey = source.PAYMOB_API_KEY?.trim() || ""
@@ -81,6 +93,8 @@ export function readEnv(source: Record<string, string | undefined>): Env {
     jobsSecret,
     allowFakeFulfilment,
     allowFakePayments,
+    workersAutostart,
+    workersTickIntervalMs,
     paymobApiKey,
     paymobPublicKey,
     paymobIntegrationIdCard,

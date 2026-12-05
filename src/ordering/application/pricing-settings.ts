@@ -5,27 +5,29 @@
  */
 import { SettingsRepository } from "@/shared/settings-repository"
 import { markup, Markup } from "../domain/pricing"
+import type { MarkupLayer } from "../domain/pricing"
 import {
   MarkupCurve,
-  resolveMarkupBasisPoints,
+  resolveMarkupPercent,
 } from "../domain/vip-markup"
 import {
   DEFAULT_LEVELS,
   LEVEL_COLORS,
   LEVEL_ICONS,
   defaultLevelsFor,
+  levelAt,
   levelsToCurve,
   validateLevels,
   type Level,
   type LevelSet,
 } from "../domain/level"
-export const DEFAULT_MARKUP_BASIS_POINTS = 2000
+export const DEFAULT_MARKUP_PERCENT = 2000
 
 export function markupBaseKey(game: string): string {
   return `markup:base:${game}`
 }
 
-function parseBasisPoints(raw: string | null): number | null {
+function parsePercent(raw: string | null): number | null {
   if (raw === null) return null
   const n = Number(raw)
   if (!Number.isInteger(n) || n < 0) return null
@@ -33,11 +35,11 @@ function parseBasisPoints(raw: string | null): number | null {
 }
 
 export async function readBaseMarkup(settings: SettingsRepository, game: string): Promise<Markup> {
-  const base = parseBasisPoints(await settings.get(markupBaseKey(game)))
+  const base = parsePercent(await settings.get(markupBaseKey(game)))
   if (base !== null) return markup(base)
-  const legacy = parseBasisPoints(await settings.get(`markup:topup_client:${game}`))
+  const legacy = parsePercent(await settings.get(`markup:topup_client:${game}`))
   if (legacy !== null) return markup(legacy)
-  return markup(DEFAULT_MARKUP_BASIS_POINTS)
+  return markup(DEFAULT_MARKUP_PERCENT)
 }
 
 export function vipMarkupKey(game: string): string {
@@ -68,7 +70,7 @@ export function parseVipLevels(raw: string | null | undefined): LevelSet | null 
       if (
         typeof rec.key !== "string" ||
         typeof rec.coins !== "number" ||
-        typeof rec.basisPoints !== "number" ||
+        typeof rec.percent !== "number" ||
         typeof rec.title !== "string" ||
         typeof rec.icon !== "string" ||
         typeof rec.color !== "string"
@@ -84,7 +86,7 @@ export function parseVipLevels(raw: string | null | undefined): LevelSet | null 
       levels.push({
         key: rec.key,
         coins: rec.coins,
-        basisPoints: rec.basisPoints,
+        percent: rec.percent,
         title: rec.title,
         icon: rec.icon as Level["icon"],
         color: rec.color as Level["color"],
@@ -105,13 +107,13 @@ export function parseVipLevels(raw: string | null | undefined): LevelSet | null 
         return null
       }
       const rec = item as Record<string, unknown>
-      if (typeof rec.coins !== "number" || typeof rec.basisPoints !== "number") {
+      if (typeof rec.coins !== "number" || typeof rec.percent !== "number") {
         return null
       }
       levels.push({
         key: `level_${i}`,
         coins: rec.coins,
-        basisPoints: rec.basisPoints,
+        percent: rec.percent,
         title: DEFAULT_LEVELS[i]?.title ?? `Level ${i + 1}`,
         icon: (DEFAULT_LEVELS[i]?.icon ?? "sparkles") as Level["icon"],
         color: (DEFAULT_LEVELS[i]?.color ?? "sky") as Level["color"],
@@ -133,15 +135,40 @@ export async function readVipLevels(settings: SettingsRepository, game: string):
   if (parsed !== null) {
     return parsed
   }
-  return defaultLevelsFor((await readBaseMarkup(settings, game)).basisPoints)
+  return defaultLevelsFor((await readBaseMarkup(settings, game)).percent)
+}
+
+export class FrozenLevelKeysError extends Error {
+  readonly code = "frozen_level_keys" as const
+  readonly keys: readonly string[]
+  constructor(keys: readonly string[]) {
+    super(`Frozen level keys: ${keys.join(", ")}`)
+    this.name = "FrozenLevelKeysError"
+    this.keys = keys
+  }
+}
+
+export type SaveVipLevelsOptions = {
+  readonly referencedLevelKeys?: (game: string) => Promise<readonly string[]>
 }
 
 export async function saveVipLevels(
   settings: SettingsRepository,
   game: string,
   levels: LevelSet,
+  options?: SaveVipLevelsOptions,
 ): Promise<void> {
   validateLevels(levels)
+  if (options?.referencedLevelKeys) {
+    const referenced = await options.referencedLevelKeys(game)
+    if (referenced.length > 0) {
+      const nextKeys = new Set(levels.map((l) => l.key))
+      const missing = referenced.filter((k) => !nextKeys.has(k))
+      if (missing.length > 0) {
+        throw new FrozenLevelKeysError(missing)
+      }
+    }
+  }
   await settings.set(vipMarkupKey(game), JSON.stringify({ levels }))
 }
 
@@ -162,7 +189,7 @@ export function markupOverrideKey(clientId: string): string {
 }
 
 export type MarkupOverride = {
-  readonly basisPoints: number
+  readonly percent: number
   readonly note?: string
   readonly updatedAt: string
 }
@@ -180,8 +207,8 @@ export function parseMarkupOverride(raw: string | null | undefined): MarkupOverr
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     return null
   }
-  const basisPoints = (parsed as { basisPoints?: unknown }).basisPoints
-  if (typeof basisPoints !== "number" || !Number.isInteger(basisPoints) || basisPoints < 0) {
+  const percent = (parsed as { percent?: unknown }).percent
+  if (typeof percent !== "number" || !Number.isInteger(percent) || percent < 0) {
     return null
   }
   const updatedAt = (parsed as { updatedAt?: unknown }).updatedAt
@@ -192,7 +219,7 @@ export function parseMarkupOverride(raw: string | null | undefined): MarkupOverr
   if (note !== undefined && typeof note !== "string") {
     return null
   }
-  const result: MarkupOverride = { basisPoints, updatedAt }
+  const result: MarkupOverride = { percent, updatedAt }
   if (note !== undefined) {
     return { ...result, note }
   }
@@ -207,28 +234,56 @@ export async function readMarkupOverride(
   return parseMarkupOverride(raw)
 }
 
-export async function resolveClientMarkup(
+export type { MarkupLayer } from "../domain/pricing"
+export type ResolvedMarkup = { readonly percent: number; readonly layer: MarkupLayer }
+
+export async function resolveMarkup(
   settings: SettingsRepository,
   game: string,
-  input: { clientId: string | null; coinsConsumed: number },
-): Promise<number> {
+  input: { clientId?: string | null; coinsConsumed: number },
+): Promise<ResolvedMarkup> {
   let coinsConsumed = input.coinsConsumed
   if (!Number.isFinite(coinsConsumed) || coinsConsumed < 0) {
     coinsConsumed = 0
   }
 
-  if (input.clientId !== null) {
-    const override = await readMarkupOverride(settings, input.clientId)
+  const clientId = input.clientId ?? null
+  if (clientId !== null) {
+    const override = await readMarkupOverride(settings, clientId)
     if (override !== null) {
-      return override.basisPoints
+      return { percent: override.percent, layer: "override" }
     }
   }
 
-  const curve = await readVipMarkupCurve(settings, game)
-  if (curve !== null) {
-    return resolveMarkupBasisPoints(curve, coinsConsumed)
+  const rawVip = await settings.get(vipMarkupKey(game))
+  const parsedVip = parseVipLevels(rawVip)
+  if (parsedVip !== null) {
+    return {
+      percent: resolveMarkupPercent(levelsToCurve(parsedVip), coinsConsumed),
+      layer: "vip",
+    }
   }
 
-  const base = await readBaseMarkup(settings, game)
-  return base.basisPoints
+  const levels = await readVipLevels(settings, game)
+  return {
+    percent: resolveMarkupPercent(levelsToCurve(levels), coinsConsumed),
+    layer: "base",
+  }
+}
+
+export async function resolveLevelKey(
+  settings: SettingsRepository,
+  game: string,
+  coinsConsumed: number,
+): Promise<string> {
+  const levels = await readVipLevels(settings, game)
+  return levelAt(levels, coinsConsumed).key
+}
+
+export async function resolveClientMarkup(
+  settings: SettingsRepository,
+  game: string,
+  input: { clientId: string | null; coinsConsumed: number },
+): Promise<number> {
+  return (await resolveMarkup(settings, game, input)).percent
 }

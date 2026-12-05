@@ -9,12 +9,12 @@ const nav = vi.hoisted(() => ({ pathname: "/management" }))
 vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }))
 
 const sample: AdminStatsDto = {
-  balanceUsdtMilli: 1234560,
-  p2pEgpPerUsdtMinor: 5123,
-  wacEgpMinor: 4987,
-  availableUsdtMilli: 45670,
-  recordedUsdtMilli: 700000,
-  reservedUsdtMilli: 654330,
+  balanceUsdtValue: 1234560,
+  p2pEgpPerUsdtValue: 51230,
+  wacEgpValue: 4987,
+  availableUsdtValue: 45670,
+  recordedUsdtValue: 700000,
+  reservedUsdtValue: 654330,
   balanceError: false,
   updatedAt: "2026-11-05T10:30:00.000Z",
 }
@@ -83,7 +83,7 @@ describe("SidebarStats", () => {
   })
 
   it("a negative available value gets the danger class", async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ ...sample, availableUsdtMilli: -1230 }))
+    fetchMock.mockResolvedValue(jsonResponse({ ...sample, availableUsdtValue: -1230 }))
     const { container } = render(<SidebarStats />)
     await flush()
     expect(screen.getByText("المتاح")).toBeTruthy()

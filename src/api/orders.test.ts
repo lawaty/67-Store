@@ -17,9 +17,9 @@ const sample = order({
   price: money(1000, "USD"),
   status: "PAID",
   promoCodeId: "promo1",
-  discountMinor: 500,
+  discountValue: 500,
   playerName: "Player One",
-  markupBasisPoints: 0,
+  markupPercent: 0,
 })
 
 function fakeContainer(found: typeof sample | null): Container {
@@ -39,7 +39,7 @@ function fakeContainer(found: typeof sample | null): Container {
       save: async () => {},
       saveIfAbsent: vi.fn(async () => true),
       findByProviderReference: async () => null,
-      findByOrderId: async () => [],
+      findByOrderId: async () => [], findByCheckoutId: async () => null,
       markStatus: async () => {},
     },
     paymentProviderAvailable: async () => true,
@@ -62,8 +62,8 @@ function fakeContainer(found: typeof sample | null): Container {
           id: "promo1",
           code: "SAVE",
           kind: "PERCENT" as const,
-          basisPoints: 1000,
-          amountMinor: null,
+          percent: 1000,
+          amountValue: null,
           maxUses: null,
           uses: 0,
           active: true,
@@ -73,6 +73,7 @@ function fakeContainer(found: typeof sample | null): Container {
       create: async () => {},
       setActive: async () => {},
       redeem: async () => ({ ok: false as const, reason: "unknown" as const }),
+      redeemForCheckout: async () => ({ ok: false as const, reason: "unknown" as const }),
     },
     settings: {
       get: async () => null,
@@ -118,7 +119,7 @@ describe("presentOrder", () => {
         player: sample.player,
         price: money(1000, "USD"),
         status: "CREATED",
-        markupBasisPoints: 0,
+        markupPercent: 0,
       }),
       48.5,
       null,
@@ -138,9 +139,9 @@ const awaiting = order({
   price: money(1000, "USD"),
   status: "AWAITING_PAYMENT",
   promoCodeId: null,
-  discountMinor: null,
+  discountValue: null,
   playerName: "Player One",
-  markupBasisPoints: 0,
+  markupPercent: 0,
 })
 
 describe("resumeOrderPayment", () => {

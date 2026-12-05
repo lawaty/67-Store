@@ -14,6 +14,7 @@ import type { Locale } from "@/i18n/locale"
 import type { UrlMethod } from "@/app/urls"
 import { brand } from "@/shared/brand"
 import { LEGAL_ROUTES } from "@/shared/legal"
+import { CartCount } from "@/app/(storefront)/cart-count"
 import { UserMenu } from "@/app/(storefront)/user-menu"
 
 const links = [
@@ -61,6 +62,7 @@ export function SiteHeader({ locale, method }: { locale: Locale; method: UrlMeth
           </Link>
           <nav className="ms-auto hidden items-center gap-1 md:flex">{nav}</nav>
           <div className="ms-auto flex items-center gap-2 md:ms-0">
+            <CartCount locale={locale} />
             <UserMenu locale={locale} method={method} />
             <button
               type="button"

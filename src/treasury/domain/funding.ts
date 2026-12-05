@@ -1,14 +1,14 @@
 /**
  * Funding lot value object: every lot carries the total EGP paid (including
  * fees) alongside the received USDT in milli-USDT. WAC is derived as
- * egpPaidMinor * 1000 / usdtMilli (EGP minor per 1 USDT). All invariants use safe integers.
+ * egpPaidValue * 1000 / usdtValue (EGP value per 1 USDT). All invariants use safe integers.
  */
-export { inferredEgpPerUsdtMinor } from "@/shared/funding"
+export { inferredEgpPerUsdtValue } from "@/shared/funding"
 
 export type Funding = {
   readonly id: string
-  readonly egpPaidMinor: number
-  readonly usdtMilli: number
+  readonly egpPaidValue: number
+  readonly usdtValue: number
   readonly createdAt: string
 }
 
@@ -25,13 +25,13 @@ function normalizeIdCreated(input: { id: string; createdAt: string }): { id: str
 }
 
 function assertAmounts(input: {
-  egpPaidMinor: number
-  usdtMilli: number
+  egpPaidValue: number
+  usdtValue: number
 }): void {
-  if (!Number.isSafeInteger(input.egpPaidMinor) || input.egpPaidMinor <= 0) {
+  if (!Number.isSafeInteger(input.egpPaidValue) || input.egpPaidValue <= 0) {
     throw new RangeError()
   }
-  if (!Number.isSafeInteger(input.usdtMilli) || input.usdtMilli <= 0) {
+  if (!Number.isSafeInteger(input.usdtValue) || input.usdtValue <= 0) {
     throw new RangeError()
   }
 }
@@ -40,12 +40,12 @@ export function funding(input: Funding): Funding {
   const { id, createdAt } = normalizeIdCreated(input)
   assertAmounts(input)
 
-  const { egpPaidMinor, usdtMilli } = input
+  const { egpPaidValue, usdtValue } = input
 
   return Object.freeze({
     id,
-    egpPaidMinor,
-    usdtMilli,
+    egpPaidValue,
+    usdtValue,
     createdAt,
   })
 }

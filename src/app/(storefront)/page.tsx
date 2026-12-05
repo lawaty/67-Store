@@ -8,6 +8,7 @@ import { topupPath } from "@/app/urls"
 import { Icon } from "@/app/icons"
 import { getLocale } from "@/i18n/server"
 import { t } from "@/i18n/dictionary"
+import { formatMinor } from "@/frontend/format"
 import { methodAvailable, partitionProducts, priceFor } from "./catalogue"
 import { ProductMethods, type ProductMethodOption } from "./product-methods"
 import { PageGlow } from "./page-glow"
@@ -40,8 +41,8 @@ export default async function Page() {
         ? t(locale, "topup.coinsGap", { amount: String(product.coinsGap) })
         : t(locale, "home.unavailableUnknown")
     }
-    if (product.unavailableReason === "insufficient_funds" && product.fundingGapMinor > 0) {
-      return t(locale, "home.fundingGap", { amount: (product.fundingGapMinor / 100).toFixed(2) })
+    if (product.unavailableReason === "insufficient_funds" && product.fundingGapValue > 0) {
+      return t(locale, "home.fundingGap", { amount: formatMinor(product.fundingGapValue, "USD") })
     }
     return t(locale, "home.unavailableUnknown")
   }
@@ -55,13 +56,13 @@ export default async function Page() {
         : display.price
     return {
       id: product.name,
-      label: `${product.name} — ${priceLabel}`,
+      label: `${product.name} — ${t(locale, "home.fromPrice")} ${priceLabel}`,
       href: topupPath(product.name, selectedMethod),
       price: display.price,
       coinAmount: display.coinAmount,
       disabled: !available,
       reason: unavailableReason(product),
-      fundingGapMinor: available || selectedMethod === "coins" ? undefined : product.fundingGapMinor,
+      fundingGapValue: available || selectedMethod === "coins" ? undefined : product.fundingGapValue,
     }
   })
 
@@ -150,8 +151,8 @@ export default async function Page() {
                         ? product.coinsGap > 0
                           ? t(locale, "topup.coinsGap", { amount: String(product.coinsGap) })
                           : t(locale, "home.unavailableUnknown")
-                        : product.unavailableReason === "insufficient_funds" && product.fundingGapMinor > 0
-                          ? t(locale, "home.fundingGap", { amount: (product.fundingGapMinor / 100).toFixed(2) })
+                        : product.unavailableReason === "insufficient_funds" && product.fundingGapValue > 0
+                          ? t(locale, "home.fundingGap", { amount: formatMinor(product.fundingGapValue, "USD") })
                           : t(locale, "home.unavailableUnknown")}
                     </p>
                   ) : (

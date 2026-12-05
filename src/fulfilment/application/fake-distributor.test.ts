@@ -38,7 +38,7 @@ describe("createFakeDistributor", () => {
       product: product({
         id: "mlbb:fake-86",
         distributorId: "fake-86",
-        name: "86 جوهرة",
+        name: "86",
         cost: money(99, "USD"),
         game: "mlbb",
       }),
@@ -58,6 +58,6 @@ describe("createFakeDistributor", () => {
   it("reports the fixed sandbox balance", async () => {
     const distributor = createFakeDistributor()
     const result = await distributor.getBalance()
-    expect(result).toEqual({ balanceMilli: 999_999_990 })
+    expect(result).toEqual({ balanceValue: 999_999_990 })
   })
 })

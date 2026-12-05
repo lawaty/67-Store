@@ -17,31 +17,31 @@ describe("createPrismaTreasuryReportRepository.wacSeriesSince", () => {
     const db = fakeDb([
       // funding
       [
-        { day: "2026-01-01", usdtMilli: 10000, basisEgpMinor: 30000 },
+        { day: "2026-01-01", usdtValue: 10000, basisEgpValue: 30000 },
       ],
       // consumption
       [
-        { day: "2026-01-02", usdtMilli: 5000, basisEgpMinor: 16000 },
+        { day: "2026-01-02", usdtValue: 5000, basisEgpValue: 16000 },
       ],
     ])
     const repo = createPrismaTreasuryReportRepository(db)
     const res = await repo.wacSeriesSince("2026-01-01")
     expect(res).toEqual([
-      { day: "2026-01-01", wacEgpMinor: 3000 },
-      { day: "2026-01-02", wacEgpMinor: 3000 },
+      { day: "2026-01-01", wacEgpValue: 3000 },
+      { day: "2026-01-02", wacEgpValue: 3000 },
     ])
   })
 
   it("a consumption that drains the funding balance makes the WAC zero", async () => {
     const db = fakeDb([
-      [ { day: "2026-01-01", usdtMilli: 10000, basisEgpMinor: 30000 } ],
-      [ { day: "2026-01-02", usdtMilli: 10000, basisEgpMinor: 30000 } ],
+      [ { day: "2026-01-01", usdtValue: 10000, basisEgpValue: 30000 } ],
+      [ { day: "2026-01-02", usdtValue: 10000, basisEgpValue: 30000 } ],
     ])
     const repo = createPrismaTreasuryReportRepository(db)
     const res = await repo.wacSeriesSince("2026-01-01")
     expect(res).toEqual([
-      { day: "2026-01-01", wacEgpMinor: 3000 },
-      { day: "2026-01-02", wacEgpMinor: 0 },
+      { day: "2026-01-01", wacEgpValue: 3000 },
+      { day: "2026-01-02", wacEgpValue: 0 },
     ])
   })
 
@@ -49,7 +49,7 @@ describe("createPrismaTreasuryReportRepository.wacSeriesSince", () => {
     const db = fakeDb([
       // funding all
       [
-        { day: "2026-01-01", usdtMilli: 10000, basisEgpMinor: 30000 },
+        { day: "2026-01-01", usdtValue: 10000, basisEgpValue: 30000 },
       ],
       // consumption
       [],
@@ -69,11 +69,57 @@ describe("createPrismaTreasuryReportRepository.wacSeriesSince", () => {
   it("malformed row → throw", async () => {
     const db = fakeDb([
       [
-        { day: "bad", usdtMilli: 1000, basisEgpMinor: 30000 },
+        { day: "bad", usdtValue: 1000, basisEgpValue: 30000 },
       ],
       [],
     ])
     const repo = createPrismaTreasuryReportRepository(db)
     await expect(repo.wacSeriesSince("2026-01-01")).rejects.toBeInstanceOf(RangeError)
+  })
+})
+
+describe("createPrismaTreasuryReportRepository profit reporting", () => {
+  it("summarySince reports revenue untouched and profit as profitShareValue when present else tradingMarginValue", async () => {
+    const q = vi.fn().mockResolvedValueOnce([{ deliveredCount: 2, revenueUsdValue: 500, marginUsdValue: 80 }])
+    const db = { $queryRawUnsafe: q } as unknown as PrismaClient
+    const repo = createPrismaTreasuryReportRepository(db)
+    const res = await repo.summarySince("2026-01-01T00:00:00.000Z")
+
+    expect(res).toEqual({ deliveredCount: 2, revenueUsdValue: 500, marginUsdValue: 80 })
+    expect(String(q.mock.calls[0][0])).toContain("COALESCE(SUM(COALESCE(profitShareValue, tradingMarginValue, 0)), 0) AS marginUsdValue")
+    expect(String(q.mock.calls[0][0])).toContain("COALESCE(SUM(priceValue - COALESCE(discountValue, 0)), 0) AS revenueUsdValue")
+  })
+
+  it("dailySeriesSince reports profit share for confirmed orders and falls back to margin for legacy", async () => {
+    const q = vi.fn().mockResolvedValueOnce([
+      { day: "2026-01-02", ordersCount: 2, revenueUsdValue: 300, marginUsdValue: 80, coinsSold: 5 },
+      { day: "2026-01-03", ordersCount: 1, revenueUsdValue: 150, marginUsdValue: 50, coinsSold: 2 },
+    ])
+    const db = { $queryRawUnsafe: q } as unknown as PrismaClient
+    const repo = createPrismaTreasuryReportRepository(db)
+    const res = await repo.dailySeriesSince("2026-01-01T00:00:00.000Z")
+
+    expect(res).toEqual([
+      { day: "2026-01-02", ordersCount: 2, revenueUsdValue: 300, marginUsdValue: 80, coinsSold: 5 },
+      { day: "2026-01-03", ordersCount: 1, revenueUsdValue: 150, marginUsdValue: 50, coinsSold: 2 },
+    ])
+    expect(String(q.mock.calls[0][0])).toContain("COALESCE(SUM(COALESCE(profitShareValue, tradingMarginValue, 0)), 0) AS marginUsdValue")
+    expect(String(q.mock.calls[0][0])).toContain("COALESCE(SUM(priceValue - COALESCE(discountValue, 0)), 0) AS revenueUsdValue")
+  })
+
+  it("clientSummarySince aggregates reported profit (profit share or legacy margin)", async () => {
+    const q = vi.fn().mockResolvedValueOnce([
+      { clientId: "c1", coinsConsumed: 10, marginUsdValue: 80 },
+      { clientId: "c2", coinsConsumed: 4, marginUsdValue: 50 },
+    ])
+    const db = { $queryRawUnsafe: q } as unknown as PrismaClient
+    const repo = createPrismaTreasuryReportRepository(db)
+    const res = await repo.clientSummarySince("2026-01-01T00:00:00.000Z")
+
+    expect(res).toEqual([
+      { clientId: "c1", coinsConsumed: 10, marginUsdValue: 80 },
+      { clientId: "c2", coinsConsumed: 4, marginUsdValue: 50 },
+    ])
+    expect(String(q.mock.calls[0][0])).toContain("COALESCE(SUM(COALESCE(profitShareValue, tradingMarginValue, 0)), 0) AS marginUsdValue")
   })
 })

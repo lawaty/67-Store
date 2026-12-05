@@ -1,23 +1,23 @@
 /**
- * Computes the coin index (micro, 1_000_000 = 1.0 = 1 cent per coin) and coin/USD-minor
- * conversions. Cost/price inputs are USD minor units (cents); treasury USDT outputs use
+ * Computes the coin index (micro, 1_000_000 = 1.0 = 1 cent per coin) and coin/USD-value
+ * conversions. Cost/price inputs are USD value units (cents); treasury USDT outputs use
  * milli-USDT; outputs are safe integers.
  */
 import { USDT_MILLI_PER_USD_MINOR } from "@/shared/usdt"
 
 export const COIN_INDEX_BASE = 1_000_000
 export const DEFAULT_COIN_INDEX = COIN_INDEX_BASE
-export const DEFAULT_COIN_INDEX_CAP_BPS = 500
+export const DEFAULT_COIN_INDEX_CAP_PERCENT = 500
 
 export type CoinIndexChange = {
-  previousCostMinor: number
-  currentCostMinor: number
+  previousCostValue: number
+  currentCostValue: number
 }
 
 export type CoinIndexMove = {
   fromIndexMicro: number
   indexMicro: number
-  meanRatioBps: number
+  meanRatioPercent: number
   capped: boolean
 }
 
@@ -41,39 +41,50 @@ function assertSafeNonNegative(value: number, name: string): void {
   }
 }
 
-export function coinValueMinor(indexMicro: number): number {
+export function coinValue(indexMicro: number): number {
   assertSafePositive(indexMicro, "indexMicro")
   return Math.max(1, Math.round(indexMicro / COIN_INDEX_BASE))
 }
 
-export function coinValueUsd(coinValueMinor: number): number {
-  assertSafePositive(coinValueMinor, "coinValueMinor")
-  return coinValueMinor / 100
+export function coinValueUsd(coinValue: number): number {
+  assertSafePositive(coinValue, "coinValue")
+  return coinValue / 100
 }
 
-export function coinsForUsdMinor(usdMinor: number, coinValueMinor: number): number {
-  assertSafeNonNegative(usdMinor, "usdMinor")
-  assertSafePositive(coinValueMinor, "coinValueMinor")
-  if (usdMinor === 0) {
+export function coinsForLegacyUsd(usdValue: number, coinValue: number): number {
+  assertSafeNonNegative(usdValue, "usdValue")
+  assertSafePositive(coinValue, "coinValue")
+  if (usdValue === 0) {
     return 0
   }
-  const coins = Math.ceil(usdMinor / coinValueMinor)
+  const coins = Math.ceil(usdValue / coinValue)
   assertSafeInteger(coins, "coins")
   return coins
 }
 
-export function reservedUsdtMilli(coins: number, coinValueMinor: number): number {
+export function coinsForUsdValue(usdValue: number, coinValue: number): number {
+  assertSafeNonNegative(usdValue, "usdValue")
+  assertSafePositive(coinValue, "coinValue")
+  if (usdValue === 0) {
+    return 0
+  }
+  const coins = Math.ceil(usdValue / (coinValue * USDT_MILLI_PER_USD_MINOR))
+  assertSafeInteger(coins, "coins")
+  return coins
+}
+
+export function reservedUsdtValue(coins: number, coinValue: number): number {
   assertSafeNonNegative(coins, "coins")
-  assertSafePositive(coinValueMinor, "coinValueMinor")
-  const reserved = coins * coinValueMinor * USDT_MILLI_PER_USD_MINOR
-  assertSafeInteger(reserved, "reservedUsdtMilli")
+  assertSafePositive(coinValue, "coinValue")
+  const reserved = coins * coinValue * USDT_MILLI_PER_USD_MINOR
+  assertSafeInteger(reserved, "reservedUsdtValue")
   return reserved
 }
 
-export function coinsForUsdtMilli(usdtMilli: number, coinValueMinor: number): number {
-  assertSafeNonNegative(usdtMilli, "usdtMilli")
-  assertSafePositive(coinValueMinor, "coinValueMinor")
-  const coins = Math.floor(usdtMilli / (coinValueMinor * USDT_MILLI_PER_USD_MINOR))
+export function coinsForUsdtValue(usdtValue: number, coinValue: number): number {
+  assertSafeNonNegative(usdtValue, "usdtValue")
+  assertSafePositive(coinValue, "coinValue")
+  const coins = Math.floor(usdtValue / (coinValue * USDT_MILLI_PER_USD_MINOR))
   assertSafeInteger(coins, "coins")
   return coins
 }
@@ -81,24 +92,24 @@ export function coinsForUsdtMilli(usdtMilli: number, coinValueMinor: number): nu
 export function nextCoinIndex(
   indexMicro: number,
   changes: readonly CoinIndexChange[],
-  capBps: number,
+  capPercent: number,
 ): CoinIndexMove {
   assertSafePositive(indexMicro, "indexMicro")
-  assertSafeInteger(capBps, "capBps")
-  if (capBps < 0 || capBps > 10_000) {
-    throw new RangeError("capBps must be between 0 and 10000")
+  assertSafeInteger(capPercent, "capPercent")
+  if (capPercent < 0 || capPercent > 10_000) {
+    throw new RangeError("capPercent must be between 0 and 10000")
   }
 
   for (const change of changes) {
-    assertSafePositive(change.previousCostMinor, "previousCostMinor")
-    assertSafePositive(change.currentCostMinor, "currentCostMinor")
+    assertSafePositive(change.previousCostValue, "previousCostValue")
+    assertSafePositive(change.currentCostValue, "currentCostValue")
   }
 
   if (changes.length === 0) {
     return {
       fromIndexMicro: indexMicro,
       indexMicro,
-      meanRatioBps: 10_000,
+      meanRatioPercent: 10_000,
       capped: false,
     }
   }
@@ -106,7 +117,7 @@ export function nextCoinIndex(
   let ratioSumMicro = 0
   for (const change of changes) {
     const ratioMicro = Math.round(
-      (change.currentCostMinor * COIN_INDEX_BASE) / change.previousCostMinor,
+      (change.currentCostValue * COIN_INDEX_BASE) / change.previousCostValue,
     )
     assertSafeInteger(ratioMicro, "ratioMicro")
     ratioSumMicro += ratioMicro
@@ -116,7 +127,7 @@ export function nextCoinIndex(
   const meanRatioMicro = Math.round(ratioSumMicro / changes.length)
   assertSafeInteger(meanRatioMicro, "meanRatioMicro")
 
-  const capDeltaMicro = capBps * 100
+  const capDeltaMicro = capPercent * 100
   const minRatioMicro = COIN_INDEX_BASE - capDeltaMicro
   const maxRatioMicro = COIN_INDEX_BASE + capDeltaMicro
   const clampedRatioMicro = Math.min(maxRatioMicro, Math.max(minRatioMicro, meanRatioMicro))
@@ -128,7 +139,7 @@ export function nextCoinIndex(
   return {
     fromIndexMicro: indexMicro,
     indexMicro: nextIndexMicro,
-    meanRatioBps: Math.round(meanRatioMicro / 100),
+    meanRatioPercent: Math.round(meanRatioMicro / 100),
     capped,
   }
 }

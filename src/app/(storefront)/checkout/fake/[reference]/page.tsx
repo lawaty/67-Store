@@ -12,7 +12,7 @@ import { AutoSubmitForm } from "./auto-submit-form"
 import { Icon, type IconName } from "@/app/icons"
 import { getLocale } from "@/i18n/server"
 import { t } from "@/i18n/dictionary"
-import { displayCurrency } from "@/frontend/format"
+import { displayCurrency, formatMinor } from "@/frontend/format"
 import { SubmitButton } from "@/app/submit-button"
 import { brand } from "@/shared/brand"
 
@@ -43,7 +43,7 @@ export default async function Page({
       : payment.provider === "CRYPTO"
         ? t(locale, "account.crypto")
         : t(locale, "account.coins")
-  const amount = (payment.amount.minor / 100).toFixed(2)
+  const amount = formatMinor(payment.amount.value, payment.amount.currency)
 
   return (
     <main className="page">

@@ -3,9 +3,9 @@
  * and manages active listings per game with soft-deactivation.
  */
 import { PrismaClient } from "@prisma/client"
-import { CostHistoryReader, ProductRepository } from "@/catalogue"
+import { CostHistoryReader, ProductRepository, type ProductCostHistoryRow } from "@/catalogue"
 import { Product, product } from "@/catalogue"
-import { money, CurrencyCode } from "../../shared/money"
+import { money, CurrencyCode, ceilUsdMilliToMinor, isoMinorFromMilli, milliFromIsoMinor } from "../../shared/money"
 
 function safePositiveInt(value: unknown, name: string): number {
   const n = typeof value === "bigint" ? Number(value) : Number(value)
@@ -13,6 +13,31 @@ function safePositiveInt(value: unknown, name: string): number {
     throw new RangeError(`${name} must be a safe positive integer`)
   }
   return n
+}
+
+function toProduct(r: {
+  id: string
+  distributorId: string
+  name: string
+  costValue: number
+  amountValue: number | null
+  currency: string
+  game: string
+  active: boolean
+  syncedAt: Date | null
+}): Product {
+  const currency = r.currency as CurrencyCode
+  const costValue = r.amountValue ?? milliFromIsoMinor(r.costValue, currency)
+  return product({
+    id: r.id,
+    distributorId: r.distributorId,
+    name: r.name,
+    cost: money(costValue, currency),
+    game: r.game,
+    active: r.active,
+    syncedAt: r.syncedAt ?? undefined,
+    costValue: costValue,
+  })
 }
 
 export function createPrismaProductRepository(db: PrismaClient): ProductRepository & CostHistoryReader {
@@ -31,7 +56,8 @@ export function createPrismaProductRepository(db: PrismaClient): ProductReposito
               game,
               distributorId: p.distributorId,
               name: p.name,
-              costMinor: p.cost.minor,
+              costValue: ceilUsdMilliToMinor(p.cost.value),
+              amountValue: p.cost.value,
               currency: p.cost.currency,
               active: true,
               syncedAt: new Date(),
@@ -39,7 +65,8 @@ export function createPrismaProductRepository(db: PrismaClient): ProductReposito
             update: {
               distributorId: p.distributorId,
               name: p.name,
-              costMinor: p.cost.minor,
+              costValue: ceilUsdMilliToMinor(p.cost.value),
+              amountValue: p.cost.value,
               currency: p.cost.currency,
               active: true,
               syncedAt: new Date(),
@@ -51,36 +78,26 @@ export function createPrismaProductRepository(db: PrismaClient): ProductReposito
     listActive: async (game: string) => {
       const rows = await db.product.findMany({
         where: { game, active: true },
-        orderBy: { costMinor: "asc" },
+        orderBy: { costValue: "asc" },
       })
-      return rows.map((r) =>
-        product({
-          id: r.id,
-          distributorId: r.distributorId,
-          name: r.name,
-          cost: money(r.costMinor, r.currency as CurrencyCode),
-          game: r.game,
-          active: r.active,
-          syncedAt: r.syncedAt,
-        })
-      )
+      return rows.map(toProduct)
     },
     listAll: async (game: string) => {
       const rows = await db.product.findMany({
         where: { game },
         orderBy: [{ distributorId: "asc" }, { name: "asc" }],
       })
-      return rows.map((r) =>
-        product({
-          id: r.id,
-          distributorId: r.distributorId,
-          name: r.name,
-          cost: money(r.costMinor, r.currency as CurrencyCode),
-          game: r.game,
-          active: r.active,
-          syncedAt: r.syncedAt,
-        })
-      )
+      return rows.map(toProduct)
+    },
+    findByIds: async (ids: readonly string[]) => {
+      const uniqueIds = [...new Set(ids)]
+      if (uniqueIds.length === 0) {
+        return []
+      }
+      const rows = await db.product.findMany({
+        where: { id: { in: uniqueIds } },
+      })
+      return rows.map(toProduct).sort((a, b) => a.id.localeCompare(b.id))
     },
     deactivateExcept: async (game: string, keepIds: readonly string[]) => {
       const result = await db.product.updateMany({
@@ -93,30 +110,54 @@ export function createPrismaProductRepository(db: PrismaClient): ProductReposito
       if (rows.length === 0) {
         return
       }
-      await db.productCostHistory.createMany({ data: rows.map((r) => ({ ...r })) })
+      await db.productCostHistory.createMany({
+        data: rows.map((r) => ({
+          ...r,
+          costValue: ceilUsdMilliToMinor(r.costValue),
+          amountValue: r.amountValue ?? r.costValue,
+        })),
+      })
     },
     listCostChangesSince: async (lastIndexedAt) => {
       if (lastIndexedAt === null) {
         return []
       }
       const rows = await db.$queryRawUnsafe(
-        `SELECT p.id AS productId, p.costMinor AS currentCostMinor, (
-          SELECT h.costMinor
+        `SELECT p.id AS productId, p.currency AS currency, p.costValue AS currentCostValue, (
+          SELECT h.costValue
           FROM \`ProductCostHistory\` h
           WHERE h.productId = p.id AND h.recordedAt <= ?
           ORDER BY h.recordedAt DESC, h.id DESC
           LIMIT 1
-        ) AS previousCostMinor
+        ) AS previousCostValue
         FROM \`Product\` p
         WHERE p.active = true
-        HAVING previousCostMinor IS NOT NULL`,
+        HAVING previousCostValue IS NOT NULL`,
         new Date(lastIndexedAt),
-      ) as Array<{ productId: string; previousCostMinor: unknown; currentCostMinor: unknown }>
+      ) as Array<{ productId: string; currency: unknown; previousCostValue: unknown; currentCostValue: unknown }>
+      return rows.map((r) => {
+        const currency = String(r.currency) as CurrencyCode
+        return {
+          productId: String(r.productId),
+          previousCostValue: milliFromIsoMinor(safePositiveInt(r.previousCostValue, "previousCostValue"), currency),
+          currentCostValue: milliFromIsoMinor(safePositiveInt(r.currentCostValue, "currentCostValue"), currency),
+        }
+      })
+    },
+    listByProduct: async (productId: string, limit: number) => {
+      const rows = await db.productCostHistory.findMany({
+        where: { productId },
+        orderBy: { recordedAt: "desc" },
+        take: limit,
+      })
       return rows.map((r) => ({
-        productId: String(r.productId),
-        previousCostMinor: safePositiveInt(r.previousCostMinor, "previousCostMinor"),
-        currentCostMinor: safePositiveInt(r.currentCostMinor, "currentCostMinor"),
-      }))
+        id: r.id,
+        productId: r.productId,
+        costValue: r.costValue,
+        amountValue: r.amountValue,
+        currency: r.currency,
+        recordedAt: r.recordedAt,
+      })) as readonly ProductCostHistoryRow[]
     },
     latestCostRecordedAt: async () => {
       const result = await db.productCostHistory.aggregate({ _max: { recordedAt: true } })

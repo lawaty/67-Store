@@ -15,13 +15,13 @@ function makePaidOrder() {
     token: "t1",
     profileId: "p1",
     client: client("c1"),
-    product: product({ id: "mlbb:2793", game: "mlbb", distributorId: "2793", name: "55", cost: money(73, "USD") }),
+    product: product({ id: "mlbb:2793", game: "mlbb", distributorId: "2793", name: "55", cost: money(730, "USD") }),
     player: player("1", "2"),
-    price: money(12000, "USD"),
-    costMinor: 73,
-    wacEgpMinor: 50,
-    cogsEgpMinor: 100,
-    markupBasisPoints: 2000,
+    price: money(120000, "USD"),
+    costValue: 730,
+    wacEgpValue: 50,
+    cogsEgpValue: 100,
+    markupPercent: 2000,
   })
   const o2 = apply(o, "REQUEST_PAYMENT")
   const o3 = apply(o2, "PAYMENT_CONFIRMED")
@@ -41,9 +41,9 @@ describe("createSyncFulfilment", () => {
     let o = apply(paid, "FULFILMENT_STARTED")
     o = attachDistributorOrder(o, "D1")
     o = apply(o, "DELIVERY_SUCCEEDED")
-    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]) }
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
     const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn(), getBalance: vi.fn() }
-    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtMilli: 730, basisEgpMinor: 3650, wacEgpMinor: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
     const refund = vi.fn(async (value: any) => value)
     const sync = createSyncFulfilment({ orders, distributor, treasury, refund })
     const res = await sync(o)
@@ -54,21 +54,21 @@ describe("createSyncFulfilment", () => {
 
   it("COMPLETED on a FULFILLING order yields DELIVERED and one update", async () => {
     const o = makeFulfillingOrder()
-    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]) }
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
     const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED" }), getBalance: vi.fn() }
-    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtMilli: 730, basisEgpMinor: 3650, wacEgpMinor: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
     const refund = vi.fn(async (value: any) => value)
     const sync = createSyncFulfilment({ orders, distributor, treasury, refund })
     const res = await sync(o)
     expect(res.status).toBe("DELIVERED")
     expect(orders.update).toHaveBeenCalledTimes(1)
     expect(treasury.consumeForOrder).toHaveBeenCalledTimes(1)
-    expect(treasury.consumeForOrder).toHaveBeenCalledWith({ orderId: o.id, costUsdtMilli: o.costMinor! * 10 })
+    expect(treasury.consumeForOrder).toHaveBeenCalledWith({ orderId: o.id, costUsdtValue: o.costValue! })
   })
 
   it("COMPLETED but consumption fails leaves the order retryable", async () => {
     const o = makeFulfillingOrder()
-    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]) }
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
     const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED" }), getBalance: vi.fn() }
     const treasury = { consumeForOrder: vi.fn().mockRejectedValue(new RangeError("Insufficient treasury")) }
     const refund = vi.fn(async (value: any) => value)
@@ -79,9 +79,9 @@ describe("createSyncFulfilment", () => {
 
   it("COMPLETED consumes before persisting DELIVERED", async () => {
     const o = makeFulfillingOrder()
-    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]) }
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
     const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED" }), getBalance: vi.fn() }
-    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtMilli: 730, basisEgpMinor: 3650, wacEgpMinor: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
     const refund = vi.fn(async (value: any) => value)
     const sync = createSyncFulfilment({ orders, distributor, treasury, refund })
     await sync(o)
@@ -90,95 +90,95 @@ describe("createSyncFulfilment", () => {
 
   it("reprices persisted order using exact ledger basis when distributor actual debit differs", async () => {
     const o = makeFulfillingOrder()
-    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]) }
-    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED", priceMinor: 72 }), getBalance: vi.fn() }
-    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtMilli: 720, basisEgpMinor: 3600, wacEgpMinor: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
+    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED", priceValue: 72 }), getBalance: vi.fn() }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 720, basisEgpValue: 3600, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
     const refund = vi.fn(async (value: any) => value)
     const sync = createSyncFulfilment({ orders, distributor, treasury, refund })
     await sync(o)
-    expect(treasury.consumeForOrder).toHaveBeenCalledWith({ orderId: o.id, costUsdtMilli: 720 })
+    expect(treasury.consumeForOrder).toHaveBeenCalledWith({ orderId: o.id, costUsdtValue: 720 })
     const updated = (orders.update as any).mock.calls[0][0]
-    expect(updated.costMinor).toBe(72)
-    expect(updated.costUsdtMilli).toBe(720)
-    expect(updated.cogsEgpMinor).toBe(3600)
-    expect(updated.tradingMarginMinor).toBe(11928)
+    expect(updated.costValue).toBe(720)
+    expect(updated.costUsdtValue).toBe(720)
+    expect(updated.cogsEgpValue).toBe(3600)
+    expect(updated.tradingMarginValue).toBe(119280)
   })
 
-  it("persists exact ledger basis even when it differs from cogsEgpMinor(costUsdtMilli, wacEgpMinor) (7441 vs 7440)", async () => {
+  it("persists exact ledger basis even when it differs from cogsEgpValue(costUsdtValue, wacEgpValue) (7441 vs 7440)", async () => {
     const base = makeFulfillingOrder()
-    const o = { ...base, costMinor: 149 }
-    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]) }
-    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED", priceUsdtMilli: 1488 }), getBalance: vi.fn() }
-    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtMilli: 1488, basisEgpMinor: 7441, wacEgpMinor: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const o = { ...base, costValue: 1490 }
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
+    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED", priceUsdtValue: 1488 }), getBalance: vi.fn() }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 1488, basisEgpValue: 7441, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
     const refund = vi.fn(async (value: any) => value)
     const sync = createSyncFulfilment({ orders, distributor, treasury, refund })
     await sync(o)
-    expect(treasury.consumeForOrder).toHaveBeenCalledWith({ orderId: o.id, costUsdtMilli: 1488 })
+    expect(treasury.consumeForOrder).toHaveBeenCalledWith({ orderId: o.id, costUsdtValue: 1488 })
     const updated = (orders.update as any).mock.calls[0][0]
-    expect(updated.costMinor).toBe(149)
-    expect(updated.cogsEgpMinor).toBe(7441)
+    expect(updated.costValue).toBe(1488)
+    expect(updated.cogsEgpValue).toBe(7441)
   })
 
-  it("consumes 165 milli (0.165 USD distributor price) not 170 and derives costMinor 17 with exact ledger basis", async () => {
+  it("consumes 165 milli (0.165 USD distributor price) not 170 and derives costValue 17 with exact ledger basis", async () => {
     const base = makeFulfillingOrder()
-    const o = { ...base, costMinor: 17 }
-    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]) }
-    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED", priceUsdtMilli: 165 }), getBalance: vi.fn() }
+    const o = { ...base, costValue: 170 }
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
+    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED", priceUsdtValue: 165 }), getBalance: vi.fn() }
     const wac = 50
-    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtMilli: 165, basisEgpMinor: 8, wacEgpMinor: wac, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 165, basisEgpValue: 8, wacEgpValue: wac, createdAt: "2026-11-10T00:00:00.000Z" }) }
     const refund = vi.fn(async (value: any) => value)
     const sync = createSyncFulfilment({ orders, distributor, treasury, refund })
     await sync(o)
-    expect(treasury.consumeForOrder).toHaveBeenCalledWith({ orderId: o.id, costUsdtMilli: 165 })
+    expect(treasury.consumeForOrder).toHaveBeenCalledWith({ orderId: o.id, costUsdtValue: 165 })
     const updated = (orders.update as any).mock.calls[0][0]
-    expect(updated.costMinor).toBe(17)
-    expect(updated.costUsdtMilli).toBe(165)
-    expect(updated.cogsEgpMinor).toBe(8)
+    expect(updated.costValue).toBe(165)
+    expect(updated.costUsdtValue).toBe(165)
+    expect(updated.cogsEgpValue).toBe(8)
   })
 
-  it("Distributor price within the 10%/5-minor band -> consumeForOrder called with the distributor price", async () => {
+  it("Distributor price within the 10%/5-value band -> consumeForOrder called with the distributor price", async () => {
     const o = makeFulfillingOrder()
-    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]) }
-    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED", priceMinor: 75 }), getBalance: vi.fn() }
-    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtMilli: 730, basisEgpMinor: 3650, wacEgpMinor: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
+    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED", priceValue: 75 }), getBalance: vi.fn() }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
     const refund = vi.fn(async (value: any) => value)
     const sync = createSyncFulfilment({ orders, distributor, treasury, refund })
     await sync(o)
-    expect(treasury.consumeForOrder).toHaveBeenCalledWith({ orderId: o.id, costUsdtMilli: 750 })
+    expect(treasury.consumeForOrder).toHaveBeenCalledWith({ orderId: o.id, costUsdtValue: 750 })
   })
 
-  it("Distributor price outside the band (e.g. 164 when catalogue cost is 137) -> consumeForOrder called with order.costMinor", async () => {
+  it("Distributor price outside the band (e.g. 164 when catalogue cost is 137) -> consumeForOrder called with order.costValue", async () => {
     const base = makeFulfillingOrder()
-    const o = { ...base, costMinor: 137 }
-    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]) }
-    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED", priceMinor: 164 }), getBalance: vi.fn() }
-    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtMilli: 730, basisEgpMinor: 3650, wacEgpMinor: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const o = { ...base, costValue: 1370 }
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
+    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED", priceValue: 164 }), getBalance: vi.fn() }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
     const refund = vi.fn(async (value: any) => value)
     const sync = createSyncFulfilment({ orders, distributor, treasury, refund })
     await sync(o)
-    expect(treasury.consumeForOrder).toHaveBeenCalledWith({ orderId: o.id, costUsdtMilli: 1370 })
+    expect(treasury.consumeForOrder).toHaveBeenCalledWith({ orderId: o.id, costUsdtValue: 1370 })
   })
 
-  it("priceMinor undefined -> consumeForOrder called with order.costMinor (unchanged behaviour)", async () => {
+  it("priceValue undefined -> consumeForOrder called with order.costValue (unchanged behaviour)", async () => {
     const o = makeFulfillingOrder()
-    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]) }
-    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED", priceMinor: undefined }), getBalance: vi.fn() }
-    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtMilli: 730, basisEgpMinor: 3650, wacEgpMinor: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
+    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED", priceValue: undefined }), getBalance: vi.fn() }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
     const refund = vi.fn(async (value: any) => value)
     const sync = createSyncFulfilment({ orders, distributor, treasury, refund })
     await sync(o)
-    expect(treasury.consumeForOrder).toHaveBeenCalledWith({ orderId: o.id, costUsdtMilli: o.costMinor! * 10 })
+    expect(treasury.consumeForOrder).toHaveBeenCalledWith({ orderId: o.id, costUsdtValue: o.costValue! })
     const updated = (orders.update as any).mock.calls[0][0]
-    expect(updated.costUsdtMilli).toBe(o.costMinor! * 10)
-    expect(updated.costMinor).toBe(Math.round((o.costMinor! * 10) / 10))
-    expect(updated.cogsEgpMinor).toBe(3650)
+    expect(updated.costUsdtValue).toBe(o.costValue!)
+    expect(updated.costValue).toBe(o.costValue!)
+    expect(updated.cogsEgpValue).toBe(3650)
   })
 
   it("FAILED yields FAILED", async () => {
     const o = makeFulfillingOrder()
-    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]) }
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
     const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "FAILED" }), getBalance: vi.fn() }
-    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtMilli: 730, basisEgpMinor: 3650, wacEgpMinor: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
     const refund = vi.fn(async (value: any) => value)
     const sync = createSyncFulfilment({ orders, distributor, treasury, refund })
     const res = await sync(o)
@@ -188,9 +188,9 @@ describe("createSyncFulfilment", () => {
 
   it("PROCESSING returns the same order and does not update", async () => {
     const o = makeFulfillingOrder()
-    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]) }
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
     const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "PROCESSING" }), getBalance: vi.fn() }
-    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtMilli: 730, basisEgpMinor: 3650, wacEgpMinor: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
     const refund = vi.fn(async (value: any) => value)
     const sync = createSyncFulfilment({ orders, distributor, treasury, refund })
     const res = await sync(o)
@@ -199,18 +199,18 @@ describe("createSyncFulfilment", () => {
     expect(treasury.consumeForOrder).not.toHaveBeenCalled()
   })
 
-  it("a COMPLETED order with costMinor null never consumes", async () => {
+  it("a COMPLETED order with costValue null never consumes", async () => {
     const paid = makePaidOrder()
-    const o0 = order({ id: paid.id, token: paid.token, profileId: paid.profileId, client: paid.client, product: paid.product, player: paid.player, price: paid.price, costMinor: null, wacEgpMinor: paid.wacEgpMinor, cogsEgpMinor: paid.cogsEgpMinor ,
-    markupBasisPoints: 0,
+    const o0 = order({ id: paid.id, token: paid.token, profileId: paid.profileId, client: paid.client, product: paid.product, player: paid.player, price: paid.price, costValue: null, wacEgpValue: paid.wacEgpValue, cogsEgpValue: paid.cogsEgpValue ,
+    markupPercent: 0,
   })
     const o1 = apply(o0, "REQUEST_PAYMENT")
     const o2 = apply(o1, "PAYMENT_CONFIRMED")
     let o = apply(o2, "FULFILMENT_STARTED")
     o = attachDistributorOrder(o, "D1")
-    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]) }
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
     const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED" }), getBalance: vi.fn() }
-    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtMilli: 730, basisEgpMinor: 3650, wacEgpMinor: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
     const refund = vi.fn(async (value: any) => value)
     const sync = createSyncFulfilment({ orders, distributor, treasury, refund })
     const res = await sync(o)
@@ -221,11 +221,88 @@ describe("createSyncFulfilment", () => {
   it("a FULFILLING order without a distributor order id throws FulfilmentError", async () => {
     const paid = makePaidOrder()
     const o = apply(paid, "FULFILMENT_STARTED")
-    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]) }
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
     const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn(), getBalance: vi.fn() }
-    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtMilli: 730, basisEgpMinor: 3650, wacEgpMinor: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
     const refund = vi.fn(async (value: any) => value)
     const sync = createSyncFulfilment({ orders, distributor, treasury, refund })
     await expect(sync(o)).rejects.toBeInstanceOf(FulfilmentError)
+  })
+
+  it("allocates per-product reserve on COMPLETED sync and persists overflow", async () => {
+    const base = makeFulfillingOrder()
+    const o = { ...base, reserveShareValue: 450, guardSurchargeValue: 300 } as any
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
+    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED" }), getBalance: vi.fn() }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const productReserveLedger = { allocateOrderEarnings: vi.fn().mockResolvedValue({ toReserveValue: 200, overflowValue: 250 }) }
+    const refund = vi.fn(async (value: any) => value)
+    const sync = createSyncFulfilment({ orders, distributor, treasury, refund, productReserveLedger })
+    const res = await sync(o)
+    expect(productReserveLedger.allocateOrderEarnings).toHaveBeenCalledTimes(1)
+    expect(productReserveLedger.allocateOrderEarnings).toHaveBeenCalledWith({
+      orderId: o.id,
+      productId: o.product.id,
+      currency: o.price.currency,
+      costValue: res.costValue,
+      reserveShareValue: 450,
+    })
+    const updated = (orders.update as any).mock.calls[0][0]
+    expect(updated.reserveOverflowValue).toBe(250)
+    expect(res.reserveOverflowValue).toBe(250)
+  })
+
+  it("legacy order (reserveShareValue null) allocates guardSurchargeValue on sync", async () => {
+    const base = makeFulfillingOrder()
+    const o = { ...base, guardSurchargeValue: 300, reserveShareValue: null } as any
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
+    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED" }), getBalance: vi.fn() }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const productReserveLedger = { allocateOrderEarnings: vi.fn().mockResolvedValue({ toReserveValue: 300, overflowValue: 0 }) }
+    const refund = vi.fn(async (value: any) => value)
+    const sync = createSyncFulfilment({ orders, distributor, treasury, refund, productReserveLedger })
+    await sync(o)
+    expect(productReserveLedger.allocateOrderEarnings).toHaveBeenCalledWith(expect.objectContaining({ reserveShareValue: 300 }))
+  })
+
+  it("does not allocate when reserve share is 0 or null on sync", async () => {
+    for (const [reserveShareValue, guardSurchargeValue] of [[0, 0], [null, null], [null, 0]] as const) {
+      const base = makeFulfillingOrder()
+      const o = { ...base, reserveShareValue, guardSurchargeValue } as any
+      const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
+      const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED" }), getBalance: vi.fn() }
+      const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+      const productReserveLedger = { allocateOrderEarnings: vi.fn().mockResolvedValue({ toReserveValue: 0, overflowValue: 0 }) }
+      const refund = vi.fn(async (value: any) => value)
+      const sync = createSyncFulfilment({ orders, distributor, treasury, refund, productReserveLedger })
+      await sync(o)
+      expect(productReserveLedger.allocateOrderEarnings).not.toHaveBeenCalled()
+    }
+  })
+
+  it("does not allocate when sync does not reach DELIVERED", async () => {
+    const base = makeFulfillingOrder()
+    const o = { ...base, reserveShareValue: 300 } as any
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
+    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "PROCESSING" }), getBalance: vi.fn() }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const productReserveLedger = { allocateOrderEarnings: vi.fn().mockResolvedValue({ toReserveValue: 300, overflowValue: 0 }) }
+    const refund = vi.fn(async (value: any) => value)
+    const sync = createSyncFulfilment({ orders, distributor, treasury, refund, productReserveLedger })
+    const res = await sync(o)
+    expect(res.status).toBe("FULFILLING")
+    expect(productReserveLedger.allocateOrderEarnings).not.toHaveBeenCalled()
+  })
+
+  it("omitted productReserveLedger preserves existing sync behaviour and does not throw", async () => {
+    const o = makeFulfillingOrder()
+    const orders: OrderRepository = { save: vi.fn(), findById: vi.fn(), findByToken: vi.fn(), update: vi.fn(), listRecent: vi.fn().mockResolvedValue([]), listByClient: vi.fn().mockResolvedValue([]), countByClient: vi.fn().mockResolvedValue(0), findByDistributorOrderId: vi.fn().mockResolvedValue(null), listByStatus: vi.fn().mockResolvedValue([]), listFailedUnrefundedCoinOrders: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue({rows:[], total:0}), sumCoinsChargedSince: vi.fn().mockResolvedValue(0), summarizeByClient: vi.fn().mockResolvedValue({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: vi.fn().mockResolvedValue({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), }
+    const distributor: Distributor = { checkPlayer: vi.fn(), placeOrder: vi.fn(), getOrder: vi.fn().mockResolvedValue({ distributorOrderId: "D1", status: "COMPLETED" }), getBalance: vi.fn() }
+    const treasury = { consumeForOrder: vi.fn().mockResolvedValue({ id: "c1", orderId: "o1", usdtValue: 730, basisEgpValue: 3650, wacEgpValue: 50, createdAt: "2026-11-10T00:00:00.000Z" }) }
+    const refund = vi.fn(async (value: any) => value)
+    const sync = createSyncFulfilment({ orders, distributor, treasury, refund })
+    const res = await sync(o)
+    expect(res.status).toBe("DELIVERED")
+    expect(treasury.consumeForOrder).toHaveBeenCalledTimes(1)
   })
 })

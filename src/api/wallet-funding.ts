@@ -9,29 +9,29 @@ import type { CurrencyCode } from "@/shared/money"
 
 export type WalletFundingQuoteDto = {
   readonly currency: CurrencyCode
-  readonly amountMinor: number
-  readonly rateMinor: number
+  readonly amountValue: number
+  readonly rateValue: number
   readonly coins: number
-  readonly egpValueMinor: number
+  readonly egpValue: number
 }
 
 function isFundingCurrency(value: unknown): value is CurrencyCode {
   return value === "EGP" || value === "USD"
 }
 
-function isValidAmountMinor(value: unknown): value is number {
+function isValidAmountValue(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0
 }
 
 export async function quoteWalletFunding(
   c: Container,
-  input: { readonly currency: unknown; readonly amountMinor: unknown },
+  input: { readonly currency: unknown; readonly amountValue: unknown },
 ): Promise<{ readonly ok: true; readonly quote: WalletFundingQuoteDto } | { readonly ok: false; readonly error: string }> {
-  if (!isFundingCurrency(input.currency) || !isValidAmountMinor(input.amountMinor)) {
+  if (!isFundingCurrency(input.currency) || !isValidAmountValue(input.amountValue)) {
     return { ok: false, error: "amount" }
   }
 
-  const result = await c.quoteDeposit({ currency: input.currency, amountMinor: input.amountMinor })
+  const result = await c.quoteDeposit({ currency: input.currency, amountValue: input.amountValue })
   if (!result.ok) {
     return { ok: false, error: result.error }
   }
@@ -40,23 +40,23 @@ export async function quoteWalletFunding(
     ok: true,
     quote: {
       currency: result.quote.currency,
-      amountMinor: result.quote.amountMinor,
-      rateMinor: result.quote.rateMinor,
+      amountValue: result.quote.amountValue,
+      rateValue: result.quote.rateValue,
       coins: result.quote.coins,
-      egpValueMinor: result.quote.egpValueMinor,
+      egpValue: result.quote.egpValue,
     },
   }
 }
 
 export async function startWalletFunding(
   c: Container,
-  input: { readonly clientId: string; readonly currency: unknown; readonly amountMinor: unknown },
+  input: { readonly clientId: string; readonly currency: unknown; readonly amountValue: unknown },
 ): Promise<{ readonly ok: true; readonly redirectUrl: string } | { readonly ok: false; readonly error: string }> {
-  if (input.clientId.trim() === "" || !isFundingCurrency(input.currency) || !isValidAmountMinor(input.amountMinor)) {
+  if (input.clientId.trim() === "" || !isFundingCurrency(input.currency) || !isValidAmountValue(input.amountValue)) {
     return { ok: false, error: "amount" }
   }
 
-  const result = await c.startWalletFunding({ clientId: input.clientId, currency: input.currency, amountMinor: input.amountMinor })
+  const result = await c.startWalletFunding({ clientId: input.clientId, currency: input.currency, amountValue: input.amountValue })
   if (!result.ok) {
     return { ok: false, error: result.error }
   }

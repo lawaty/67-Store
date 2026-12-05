@@ -6,6 +6,7 @@
 import { adminGet } from "@/frontend/admin"
 import type { AdminSettingsDto } from "@/api/contracts"
 import { Icon } from "@/app/icons"
+import { FormModal } from "@/app/form-modal"
 import { VipCurveEditor } from "../vip-curve-editor"
 
 export const dynamic = "force-dynamic"
@@ -27,17 +28,24 @@ export default async function LevelsPage() {
             الخصم في الاتجاه المعاكس.
           </p>
         </div>
-        <span className="hud-chip">
-          <Icon name="gem" size={12} />
-          {settings.vipLevels.length} مستوى
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="hud-chip">
+            <Icon name="gem" size={12} />
+            {settings.vipLevels.length} مستوى
+          </span>
+          <FormModal
+            triggerLabel="تعديل المستويات"
+            title="مستويات VIP"
+            triggerClassName="btn btn-primary"
+          >
+            <VipCurveEditor initial={settings.vipLevels} />
+          </FormModal>
+        </div>
       </header>
 
       {settings.vipLevels.length === 0 ? (
         <p className="notice mt-4">لا توجد مستويات محفوظة بعد.</p>
       ) : null}
-
-      <VipCurveEditor initial={settings.vipLevels} />
     </main>
   )
 }

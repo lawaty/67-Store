@@ -18,9 +18,9 @@ import { saveVipCurve } from "./actions"
 const mockSave = vi.mocked(saveVipCurve)
 
 const DEFAULT_ROWS = [
-  { key: "epic", coins: 0, basisPoints: 2000, title: "Epic", icon: "shield", color: "sky" },
-  { key: "mythic", coins: 1000, basisPoints: 1500, title: "Mythic", icon: "gem", color: "gold" },
-  { key: "immortal", coins: 5000, basisPoints: 1000, title: "Immortal", icon: "flame", color: "ember" },
+  { key: "epic", coins: 0, percent: 2000, title: "Epic", icon: "shield", color: "sky" },
+  { key: "mythic", coins: 1000, percent: 1500, title: "Mythic", icon: "gem", color: "gold" },
+  { key: "immortal", coins: 5000, percent: 1000, title: "Immortal", icon: "flame", color: "ember" },
 ]
 
 beforeEach(() => {

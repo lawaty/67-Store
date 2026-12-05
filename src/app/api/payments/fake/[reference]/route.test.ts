@@ -50,7 +50,7 @@ const fakeFunding = {
   id: "f1",
   clientId: "c1",
   currency: "EGP",
-  amountMinor: 10000,
+  amountValue: 10000,
   provider: "PAYMOB",
   providerReference: "fake_paymob_fund_f1",
   status: "PENDING",

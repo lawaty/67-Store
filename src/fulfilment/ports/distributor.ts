@@ -9,8 +9,8 @@ export type PlayerCheck = { readonly valid: boolean; readonly name: string | nul
 export type DistributorOrder = {
   readonly distributorOrderId: string
   readonly status: DistributorStatus
-  readonly priceMinor?: number
-  readonly priceUsdtMilli?: number
+  readonly priceValue?: number
+  readonly priceUsdtValue?: number
 }
 
 import { Player } from "@/ordering"
@@ -21,7 +21,7 @@ export interface Distributor {
   placeOrder(input: { orderId: string; game: string; product: Product; player: Player }): Promise<DistributorOrder>
   getOrder(input: { distributorOrderId: string; game: string }): Promise<DistributorOrder>
   /** Upstream USD credit in milli-USD. */
-  getBalance(): Promise<{ readonly balanceMilli: number }>
+  getBalance(): Promise<{ readonly balanceValue: number }>
 }
 
 export class DistributorError extends Error {

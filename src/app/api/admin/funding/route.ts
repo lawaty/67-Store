@@ -13,21 +13,21 @@ export async function POST(request: Request): Promise<Response> {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
   if (body === null) return failure("bad_request", 400)
 
-  const egpPaidMinor = Number(body.egpPaidMinor)
-  const usdtMilli = Number(body.usdtMilli)
+  const egpPaidValue = Number(body.egpPaidValue)
+  const usdtValue = Number(body.usdtValue)
 
   if (
-    !Number.isSafeInteger(egpPaidMinor) ||
-    !Number.isSafeInteger(usdtMilli) ||
-    egpPaidMinor <= 0 ||
-    usdtMilli <= 0
+    !Number.isSafeInteger(egpPaidValue) ||
+    !Number.isSafeInteger(usdtValue) ||
+    egpPaidValue <= 0 ||
+    usdtValue <= 0
   ) {
     return failure("bad_request", 400)
   }
 
   const result = await recordFunding(getContainer(), {
-    egpPaidMinor,
-    usdtMilli,
+    egpPaidValue,
+    usdtValue,
   })
 
   return result.ok ? json({ ok: true }) : failure(result.error, 400)

@@ -1,6 +1,6 @@
 /**
  * Defines storefront boundary shapes for products, viewer state, and profiles.
- * Monetary fields are expressed as integer minor units.
+ * Monetary fields are expressed as integer value units.
  */
 import type { MoneyDto } from "./money"
 import type { ProfileDto } from "./account"
@@ -25,7 +25,7 @@ export type StorefrontProductDto = {
   readonly buyable: boolean
   readonly coinsBuyable: boolean
   readonly coinsGap: number
-  readonly fundingGapMinor: number
+  readonly fundingGapValue: number
   readonly unavailableReason: "insufficient_funds" | "unknown_balance" | null
 }
 

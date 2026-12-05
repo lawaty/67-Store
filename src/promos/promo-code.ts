@@ -1,5 +1,5 @@
 /**
- * Defines promo code normalization and redemption rules, validating activity, expiry, and usage limits while computing discounts in integer minor units.
+ * Defines promo code normalization and redemption rules, validating activity, expiry, and usage limits while computing discounts in integer value units.
  */
 import { Money, money } from "../shared/money"
 
@@ -9,8 +9,8 @@ export type PromoCode = {
   readonly id: string
   readonly code: string
   readonly kind: PromoKind
-  readonly basisPoints: number | null
-  readonly amountMinor: number | null
+  readonly percent: number | null
+  readonly amountValue: number | null
   readonly maxUses: number | null
   readonly uses: number
   readonly active: boolean
@@ -38,20 +38,22 @@ export function isRedeemable(p: PromoCode, now: string): boolean {
   return true
 }
 
+import { PERCENT_SCALE } from "@/shared/percent"
+
 export function discountFor(input: { price: Money; cost: Money | null; promo: PromoCode }): Money {
-  let discountMinor: number
+  let discountValue: number
   if (input.promo.kind === "PERCENT") {
-    const bp = input.promo.basisPoints
-    if (bp === null || !Number.isSafeInteger(bp) || bp < 1 || bp > 10000) {
+    const bp = input.promo.percent
+    if (bp === null || !Number.isSafeInteger(bp) || bp < 1 || bp > PERCENT_SCALE) {
       throw new RangeError()
     }
-    discountMinor = Math.floor((input.price.minor * bp + 5000) / 10000)
+    discountValue = Math.floor((input.price.value * bp + PERCENT_SCALE / 2) / PERCENT_SCALE)
   } else if (input.promo.kind === "FIXED") {
-    const amountMinor = input.promo.amountMinor
-    if (amountMinor === null || !Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+    const amountValue = input.promo.amountValue
+    if (amountValue === null || !Number.isSafeInteger(amountValue) || amountValue <= 0) {
       throw new RangeError()
     }
-    discountMinor = Math.min(amountMinor, input.price.minor)
+    discountValue = Math.min(amountValue, input.price.value)
   } else {
     throw new RangeError()
   }
@@ -61,12 +63,12 @@ export function discountFor(input: { price: Money; cost: Money | null; promo: Pr
     if (cost.currency !== input.price.currency) {
       throw new TypeError()
     }
-    discountMinor = Math.min(discountMinor, input.price.minor - cost.minor)
+    discountValue = Math.min(discountValue, input.price.value - cost.value)
   }
 
-  if (discountMinor < 0) {
-    discountMinor = 0
+  if (discountValue < 0) {
+    discountValue = 0
   }
 
-  return money(discountMinor, input.price.currency)
+  return money(discountValue, input.price.currency)
 }

@@ -56,15 +56,17 @@ Crypto is off by default and can be enabled with `gateway:crypto:enabled`. `/mlb
 
 ## Expiry
 
-`POST /api/jobs/expire-payments` (cron, guarded by `x-jobs-secret`) marks `PENDING` payments older than 60 minutes as `EXPIRED` and returns `{ expired }`. It returns 503 when `JOBS_SECRET` is unset and 401 on a bad secret. The order stays `AWAITING_PAYMENT`.
+`POST /api/jobs/expire-payments` (manual/admin entry point, guarded by `x-jobs-secret`; the `expire-payments` worker runs it via the in-process tick) marks `PENDING` payments older than 60 minutes as `EXPIRED` and returns `{ expired }`. It returns 503 when `JOBS_SECRET` is unset and 401 on a bad secret. The order stays `AWAITING_PAYMENT`.
 
 ## Fake rails
 
 `/api/payments/fake/[reference]` and `/checkout/fake/[reference]` return 404 unless `PAYMENT_PROVIDER=fake`. The `fake_` reference prefix is internal and never displayed.
 
+A staff-created manual order (source `MANUAL`) is paid from the client's wallet through the same coin path; staff never debit a payment provider, and provider confirmation applies only to storefront provider orders.
+
 ## Money rules
 
-- Amounts are integer minor units plus an ISO currency code. No floating point.
+- Amounts are integer milli units plus an ISO currency code. No floating point.
 - USD is the source price. EGP is derived at the configured rate with the rate and its timestamp stored on the order.
 - The amount charged is always recomputed server-side; a client-supplied amount is ignored.
 - A callback that disagrees with the stored amount or currency never marks an order paid.

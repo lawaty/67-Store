@@ -44,6 +44,7 @@ How the software is put together.
 | [03 P2P Rate Integration](02-architecture/03-p2p-rate-integration.md) | How is the P2P USDT/EGP market rate fetched and cached? |
 | [04 Components](02-architecture/04-components.md) | What components live inside the web app? |
 | [05 Deployment](02-architecture/05-deployment.md) | How is the web app deployed, migrated, scheduled, and run in live vs sandbox? |
+| [06 Money unit](02-architecture/06-money-unit.md) | What money precision and unit rules apply? |
 
 ## 03 — Specs
 
@@ -59,7 +60,9 @@ What each deliverable must do.
 | [05 Payments](03-specs/05-payments.md) | How is client money taken and reconciled? |
 | [06 Back Office](03-specs/06-back-office.md) | What does the admin back office do? |
 | [07 Treasury and Credits](03-specs/07-treasury-and-credits.md) | How is USDT held, priced, and sold as coins? |
+| [08 Coin switch runbook](03-specs/08-coin-switch-runbook.md) | What is the one-time coin-switch runbook? (One-time) |
 | [09 Legal pages and checkout consent](03-specs/09-legal-pages-and-checkout-consent.md) | What legal pages exist and how is policy consent recorded? (In progress) |
+| [10 Cart](03-specs/10-cart.md) | What must the cart and checkout do? | Specified |
 | [JNY-001 Guest buys a topup](03-specs/journeys/JNY-001-guest-buys-topup-end-to-end.md) | How does a guest buy a topup end to end? (In progress) |
 | [Stories](03-specs/README.md#stories) | Story files STF/CRD (created next). |
 

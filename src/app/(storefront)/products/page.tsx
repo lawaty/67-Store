@@ -9,8 +9,10 @@ import { Icon, type IconName } from "@/app/icons"
 import { topupPath } from "@/app/urls"
 import { getLocale } from "@/i18n/server"
 import { t } from "@/i18n/dictionary"
+import { formatMinor } from "@/frontend/format"
+import { AddToCart } from "../add-to-cart"
 import { ProductMethods, type ProductMethodOption } from "../product-methods"
-import { partitionProducts, egpPerDiamondMinor, bestValueDiamond, methodAvailable, priceFor } from "../catalogue"
+import { partitionProducts, egpPerDiamondValue, bestValueDiamond, methodAvailable, priceFor } from "../catalogue"
 import { readPreferredMethod } from "../preferred-method"
 
 export const dynamic = "force-dynamic"
@@ -37,8 +39,8 @@ export default async function Page() {
 
   const card = (product: Product) => {
     const isDiamond = product.isDiamond
-    const unitMinor = egpPerDiamondMinor(product)
-    const unit = unitMinor !== null ? unitMinor / 100 : null
+    const unitValue = egpPerDiamondValue(product)
+    const unit = unitValue !== null ? unitValue / 1000 : null
     const isBest = best?.id === product.id
     const directPayAvailable = product.buyable && product.directPayAvailable
     const coinsAvailable = methodAvailable(product, "coins", signedIn)
@@ -47,8 +49,8 @@ export default async function Page() {
       (coinsEnabled && coinsAvailable) ||
       (cryptoEnabled && methodAvailable(product, "crypto", signedIn))
     const unavailableText = !directPayAvailable
-      ? product.unavailableReason === "insufficient_funds" && product.fundingGapMinor > 0
-        ? t(locale, "home.fundingGap", { amount: (product.fundingGapMinor / 100).toFixed(2) })
+      ? product.unavailableReason === "insufficient_funds" && product.fundingGapValue > 0
+        ? t(locale, "home.fundingGap", { amount: formatMinor(product.fundingGapValue, "USD") })
         : t(locale, "home.unavailableUnknown")
       : undefined
     const coinsText = !coinsAvailable
@@ -68,7 +70,7 @@ export default async function Page() {
         price: egp.price,
         disabled: !directPayAvailable,
         reason: unavailableText,
-        fundingGapMinor: directPayAvailable ? undefined : product.fundingGapMinor,
+        fundingGapValue: directPayAvailable ? undefined : product.fundingGapValue,
       })
     }
     if (coinsEnabled) {
@@ -90,7 +92,7 @@ export default async function Page() {
         price: crypto.price,
         disabled: !directPayAvailable,
         reason: unavailableText,
-        fundingGapMinor: directPayAvailable ? undefined : product.fundingGapMinor,
+        fundingGapValue: directPayAvailable ? undefined : product.fundingGapValue,
       })
     }
 
@@ -119,6 +121,9 @@ export default async function Page() {
           ) : null}
           <p className="card-desc mt-2">{isDiamond ? t(locale, "home.deliveryDiamond") : t(locale, "home.deliveryPack")}</p>
         </div>
+          <div className="px-5 pb-4">
+            <AddToCart productId={product.id} locale={locale} />
+          </div>
           <ProductMethods options={methods} defaultId={selectedMethod} label={t(locale, "home.paymentMethod")} ctaLabel={t(locale, "home.continue")} />
       </li>
     )

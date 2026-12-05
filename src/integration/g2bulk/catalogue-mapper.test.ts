@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { mapCatalogue, usdToMilli, usdToMinor } from "./catalogue-mapper"
+import { mapCatalogue, usdToValue, usdToMinor } from "./catalogue-mapper"
 import { money } from "../../shared/money"
 
 describe("usdToMinor", () => {
-  it("converts USD amounts to minor units by rounding up to whole cent", () => {
+  it("converts USD amounts to value units by rounding up to whole cent", () => {
     expect(usdToMinor(0.724)).toBe(73)
     expect(usdToMinor(1.408)).toBe(141)
     expect(usdToMinor(0.745)).toBe(75)
@@ -18,19 +18,20 @@ describe("usdToMinor", () => {
   })
 })
 
-describe("usdToMilli", () => {
+describe("usdToValue", () => {
   it("converts USD amounts to milli-USD", () => {
-    expect(usdToMilli(0.724)).toBe(724)
-    expect(usdToMilli(1.234)).toBe(1234)
-    expect(usdToMilli(1.408)).toBe(1408)
-    expect(usdToMilli(1)).toBe(1000)
-    expect(usdToMilli(0)).toBe(0)
+    expect(usdToValue(0.724)).toBe(724)
+    expect(usdToValue(1.234)).toBe(1234)
+    expect(usdToValue(1.408)).toBe(1408)
+    expect(usdToValue(2.203)).toBe(2203)
+    expect(usdToValue(1)).toBe(1000)
+    expect(usdToValue(0)).toBe(0)
   })
 
   it("throws RangeError for invalid values", () => {
-    expect(() => usdToMilli(-1)).toThrow(RangeError)
-    expect(() => usdToMilli(NaN)).toThrow(RangeError)
-    expect(() => usdToMilli(Infinity)).toThrow(RangeError)
+    expect(() => usdToValue(-1)).toThrow(RangeError)
+    expect(() => usdToValue(NaN)).toThrow(RangeError)
+    expect(() => usdToValue(Infinity)).toThrow(RangeError)
   })
 })
 
@@ -50,11 +51,13 @@ describe("mapCatalogue", () => {
     expect(products[0].id).toBe("mlbb:2793")
     expect(products[0].distributorId).toBe("2793")
     expect(products[0].name).toBe("55")
-    expect(products[0].cost).toEqual(money(73, "USD"))
+    expect(products[0].cost).toEqual(money(724, "USD"))
+    expect(products[0].costValue).toBe(724)
     expect(products[1].id).toBe("mlbb:2819")
     expect(products[1].distributorId).toBe("2819")
     expect(products[1].name).toBe("170")
-    expect(products[1].cost).toEqual(money(141, "USD"))
+    expect(products[1].cost).toEqual(money(1408, "USD"))
+    expect(products[1].costValue).toBe(1408)
   })
 
   it("ignores extra unknown fields on an item", () => {

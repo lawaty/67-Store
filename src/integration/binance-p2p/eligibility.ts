@@ -12,7 +12,7 @@ export function parseTradableQuantity(raw: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-export function parsePriceToMinor(raw: unknown): number | null {
+export function parsePriceToMilli(raw: unknown): number | null {
   if (typeof raw !== "string") {
     return null
   }
@@ -20,51 +20,42 @@ export function parsePriceToMinor(raw: unknown): number | null {
   if (raw.trim() !== raw) {
     return null
   }
-  // check format - optional sign? prices are positive; but be strict
   if (!/^\d+(\.\d+)?$/.test(raw)) {
     return null
   }
   const parts = raw.split(".")
   if (parts.length === 1) {
     const intPart = parts[0]
-    const minorStr = intPart + "00"
-    // check if it's integer string without leading zeros issues except for "0" itself - but price must be positive
     if (intPart === "0") {
       return null
     }
-    // disallow leading zeros like 0123? better to be strict - "0123" would fail ^\d+ but "0" is caught; numbers like 012 are not decimal strings in normal form, but regex allows 0 followed by digits only if we had ^0\d+ which we don't - ^\d+ means one or more digits, so 012 would match as 012 as the whole string? "012" matches ^\d+ as "012" (all digits) - but that's not the same as decimal string normalization; better to reject leading zeros unless it's exactly "0"
     if (intPart.length > 1 && intPart.startsWith("0")) {
       return null
     }
-    const minor = Number(minorStr)
-    if (!Number.isSafeInteger(minor) || minor <= 0) {
+    const milli = Number(intPart + "000")
+    if (!Number.isSafeInteger(milli) || milli <= 0) {
       return null
     }
-    return minor
+    return milli
   } else if (parts.length === 2) {
     const intPart = parts[0]
     const fracPart = parts[1]
-    if (fracPart.length > 2) {
-      return null
-    }
-    if (intPart === "0" && fracPart.length === 0) {
+    if (fracPart.length > 3) {
       return null
     }
     if (intPart.length > 1 && intPart.startsWith("0")) {
       return null
     }
-    const fracPadded = fracPart.padEnd(2, "0")
-    const minorStr = intPart + fracPadded
-    // also check combined - e.g. if intPart is "0" that's fine as long as result > 0
-    const combined = BigInt(intPart === "" ? "0" : intPart) * BigInt(100) + BigInt(fracPadded)
+    const fracPadded = fracPart.padEnd(3, "0")
+    const combined = BigInt(intPart) * BigInt(1000) + BigInt(fracPadded)
     if (combined <= BigInt(0)) {
       return null
     }
-    const minor = Number(minorStr)
-    if (!Number.isSafeInteger(minor) || minor <= 0) {
+    const milli = Number(intPart + fracPadded)
+    if (!Number.isSafeInteger(milli) || milli <= 0) {
       return null
     }
-    return minor
+    return milli
   }
   return null
 }
@@ -113,8 +104,8 @@ export function isEligibleAd(ad: unknown): boolean {
   if (tradableQuantity === null || tradableQuantity < MIN_OFFER_TRADABLE_USDT) {
     return false
   }
-  const minor = parsePriceToMinor(adv.price)
-  return minor !== null && minor > 0 && Number.isSafeInteger(minor)
+  const milli = parsePriceToMilli(adv.price)
+  return milli !== null && milli > 0 && Number.isSafeInteger(milli)
 }
 
 export function isEligibleVodafoneCash(ad: unknown): boolean {

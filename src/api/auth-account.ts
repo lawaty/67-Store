@@ -35,6 +35,7 @@ export function issueSession(
   return {
     token: signSession({ ...session, expiresAt: now + SESSION_MAX_AGE * 1000 }, secret),
     maxAge: SESSION_MAX_AGE,
+    clientId: session.clientId,
   }
 }
 

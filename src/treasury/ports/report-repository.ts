@@ -4,13 +4,13 @@
  */
 import type { DailySeriesPoint } from "@/treasury/domain/report"
 
-export type OrderSummarySince = { readonly deliveredCount: number; readonly revenueUsdMinor: number; readonly marginUsdMinor: number }
-export type WacSeriesPoint = { readonly day: string; readonly wacEgpMinor: number }
+export type OrderSummarySince = { readonly deliveredCount: number; readonly revenueUsdValue: number; readonly marginUsdValue: number }
+export type WacSeriesPoint = { readonly day: string; readonly wacEgpValue: number }
 
 export type ClientSummarySince = {
   readonly clientId: string
   readonly coinsConsumed: number
-  readonly marginUsdMinor: number
+  readonly marginUsdValue: number
 }
 
 export interface TreasuryReportRepository {

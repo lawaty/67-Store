@@ -13,12 +13,12 @@ function quoteOk(quote?: Partial<DepositQuote>): QuoteDepositOutcome {
     ok: true,
     quote: {
       currency: "EGP",
-      amountMinor: 10000,
-      rateMinor: 5000,
+      amountValue: 10000,
+      rateValue: 5000,
       coins: 2,
-      wacEgpMinor: 5000,
-      egpValueMinor: 10000,
-      coinValueMinor: 100,
+      wacEgpValue: 5000,
+      egpValue: 10000,
+      coinValue: 100,
       ...quote,
     },
   }
@@ -67,11 +67,11 @@ function pendingFunding(overrides: Partial<WalletFunding> = {}): WalletFunding {
     id: "f1",
     clientId: "c1",
     currency: "EGP",
-    amountMinor: 10000,
-    rateMinor: 5000,
+    amountValue: 10000,
+    rateValue: 5000,
     coins: 2,
-    wacEgpMinor: 5000,
-    egpValueMinor: 10000,
+    wacEgpValue: 5000,
+    egpValue: 10000,
     provider: "PAYMOB",
     providerReference: "fake_paymob_fund_f1",
     status: "PENDING",
@@ -100,6 +100,8 @@ function createWallets() {
       credits.push({ clientId, amount, reason })
       return { clientId, coinBalance: amount }
     },
+    debitOnce: async () => "insufficient" as const,
+    creditOnce: async () => "credited" as const,
   }
 }
 
@@ -112,7 +114,7 @@ describe("startWalletFunding", () => {
       newId: () => "f1",
       now: () => NOW,
     })
-    expect(await start({ clientId: "  ", currency: "EGP", amountMinor: 10000 })).toEqual({
+    expect(await start({ clientId: "  ", currency: "EGP", amountValue: 10000 })).toEqual({
       ok: false,
       error: "amount",
     })
@@ -128,7 +130,7 @@ describe("startWalletFunding", () => {
       newId: () => "f1",
       now: () => NOW,
     })
-    const result = await start({ clientId: "c1", currency: "EGP", amountMinor: 10000 })
+    const result = await start({ clientId: "c1", currency: "EGP", amountValue: 10000 })
     expect(result).toBe(errorOutcome)
     expect(fundings.created).toHaveLength(0)
   })
@@ -141,7 +143,7 @@ describe("startWalletFunding", () => {
       newId: () => "f1",
       now: () => NOW,
     })
-    const result = await start({ clientId: "c1", currency: "EGP", amountMinor: 10000 })
+    const result = await start({ clientId: "c1", currency: "EGP", amountValue: 10000 })
     expect(result).toEqual({
       ok: true,
       funding: pendingFunding({ createdAt: NOW }),
@@ -156,23 +158,23 @@ describe("startWalletFunding", () => {
   it("USD -> CRYPTO with fake_crypto_fund_<id> ref", async () => {
     const fundings = createFundings()
     const start = createStartWalletFunding({
-      quote: async () => quoteOk({ currency: "USD", amountMinor: 200, rateMinor: 100, egpValueMinor: 9700 }),
+      quote: async () => quoteOk({ currency: "USD", amountValue: 200, rateValue: 100, egpValue: 9700 }),
       fundings,
       newId: () => "f9",
       now: () => NOW,
     })
-    const result = await start({ clientId: "c1", currency: "USD", amountMinor: 200 })
+    const result = await start({ clientId: "c1", currency: "USD", amountValue: 200 })
     expect(result.ok).toBe(true)
     if (result.ok) {
       expect(result.funding.provider).toBe("CRYPTO")
       expect(result.funding.providerReference).toBe("fake_crypto_fund_f9")
       expect(result.redirectUrl).toBe("/checkout/fake/fake_crypto_fund_f9")
       expect(result.funding.currency).toBe("USD")
-      expect(result.funding.amountMinor).toBe(200)
-      expect(result.funding.rateMinor).toBe(100)
+      expect(result.funding.amountValue).toBe(200)
+      expect(result.funding.rateValue).toBe(100)
       expect(result.funding.coins).toBe(2)
-      expect(result.funding.wacEgpMinor).toBe(5000)
-      expect(result.funding.egpValueMinor).toBe(9700)
+      expect(result.funding.wacEgpValue).toBe(5000)
+      expect(result.funding.egpValue).toBe(9700)
     }
   })
 })
@@ -273,11 +275,11 @@ describe("settleWalletFunding", () => {
         id: "d1",
         clientId: "c1",
         currency: "EGP",
-        amountMinor: 10000,
-        rateMinor: 5000,
+        amountValue: 10000,
+        rateValue: 5000,
         coins: 2,
-        wacEgpMinor: 5000,
-        egpValueMinor: 10000,
+        wacEgpValue: 5000,
+        egpValue: 10000,
         createdAt: NOW,
       },
     ])

@@ -39,9 +39,9 @@ instead of falling back to a system font.
 - `Wallet` — a client's 67 Coins balance, with an entry per movement.
 - `Product` — a catalogue denomination with its distributor id, name and USD cost.
 - The Order aggregate, its fields and its financial snapshot are defined in [07 Orders](../01-domain/07-orders.md).
-- `Payment` — a provider charge against one order: provider, provider reference, amount in minor units, currency, status.
+- `Payment` — a provider charge against one order: provider, provider reference, amount in milli units, currency, status.
 - `Player` — value object of `userId` and `serverId`, validated before payment.
-- `Money` — amount in integer minor units plus an ISO currency code. No floating point anywhere.
+- `Money` — amount in integer milli units plus an ISO currency code. No floating point anywhere.
 
 ## Order lifecycle
 
@@ -57,7 +57,7 @@ See the state diagram in [07 Orders](../01-domain/07-orders.md#lifecycle).
 | `/account/register` | Create a client account. |
 | `/account/profiles` | Add, list and remove gaming profiles for the signed-in client. A new profile's player id and server id are checked with the distributor first, and the returned in-game name is stored on the profile. |
 | `/checkout/fake/[reference]` | Fake payment page used in fake payment mode. |
-| `/account` | Sign-in, wallet balance and movements, saved gaming profiles, order history and preferences. |
+| `/account` | Account overview showing the account identity with an editable avatar and username, level progress, wallet balance, saved gaming profiles and recent order history; the wallet, profiles and order history remain reachable from the overview and sidebar. |
 | `/order/[token]` | Order status for the client, reachable only by an unguessable token. |
 | `/management/*` | Back office, behind a single admin login — see [06 Back Office](06-back-office.md). |
 
@@ -67,7 +67,9 @@ The end-to-end guest purchase is [JNY-001](journeys/JNY-001-guest-buys-topup-end
 
 ## Pricing
 
-Pricing and markup are defined in [04 Pricing and markup](../01-domain/04-pricing-markup.md). The storefront stores the sale price in USD minor units, derives the EGP display price at the configured rate, and derives the coin price from the coin value.
+Pricing and markup are defined in [04 Pricing and markup](../01-domain/04-pricing-markup.md). The storefront stores the sale price in USD milli, derives the EGP display price from the treasury WAC, and derives the coin price from the coin value.
+
+A product is listed only when it has at least one confirmed sell-price row and the treasury has a WAC; otherwise no products are listed and a direct product/method URL returns 404. The EGP price derivation is defined in [04 Pricing and markup](../01-domain/04-pricing-markup.md).
 
 ## Back office
 

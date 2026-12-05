@@ -1,15 +1,11 @@
 /**
- * Prisma adapters for `FundingRepository`, `ConsumptionRepository`, and
- * `ReconciliationRepository`, persisting treasury records.
+ * Prisma adapters for `FundingRepository` and `ConsumptionRepository`,
+ * persisting treasury records.
  */
 import { Prisma, PrismaClient } from "@prisma/client"
 import type { TreasuryRepositories } from "@/treasury"
-import { FundingRepository } from "@/treasury"
-import { ConsumptionRepository } from "@/treasury"
-import { ReconciliationRepository } from "@/treasury"
 import { Funding, funding } from "@/treasury"
 import { treasuryConsumption } from "@/treasury"
-import { ReconciliationRecord } from "@/treasury"
 
 function assertPositiveSafeInteger(n: number): void {
   if (!Number.isSafeInteger(n) || n <= 0) {
@@ -23,9 +19,9 @@ function assertNonNegativeSafeInteger(n: number): void {
   }
 }
 
-type PrismaMinor = bigint | number
+type PrismaValue = bigint | number
 
-function toMinor(value: PrismaMinor): number {
+function toValue(value: PrismaValue): number {
   const n = typeof value === "bigint" ? Number(value) : value
   if (!Number.isSafeInteger(n)) {
     throw new RangeError()
@@ -33,20 +29,20 @@ function toMinor(value: PrismaMinor): number {
   return n
 }
 
-function toMinorOrZero(value: PrismaMinor | null | undefined): number {
-  return value === null || value === undefined ? 0 : toMinor(value)
+function toAmountOrZero(value: PrismaValue | null | undefined): number {
+  return value === null || value === undefined ? 0 : toValue(value)
 }
 
 function toFunding(row: {
   id: string
-  egpPaidMinor: PrismaMinor
-  usdtMilli: PrismaMinor
+  egpPaidValue: PrismaValue
+  usdtValue: PrismaValue
   createdAt: Date
 }): Funding {
   return funding({
     id: row.id,
-    egpPaidMinor: toMinor(row.egpPaidMinor),
-    usdtMilli: toMinor(row.usdtMilli),
+    egpPaidValue: toValue(row.egpPaidValue),
+    usdtValue: toValue(row.usdtValue),
     createdAt: row.createdAt.toISOString(),
   })
 }
@@ -58,21 +54,21 @@ export function createPrismaTreasuryRepositories(db: PrismaClient | Prisma.Trans
         await db.funding.create({
           data: {
             id: lot.id,
-            egpPaidMinor: BigInt(lot.egpPaidMinor),
-            usdtMilli: BigInt(lot.usdtMilli),
+            egpPaidValue: BigInt(lot.egpPaidValue),
+            usdtValue: BigInt(lot.usdtValue),
             createdAt: new Date(lot.createdAt),
           },
         })
       },
       totals: async () => {
         const agg = await db.funding.aggregate({
-          _sum: { usdtMilli: true, egpPaidMinor: true },
+          _sum: { usdtValue: true, egpPaidValue: true },
         })
-        const usdtMilli = toMinorOrZero(agg._sum.usdtMilli)
-        const basisEgpMinor = toMinorOrZero(agg._sum.egpPaidMinor)
-        assertNonNegativeSafeInteger(usdtMilli)
-        assertNonNegativeSafeInteger(basisEgpMinor)
-        return { usdtMilli, basisEgpMinor }
+        const usdtValue = toAmountOrZero(agg._sum.usdtValue)
+        const basisEgpValue = toAmountOrZero(agg._sum.egpPaidValue)
+        assertNonNegativeSafeInteger(usdtValue)
+        assertNonNegativeSafeInteger(basisEgpValue)
+        return { usdtValue, basisEgpValue }
       },
       listRecent: async (limit: number) => {
         assertPositiveSafeInteger(limit)
@@ -100,9 +96,9 @@ export function createPrismaTreasuryRepositories(db: PrismaClient | Prisma.Trans
           data: {
             id: consumption.id,
             orderId: consumption.orderId,
-            usdtMilli: BigInt(consumption.usdtMilli),
-            basisEgpMinor: BigInt(consumption.basisEgpMinor),
-            wacEgpMinor: BigInt(consumption.wacEgpMinor),
+            usdtValue: BigInt(consumption.usdtValue),
+            basisEgpValue: BigInt(consumption.basisEgpValue),
+            wacEgpValue: BigInt(consumption.wacEgpValue),
             createdAt: new Date(consumption.createdAt),
           },
         })
@@ -115,32 +111,32 @@ export function createPrismaTreasuryRepositories(db: PrismaClient | Prisma.Trans
         return treasuryConsumption({
           id: row.id,
           orderId: row.orderId,
-          usdtMilli: toMinor(row.usdtMilli),
-          basisEgpMinor: toMinor(row.basisEgpMinor),
-          wacEgpMinor: toMinor(row.wacEgpMinor),
+          usdtValue: toValue(row.usdtValue),
+          basisEgpValue: toValue(row.basisEgpValue),
+          wacEgpValue: toValue(row.wacEgpValue),
           createdAt: row.createdAt.toISOString(),
         })
       },
       totals: async () => {
         const agg = await db.treasuryConsumption.aggregate({
-          _sum: { usdtMilli: true, basisEgpMinor: true },
+          _sum: { usdtValue: true, basisEgpValue: true },
         })
-        const usdtMilli = toMinorOrZero(agg._sum.usdtMilli)
-        const basisEgpMinor = toMinorOrZero(agg._sum.basisEgpMinor)
-        assertNonNegativeSafeInteger(usdtMilli)
-        assertNonNegativeSafeInteger(basisEgpMinor)
-        return { usdtMilli, basisEgpMinor }
+        const usdtValue = toAmountOrZero(agg._sum.usdtValue)
+        const basisEgpValue = toAmountOrZero(agg._sum.basisEgpValue)
+        assertNonNegativeSafeInteger(usdtValue)
+        assertNonNegativeSafeInteger(basisEgpValue)
+        return { usdtValue, basisEgpValue }
       },
       sumUsdtSince: async (since: string) => {
         const agg = await db.treasuryConsumption.aggregate({
-          _sum: { usdtMilli: true },
+          _sum: { usdtValue: true },
           where: { createdAt: { gte: new Date(since) } },
         })
-        const sum = agg._sum.usdtMilli
+        const sum = agg._sum.usdtValue
         if (sum === null || sum === undefined) {
           return 0
         }
-        const value = toMinor(sum)
+        const value = toValue(sum)
         assertNonNegativeSafeInteger(value)
         return value
       },
@@ -150,40 +146,12 @@ export function createPrismaTreasuryRepositories(db: PrismaClient | Prisma.Trans
           treasuryConsumption({
             id: row.id,
             orderId: row.orderId,
-            usdtMilli: toMinor(row.usdtMilli),
-            basisEgpMinor: toMinor(row.basisEgpMinor),
-            wacEgpMinor: toMinor(row.wacEgpMinor),
+            usdtValue: toValue(row.usdtValue),
+            basisEgpValue: toValue(row.basisEgpValue),
+            wacEgpValue: toValue(row.wacEgpValue),
             createdAt: row.createdAt.toISOString(),
           }),
         )
-      },
-    },
-    reconciliations: {
-      append: async (record: ReconciliationRecord) => {
-        await db.reconciliation.create({
-          data: {
-            id: record.id,
-            expectedUsdtMilli: BigInt(record.expectedUsdtMilli),
-            supplierUsdtMilli: BigInt(record.supplierUsdtMilli),
-            gapUsdtMilli: BigInt(record.gapUsdtMilli),
-            status: record.status,
-            createdAt: new Date(record.createdAt),
-          },
-        })
-      },
-      latest: async () => {
-        const row = await db.reconciliation.findFirst({ orderBy: { createdAt: "desc" } })
-        if (row === null) {
-          return null
-        }
-        return Object.freeze({
-          id: row.id,
-          expectedUsdtMilli: toMinor(row.expectedUsdtMilli),
-          supplierUsdtMilli: toMinor(row.supplierUsdtMilli),
-          gapUsdtMilli: toMinor(row.gapUsdtMilli),
-          status: row.status as any,
-          createdAt: row.createdAt.toISOString(),
-        }) as ReconciliationRecord
       },
     },
   }

@@ -6,6 +6,7 @@
 
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
+import { publishLiveChange } from "@/shared/live-events"
 import { serverApi } from "@/frontend/server"
 import { ApiError } from "@/frontend/api"
 import type { WalletOutcomeDto } from "@/api/contracts"
@@ -44,6 +45,7 @@ export async function adjustWallet(formData: FormData): Promise<void> {
 
   if (!outcome.ok) fail(outcome.error)
 
+  publishLiveChange("users")
   if (returnTo === "users") {
     revalidatePath("/management/users")
     redirect("/management/users?ok=1")
@@ -81,6 +83,7 @@ export async function saveVipOverride(formData: FormData): Promise<void> {
     throw error
   }
 
+  publishLiveChange("users")
   revalidatePath(`/management/users/${accountId}`)
   redirect(`/management/users/${accountId}?overrideOk=1`)
 }
@@ -97,6 +100,7 @@ export async function clearVipOverride(formData: FormData): Promise<void> {
     throw error
   }
 
+  publishLiveChange("users")
   revalidatePath(`/management/users/${accountId}`)
   redirect(`/management/users/${accountId}?overrideOk=1`)
 }

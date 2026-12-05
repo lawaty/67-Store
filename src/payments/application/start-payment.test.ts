@@ -22,14 +22,14 @@ function makeOrder() {
     product: pr,
     player: pl,
     price: money(12000, "USD"),
-    markupBasisPoints: 0,
+    markupPercent: 0,
   })
   o = apply(o, "REQUEST_PAYMENT")
   return o
 }
 
 describe("start-payment", () => {
-  it("calls charge with the order id, price and returnUrl", async () => {
+  it("calls charge with the order id as reference, price and returnUrl", async () => {
     const o = makeOrder()
     const chargeCalls: any[] = []
     const provider: PaymentProvider = {
@@ -48,6 +48,7 @@ describe("start-payment", () => {
       saveIfAbsent: async () => true,
       findByProviderReference: async () => null,
       findByOrderId: async () => [],
+      findByCheckoutId: async () => null,
       markStatus: async () => {},
     }
     const start = createStartPayment({
@@ -56,7 +57,7 @@ describe("start-payment", () => {
       newId: () => "p1",
     })
     await start({ order: o, provider: "PAYMOB", returnUrl: "https://x/y" })
-    expect(chargeCalls[0].orderId).toBe("o1")
+    expect(chargeCalls[0].reference).toBe("o1")
     expect(chargeCalls[0].amount).toEqual(money(12000, "USD"))
     expect(chargeCalls[0].returnUrl).toBe("https://x/y")
   })
@@ -76,6 +77,7 @@ describe("start-payment", () => {
       saveIfAbsent: async () => true,
       findByProviderReference: async () => null,
       findByOrderId: async () => [],
+      findByCheckoutId: async () => null,
       markStatus: async () => {},
     }
     const start = createStartPayment({
@@ -102,6 +104,7 @@ describe("start-payment", () => {
       saveIfAbsent: async () => true,
       findByProviderReference: async () => null,
       findByOrderId: async () => [],
+      findByCheckoutId: async () => null,
       markStatus: async () => {},
     }
     const start = createStartPayment({
@@ -125,7 +128,7 @@ describe("start-payment", () => {
       product: pr,
       player: pl,
       price: money(12000, "USD"),
-      markupBasisPoints: 0,
+      markupPercent: 0,
     })
     const saved: any[] = []
     const provider: PaymentProvider = {
@@ -140,6 +143,7 @@ describe("start-payment", () => {
       saveIfAbsent: async () => true,
       findByProviderReference: async () => null,
       findByOrderId: async () => [],
+      findByCheckoutId: async () => null,
       markStatus: async () => {},
     }
     const start = createStartPayment({
@@ -163,7 +167,7 @@ describe("start-payment", () => {
       product: pr,
       player: pl,
       price: money(12000, "USD"),
-      markupBasisPoints: 0,
+      markupPercent: 0,
     })
     o = apply(o, "REQUEST_PAYMENT")
     o = apply(o, "PAYMENT_CONFIRMED")
@@ -180,6 +184,7 @@ describe("start-payment", () => {
       saveIfAbsent: async () => true,
       findByProviderReference: async () => null,
       findByOrderId: async () => [],
+      findByCheckoutId: async () => null,
       markStatus: async () => {},
     }
     const start = createStartPayment({
@@ -218,6 +223,7 @@ describe("start-payment", () => {
       saveIfAbsent: async () => true,
       findByProviderReference: async () => null,
       findByOrderId: async () => [pending],
+      findByCheckoutId: async () => null,
       markStatus: async () => {},
     }
     const start = createStartPayment({
@@ -259,6 +265,7 @@ describe("start-payment", () => {
       saveIfAbsent: async () => true,
       findByProviderReference: async () => null,
       findByOrderId: async () => [paid],
+      findByCheckoutId: async () => null,
       markStatus: async () => {},
     }
     const start = createStartPayment({
@@ -288,6 +295,7 @@ describe("start-payment", () => {
       saveIfAbsent: async () => true,
       findByProviderReference: async () => null,
       findByOrderId: async () => [],
+      findByCheckoutId: async () => null,
       markStatus: async () => {},
     }
     const start = createStartPayment({

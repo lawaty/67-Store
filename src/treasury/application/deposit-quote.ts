@@ -10,20 +10,20 @@ import type { CoinSupplyRepository } from "@/wallet"
 import { SettingsRepository } from "@/shared/settings-repository"
 import { readDepositRate } from "@/treasury/application/deposit-settings"
 import { readEgpRate } from "@/treasury/application/exchange-rate"
-import { availableUsdtMilli } from "../domain/wac"
-import { reservedUsdtMilli } from "../domain/coin-index"
+import { availableUsdtValue, sellableUsdtValue } from "../domain/wac"
+import { reservedUsdtValue } from "../domain/coin-index"
 
 export type DepositQuote = {
   readonly currency: CurrencyCode
-  readonly amountMinor: number
-  readonly rateMinor: number
+  readonly amountValue: number
+  readonly rateValue: number
   readonly coins: number
-  readonly wacEgpMinor: number
-  readonly egpValueMinor: number
-  readonly coinValueMinor: number
+  readonly wacEgpValue: number
+  readonly egpValue: number
+  readonly coinValue: number
 }
 
-export type DepositQuoteFields = Pick<DepositQuote, "currency" | "amountMinor" | "rateMinor" | "coins" | "wacEgpMinor" | "egpValueMinor">
+export type DepositQuoteFields = Pick<DepositQuote, "currency" | "amountValue" | "rateValue" | "coins" | "wacEgpValue" | "egpValue">
 
 export type QuoteDepositOutcome =
   | { readonly ok: true; readonly quote: DepositQuote }
@@ -33,26 +33,27 @@ export function createQuoteDeposit(deps: {
   treasury: Pick<TreasuryService, "snapshot">
   coinSupply: CoinSupplyRepository
   recordedUsdt: () => Promise<number>
+  liveUsdtValue?: () => Promise<number | null>
   settings: SettingsRepository
-  coinValueMinor: () => Promise<number>
-}): (input: { readonly currency: CurrencyCode; readonly amountMinor: number }) => Promise<QuoteDepositOutcome> {
+  coinValue: () => Promise<number>
+}): (input: { readonly currency: CurrencyCode; readonly amountValue: number }) => Promise<QuoteDepositOutcome> {
   return async (input: {
     readonly currency: CurrencyCode
-    readonly amountMinor: number
+    readonly amountValue: number
   }): Promise<QuoteDepositOutcome> => {
     if (
       !isCurrencyCode(input.currency) ||
-      !Number.isSafeInteger(input.amountMinor) ||
-      input.amountMinor <= 0
+      !Number.isSafeInteger(input.amountValue) ||
+      input.amountValue <= 0
     ) {
       return { ok: false, error: "amount" }
     }
 
     const snapshot = await deps.treasury.snapshot()
 
-    let coinValueMinor: number
+    let coinValue: number
     try {
-      coinValueMinor = await deps.coinValueMinor()
+      coinValue = await deps.coinValue()
     } catch (error) {
       if (error instanceof RangeError) {
         return { ok: false, error: "rate" }
@@ -62,7 +63,7 @@ export function createQuoteDeposit(deps: {
 
     let rate: number
     try {
-      rate = await readDepositRate(deps.settings, input.currency, snapshot.wacEgpMinor, coinValueMinor)
+      rate = await readDepositRate(deps.settings, input.currency, snapshot.wacEgpValue, coinValue)
     } catch (error) {
       if (error instanceof RangeError) {
         return { ok: false, error: "rate" }
@@ -72,7 +73,7 @@ export function createQuoteDeposit(deps: {
 
     let coins: number
     try {
-      coins = coinsForDeposit(input.amountMinor, rate)
+      coins = coinsForDeposit(input.amountValue, rate)
     } catch (error) {
       if (error instanceof RangeError) {
         return { ok: false, error: "amount" }
@@ -97,30 +98,37 @@ export function createQuoteDeposit(deps: {
       return { ok: false, error: "balance" }
     }
 
-    if (
-      reservedUsdtMilli(coins, coinValueMinor) >
-      availableUsdtMilli(recordedUsdt, reservedUsdtMilli(outstanding, coinValueMinor))
-    ) {
+    const available = availableUsdtValue(recordedUsdt, reservedUsdtValue(outstanding, coinValue))
+    let liveUsdtValue: number | null = null
+    if (deps.liveUsdtValue) {
+      try {
+        liveUsdtValue = await deps.liveUsdtValue()
+      } catch {
+        liveUsdtValue = null
+      }
+    }
+    const sellable = sellableUsdtValue(liveUsdtValue, available)
+    if (reservedUsdtValue(coins, coinValue) > sellable) {
       return { ok: false, error: "coverage" }
     }
 
-    let egpValueMinor: number
+    let egpValue: number
     if (input.currency === "EGP") {
-      egpValueMinor = input.amountMinor
+      egpValue = input.amountValue
     } else {
-      egpValueMinor = Math.round(
-        (reservedUsdtMilli(coins, coinValueMinor) * Math.round((await readEgpRate(deps.settings)) * 100)) / USDT_MILLI_PER_USDT,
+      egpValue = Math.round(
+        (reservedUsdtValue(coins, coinValue) * Math.round((await readEgpRate(deps.settings)) * 100)) / USDT_MILLI_PER_USDT,
       )
     }
 
     const quote: DepositQuote = {
       currency: input.currency,
-      amountMinor: input.amountMinor,
-      rateMinor: rate,
+      amountValue: input.amountValue,
+      rateValue: rate,
       coins,
-      wacEgpMinor: snapshot.wacEgpMinor,
-      egpValueMinor,
-      coinValueMinor,
+      wacEgpValue: snapshot.wacEgpValue,
+      egpValue,
+      coinValue,
     }
     return { ok: true, quote }
   }
@@ -136,11 +144,11 @@ export function depositFromQuote(input: {
     id: input.id,
     clientId: input.clientId,
     currency: input.quote.currency,
-    amountMinor: input.quote.amountMinor,
-    rateMinor: input.quote.rateMinor,
+    amountValue: input.quote.amountValue,
+    rateValue: input.quote.rateValue,
     coins: input.quote.coins,
-    wacEgpMinor: input.quote.wacEgpMinor,
-    egpValueMinor: input.quote.egpValueMinor,
+    wacEgpValue: input.quote.wacEgpValue,
+    egpValue: input.quote.egpValue,
     createdAt: input.createdAt,
   })
 }

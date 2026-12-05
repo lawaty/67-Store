@@ -1,8 +1,8 @@
 /**
- * A VIP markup curve: basis points as a non-increasing function of coins
+ * A VIP markup curve: percent as a non-increasing function of coins
  * consumed, defined by an ordered list of breakpoints.
  */
-export type MarkupBreakpoint = { readonly coins: number; readonly basisPoints: number }
+export type MarkupBreakpoint = { readonly coins: number; readonly percent: number }
 
 export type MarkupCurve = readonly MarkupBreakpoint[]
 
@@ -21,7 +21,7 @@ export function validateMarkupCurve(points: readonly MarkupBreakpoint[]): void {
     throw new RangeError("first breakpoint coins must be 0")
   }
   let prevCoins: number | null = null
-  let prevBasisPoints: number | null = null
+  let prevPercent: number | null = null
   for (const point of points) {
     if (!point || typeof point !== "object") {
       throw new RangeError("markup curve breakpoint must be an object")
@@ -32,18 +32,18 @@ export function validateMarkupCurve(points: readonly MarkupBreakpoint[]): void {
     if (prevCoins !== null && !(point.coins > prevCoins)) {
       throw new RangeError("breakpoint coins must be strictly increasing")
     }
-    if (!Number.isSafeInteger(point.basisPoints) || point.basisPoints < 0) {
-      throw new RangeError("breakpoint basisPoints must be a non-negative safe integer")
+    if (!Number.isSafeInteger(point.percent) || point.percent < 0) {
+      throw new RangeError("breakpoint percent must be a non-negative safe integer")
     }
-    if (prevBasisPoints !== null && point.basisPoints > prevBasisPoints) {
-      throw new RangeError("breakpoint basisPoints must not increase")
+    if (prevPercent !== null && point.percent > prevPercent) {
+      throw new RangeError("breakpoint percent must not increase")
     }
     prevCoins = point.coins
-    prevBasisPoints = point.basisPoints
+    prevPercent = point.percent
   }
 }
 
-export function resolveMarkupBasisPoints(points: MarkupCurve, coinsConsumed: number): number {
+export function resolveMarkupPercent(points: MarkupCurve, coinsConsumed: number): number {
   validateMarkupCurve(points)
   let consumed = coinsConsumed
   if (!Number.isFinite(consumed)) {
@@ -55,10 +55,10 @@ export function resolveMarkupBasisPoints(points: MarkupCurve, coinsConsumed: num
   const first = points[0]
   const last = points[points.length - 1]
   if (consumed <= first.coins) {
-    return first.basisPoints
+    return first.percent
   }
   if (consumed >= last.coins) {
-    return last.basisPoints
+    return last.percent
   }
   for (let i = 0; i < points.length - 1; i++) {
     const a = points[i]
@@ -66,13 +66,13 @@ export function resolveMarkupBasisPoints(points: MarkupCurve, coinsConsumed: num
     if (consumed >= a.coins && consumed <= b.coins) {
       const span = b.coins - a.coins
       if (span === 0) {
-        return a.basisPoints
+        return a.percent
       }
-      const interpolated = a.basisPoints + (b.basisPoints - a.basisPoints) * ((consumed - a.coins) / span)
+      const interpolated = a.percent + (b.percent - a.percent) * ((consumed - a.coins) / span)
       return Math.round(interpolated)
     }
   }
-  return last.basisPoints
+  return last.percent
 }
 
 export function nextBreakpoint(points: MarkupCurve, coinsConsumed: number): MarkupBreakpoint | null {

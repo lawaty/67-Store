@@ -5,23 +5,24 @@ import { readP2pSyncIntervalSeconds } from "./p2p-rate-settings"
 
 export const P2P_RATE_TODAY_KEY = "rate:usdt:p2p:today"
 
+/** Rate/sum/sigma fields are milli-EGP per USDT (compat *Value names). sumSquaresValue is milli^2. */
 export type P2pTodaySnapshot = {
   day: string // Africa/Cairo YYYY-MM-DD
-  minEgpPerUsdtMinor: number
-  maxEgpPerUsdtMinor: number
-  avgEgpPerUsdtMinor: number
-  currentEgpPerUsdtMinor: number | null
+  minEgpPerUsdtValue: number
+  maxEgpPerUsdtValue: number
+  avgEgpPerUsdtValue: number
+  currentEgpPerUsdtValue: number | null
   offerCount: number
-  priceSumMinor: number
-  sumSquaresMinor: number
-  stdDevEgpPerUsdtMinor: number
+  priceSumValue: number
+  sumSquaresValue: number
+  stdDevEgpPerUsdtValue: number
   outlierCount: number
   updatedAt: string
 }
 
 export type P2pTodayFetch = {
   fetchedAt: string
-  currentEgpPerUsdtMinor: number | null
+  currentEgpPerUsdtValue: number | null
   allEligibleStats: P2pFetchStats
 }
 
@@ -29,14 +30,14 @@ function snapshotFromFetch(day: string, fetch: P2pTodayFetch): P2pTodaySnapshot 
   const s = fetch.allEligibleStats
   return {
     day,
-    minEgpPerUsdtMinor: s.minEgpPerUsdtMinor,
-    maxEgpPerUsdtMinor: s.maxEgpPerUsdtMinor,
-    avgEgpPerUsdtMinor: s.avgEgpPerUsdtMinor,
-    currentEgpPerUsdtMinor: fetch.currentEgpPerUsdtMinor,
+    minEgpPerUsdtValue: s.minEgpPerUsdtValue,
+    maxEgpPerUsdtValue: s.maxEgpPerUsdtValue,
+    avgEgpPerUsdtValue: s.avgEgpPerUsdtValue,
+    currentEgpPerUsdtValue: fetch.currentEgpPerUsdtValue,
     offerCount: s.offerCount,
-    priceSumMinor: s.priceSumMinor,
-    sumSquaresMinor: s.sumSquaresMinor,
-    stdDevEgpPerUsdtMinor: s.stdDevEgpPerUsdtMinor,
+    priceSumValue: s.priceSumValue,
+    sumSquaresValue: s.sumSquaresValue,
+    stdDevEgpPerUsdtValue: s.stdDevEgpPerUsdtValue,
     outlierCount: s.outlierCount,
     updatedAt: fetch.fetchedAt,
   }
@@ -53,25 +54,25 @@ export function mergeP2pTodaySnapshot(
 
   const s = fetch.allEligibleStats
   const offerCount = previous.offerCount + s.offerCount
-  const priceSumMinor = previous.priceSumMinor + s.priceSumMinor
-  const sumSquaresMinor = previous.sumSquaresMinor + s.sumSquaresMinor
-  const min = Math.min(previous.minEgpPerUsdtMinor, s.minEgpPerUsdtMinor)
-  const max = Math.max(previous.maxEgpPerUsdtMinor, s.maxEgpPerUsdtMinor)
-  const avg = Math.floor(priceSumMinor / offerCount + 0.5)
-  const variance = Math.max(0, sumSquaresMinor / offerCount - (priceSumMinor / offerCount) ** 2)
+  const priceSumValue = previous.priceSumValue + s.priceSumValue
+  const sumSquaresValue = previous.sumSquaresValue + s.sumSquaresValue
+  const min = Math.min(previous.minEgpPerUsdtValue, s.minEgpPerUsdtValue)
+  const max = Math.max(previous.maxEgpPerUsdtValue, s.maxEgpPerUsdtValue)
+  const avg = Math.floor(priceSumValue / offerCount + 0.5)
+  const variance = Math.max(0, sumSquaresValue / offerCount - (priceSumValue / offerCount) ** 2)
   const stdDev = Math.floor(Math.sqrt(variance) + 0.5)
   const outlierCount = previous.outlierCount + s.outlierCount
 
   return {
     day,
-    minEgpPerUsdtMinor: min,
-    maxEgpPerUsdtMinor: max,
-    avgEgpPerUsdtMinor: avg,
-    currentEgpPerUsdtMinor: fetch.currentEgpPerUsdtMinor,
+    minEgpPerUsdtValue: min,
+    maxEgpPerUsdtValue: max,
+    avgEgpPerUsdtValue: avg,
+    currentEgpPerUsdtValue: fetch.currentEgpPerUsdtValue,
     offerCount,
-    priceSumMinor,
-    sumSquaresMinor,
-    stdDevEgpPerUsdtMinor: stdDev,
+    priceSumValue,
+    sumSquaresValue,
+    stdDevEgpPerUsdtValue: stdDev,
     outlierCount,
     updatedAt: fetch.fetchedAt,
   }
@@ -83,6 +84,16 @@ function isFiniteNumber(n: unknown): n is number {
 
 function isValidDayString(day: unknown): day is string {
   return typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day)
+}
+
+function isLegacyTodaySnapshot(obj: Record<string, unknown>): boolean {
+  const max = Math.max(
+    isFiniteNumber(obj.minEgpPerUsdtValue) ? obj.minEgpPerUsdtValue : 0,
+    isFiniteNumber(obj.avgEgpPerUsdtValue) ? obj.avgEgpPerUsdtValue : 0,
+    isFiniteNumber(obj.maxEgpPerUsdtValue) ? obj.maxEgpPerUsdtValue : 0,
+    isFiniteNumber(obj.currentEgpPerUsdtValue) ? (obj.currentEgpPerUsdtValue as number) : 0,
+  )
+  return max > 0 && max < 20_000
 }
 
 export async function readP2pTodaySnapshot(
@@ -105,31 +116,33 @@ export async function readP2pTodaySnapshot(
   if (!isValidDayString(obj.day)) return null
   if (typeof obj.updatedAt !== "string" || Number.isNaN(Date.parse(obj.updatedAt))) return null
   if (
-    !isFiniteNumber(obj.minEgpPerUsdtMinor) ||
-    !isFiniteNumber(obj.maxEgpPerUsdtMinor) ||
-    !isFiniteNumber(obj.avgEgpPerUsdtMinor) ||
+    !isFiniteNumber(obj.minEgpPerUsdtValue) ||
+    !isFiniteNumber(obj.maxEgpPerUsdtValue) ||
+    !isFiniteNumber(obj.avgEgpPerUsdtValue) ||
     !isFiniteNumber(obj.offerCount) ||
-    !isFiniteNumber(obj.priceSumMinor) ||
-    !isFiniteNumber(obj.sumSquaresMinor) ||
-    !isFiniteNumber(obj.stdDevEgpPerUsdtMinor) ||
+    !isFiniteNumber(obj.priceSumValue) ||
+    !isFiniteNumber(obj.sumSquaresValue) ||
+    !isFiniteNumber(obj.stdDevEgpPerUsdtValue) ||
     !isFiniteNumber(obj.outlierCount)
   ) {
     return null
   }
-  if (!(obj.currentEgpPerUsdtMinor === null || isFiniteNumber(obj.currentEgpPerUsdtMinor))) {
+  if (!(obj.currentEgpPerUsdtValue === null || isFiniteNumber(obj.currentEgpPerUsdtValue))) {
     return null
   }
 
+  const legacy = isLegacyTodaySnapshot(obj)
+  const scale = legacy ? 10 : 1
   const snapshot: P2pTodaySnapshot = {
     day: obj.day,
-    minEgpPerUsdtMinor: obj.minEgpPerUsdtMinor,
-    maxEgpPerUsdtMinor: obj.maxEgpPerUsdtMinor,
-    avgEgpPerUsdtMinor: obj.avgEgpPerUsdtMinor,
-    currentEgpPerUsdtMinor: obj.currentEgpPerUsdtMinor,
+    minEgpPerUsdtValue: obj.minEgpPerUsdtValue * scale,
+    maxEgpPerUsdtValue: obj.maxEgpPerUsdtValue * scale,
+    avgEgpPerUsdtValue: obj.avgEgpPerUsdtValue * scale,
+    currentEgpPerUsdtValue: obj.currentEgpPerUsdtValue === null ? null : obj.currentEgpPerUsdtValue * scale,
     offerCount: obj.offerCount,
-    priceSumMinor: obj.priceSumMinor,
-    sumSquaresMinor: obj.sumSquaresMinor,
-    stdDevEgpPerUsdtMinor: obj.stdDevEgpPerUsdtMinor,
+    priceSumValue: obj.priceSumValue * scale,
+    sumSquaresValue: obj.sumSquaresValue * scale * scale,
+    stdDevEgpPerUsdtValue: obj.stdDevEgpPerUsdtValue * scale,
     outlierCount: obj.outlierCount,
     updatedAt: obj.updatedAt,
   }

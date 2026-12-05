@@ -1,6 +1,7 @@
 /**
  * Paymob payment provider implementing the PaymentProvider port, creating a hosted-checkout intention per charge.
  */
+import { isoMinorFromMilli } from "@/shared/money"
 import { PaymentProvider, PaymentError } from "@/payments"
 import { CreateIntentionInput, Intention } from "./client"
 
@@ -36,7 +37,7 @@ export function createPaymobProvider(deps: {
       const reference = deps.newReference()
 
       const intention = await deps.client.createIntention({
-        amountMinor: request.amount.minor,
+        amountValue: isoMinorFromMilli(request.amount.value, request.amount.currency),
         currency: "EGP",
         reference,
         returnUrl: absolute(trimmedAppUrl, request.returnUrl),

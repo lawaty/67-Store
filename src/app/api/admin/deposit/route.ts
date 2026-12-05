@@ -16,14 +16,14 @@ export async function POST(request: Request): Promise<Response> {
 
   const clientId = typeof body.clientId === "string" ? body.clientId : null
   const currency = typeof body.currency === "string" ? body.currency : null
-  const amountMinor = Number(body.amountMinor)
+  const amountValue = Number(body.amountValue)
 
   if (
     clientId === null ||
     currency === null ||
     !isCurrencyCode(currency) ||
     (currency !== "EGP" && currency !== "USD") ||
-    !Number.isFinite(amountMinor)
+    !Number.isFinite(amountValue)
   ) {
     return failure("bad_request", 400)
   }
@@ -31,7 +31,7 @@ export async function POST(request: Request): Promise<Response> {
   const result = await recordDeposit(getContainer(), {
     clientId,
     currency,
-    amountMinor,
+    amountValue,
   })
 
   return result.ok ? json(result) : failure(result.error, 400)

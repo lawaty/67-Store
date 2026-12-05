@@ -6,6 +6,7 @@ import { getContainer } from "@/api/container"
 import { isAdminRequest } from "@/api/auth"
 import { removeAchievement, updateAchievement } from "@/api/admin"
 import { failure, json } from "@/api/http"
+import { publishLiveChange } from "@/shared/live-events"
 
 function isAchievementType(value: unknown): value is "TOTAL_ORDERS" | "ORDERS_PER_MONTH" | "ORDERS_PER_WEEK" {
   return value === "TOTAL_ORDERS" || value === "ORDERS_PER_MONTH" || value === "ORDERS_PER_WEEK"
@@ -45,6 +46,7 @@ export async function PATCH(
         sortOrder: body.sortOrder,
       },
     )
+    publishLiveChange("achievements")
     return json(updated)
   } catch (error) {
     if (error instanceof RangeError) return failure("invalid", 400)
@@ -66,5 +68,6 @@ export async function DELETE(
   if (!isAdminRequest(request)) return failure("unauthorized", 401)
   const { id } = await context.params
   await removeAchievement(getContainer(), id)
+  publishLiveChange("achievements")
   return json({ ok: true })
 }

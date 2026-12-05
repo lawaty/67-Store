@@ -13,10 +13,10 @@ export async function GET(request: Request): Promise<Response> {
 
   const params = new URL(request.url).searchParams
   const currency = params.get("currency")
-  const amountRaw = params.get("amountMinor")
-  const amountMinor = amountRaw === null ? null : Number(amountRaw)
+  const amountRaw = params.get("amountValue")
+  const amountValue = amountRaw === null ? null : Number(amountRaw)
 
-  const result = await quoteWalletFunding(getContainer(), { currency, amountMinor })
+  const result = await quoteWalletFunding(getContainer(), { currency, amountValue })
   return result.ok ? json(result.quote) : failure(result.error, 400)
 }
 
@@ -30,7 +30,7 @@ export async function POST(request: Request): Promise<Response> {
   const result = await startWalletFunding(getContainer(), {
     clientId: session.clientId,
     currency: body.currency,
-    amountMinor: body.amountMinor,
+    amountValue: body.amountValue,
   })
   return result.ok ? json({ ok: true, redirectUrl: result.redirectUrl }) : failure(result.error, 400)
 }

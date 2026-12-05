@@ -1,22 +1,28 @@
 /**
- * Computes sell price by applying a basis-point markup to product cost in its
- * money currency, rounding half-up to minor units.
+ * Computes sell price by applying a basis-point markup to product cost.
+ * The formula result is ceiled to the nearest cent and returned in milli (a multiple of 10).
  */
-import { Money, money } from "../../shared/money"
+import { CurrencyCode, Money, money } from "../../shared/money"
+import { markedPriceValue } from "@/shared/sell-price"
 
-export type Markup = { readonly basisPoints: number }
+export type MarkupLayer = "override" | "vip" | "base"
 
-export function markup(basisPoints: number): Markup {
-  if (!Number.isSafeInteger(basisPoints) || basisPoints < 0) {
+export type Markup = { readonly percent: number }
+
+export function markup(percent: number): Markup {
+  if (!Number.isSafeInteger(percent) || percent < 0) {
     throw new RangeError()
   }
-  return { basisPoints }
+  return { percent }
+}
+
+export function sellPriceFromValue(costValue: number, currency: CurrencyCode, m: Markup): Money {
+  if (!Number.isSafeInteger(costValue) || costValue < 0) {
+    throw new RangeError()
+  }
+  return money(markedPriceValue(costValue, m.percent), currency)
 }
 
 export function sellPrice(cost: Money, m: Markup): Money {
-  const numerator = cost.minor * (10000 + m.basisPoints)
-  if (!Number.isSafeInteger(numerator)) {
-    throw new RangeError()
-  }
-  return money(Math.floor((numerator + 5000) / 10000), cost.currency)
+  return sellPriceFromValue(cost.value, cost.currency, m)
 }

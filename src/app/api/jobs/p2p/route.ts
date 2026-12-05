@@ -7,6 +7,7 @@
 import { timingSafeEqual } from "node:crypto"
 import { getContainer, readP2pToday } from "@/api/container"
 import { readEnv } from "@/env"
+import { publishLiveChange } from "@/shared/live-events"
 
 export async function POST(request: Request): Promise<Response> {
   const env = readEnv(process.env as Record<string, string | undefined>)
@@ -24,19 +25,21 @@ export async function POST(request: Request): Promise<Response> {
 
   const rate = await getContainer().p2pRate.read()
   const snapshot = await readP2pToday(new Date().toISOString())
+  publishLiveChange("p2p")
+  publishLiveChange("treasury")
   return Response.json(
     {
       ok: rate !== null,
       fetchedAt: rate?.fetchedAt ?? null,
       source: rate?.source ?? null,
       stale: rate?.stale ?? null,
-      egpPerUsdtMinor: rate?.egpPerUsdtMinor ?? null,
+      egpPerUsdtValue: rate?.egpPerUsdtValue ?? null,
       today: snapshot
         ? {
-            minEgpPerUsdtMinor: snapshot.snapshot.minEgpPerUsdtMinor,
-            maxEgpPerUsdtMinor: snapshot.snapshot.maxEgpPerUsdtMinor,
-            avgEgpPerUsdtMinor: snapshot.snapshot.avgEgpPerUsdtMinor,
-            currentEgpPerUsdtMinor: snapshot.snapshot.currentEgpPerUsdtMinor,
+            minEgpPerUsdtValue: snapshot.snapshot.minEgpPerUsdtValue,
+            maxEgpPerUsdtValue: snapshot.snapshot.maxEgpPerUsdtValue,
+            avgEgpPerUsdtValue: snapshot.snapshot.avgEgpPerUsdtValue,
+            currentEgpPerUsdtValue: snapshot.snapshot.currentEgpPerUsdtValue,
           }
         : null,
     },

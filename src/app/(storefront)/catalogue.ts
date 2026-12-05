@@ -1,10 +1,11 @@
 /**
  * Pure storefront catalogue helpers: partition products into diamonds/bundles,
- * compute per-diamond EGP (minor units), and pick the best-value diamond.
+ * compute per-diamond EGP (value units), and pick the best-value diamond.
  * No React; arithmetic matches the storefront page so prices/badges stay stable.
  */
 import type { StorefrontProductDto } from "@/api/contracts"
 import type { UrlMethod } from "@/app/urls"
+import { formatMinor, formatWholeEgp } from "@/frontend/format"
 
 export type PartitionedProducts = {
   readonly diamonds: StorefrontProductDto[]
@@ -21,11 +22,11 @@ export function partitionProducts(
   return { diamonds, bundles }
 }
 
-export function egpPerDiamondMinor(product: StorefrontProductDto): number | null {
+export function egpPerDiamondValue(product: StorefrontProductDto): number | null {
   if (!product.isDiamond) return null
   const count = Number(product.name)
   if (!Number.isFinite(count) || count <= 0) return null
-  return product.egp.minor / count
+  return product.egp.value / count
 }
 
 export function bestValueDiamond(
@@ -34,8 +35,8 @@ export function bestValueDiamond(
   const candidates = diamonds.filter((product) => product.buyable || product.coinsBuyable)
   return candidates.reduce<StorefrontProductDto | null>((current, product) => {
     if (!current) return product
-    const next = egpPerDiamondMinor(product)
-    const previous = egpPerDiamondMinor(current)
+    const next = egpPerDiamondValue(product)
+    const previous = egpPerDiamondValue(current)
     if (next === null) return current
     if (previous === null) return product
     return next < previous ? product : current
@@ -71,10 +72,10 @@ export function priceFor(
   egpLabel: string,
 ): ProductPrice {
   if (method === "crypto") {
-    return { price: `${(product.price.minor / 100).toFixed(2)} USDT` }
+    return { price: `${formatMinor(product.price.value, product.price.currency)} USDT` }
   }
   if (method === "coins") {
     return { price: String(product.coins), coinAmount: product.coins }
   }
-  return { price: `${(product.egp.minor / 100).toFixed(2)} ${egpLabel}` }
+  return { price: `${formatWholeEgp(product.egp.value)} ${egpLabel}` }
 }

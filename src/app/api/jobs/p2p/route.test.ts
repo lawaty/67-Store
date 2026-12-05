@@ -85,7 +85,7 @@ describe("POST /api/jobs/p2p", () => {
 
   it("returns 200 with the correct secret and calls p2pRate.read once", async () => {
     readMock.mockResolvedValue({
-      egpPerUsdtMinor: 4850,
+      egpPerUsdtValue: 48500,
       fetchedAt: "2026-11-07T10:00:00.000Z",
       source: "binance-p2p",
       stale: false,
@@ -104,7 +104,7 @@ describe("POST /api/jobs/p2p", () => {
       fetchedAt: "2026-11-07T10:00:00.000Z",
       source: "binance-p2p",
       stale: false,
-      egpPerUsdtMinor: 4850,
+      egpPerUsdtValue: 48500,
       today: null,
     })
     expect(readMock).toHaveBeenCalledTimes(1)
@@ -126,7 +126,7 @@ describe("POST /api/jobs/p2p", () => {
       fetchedAt: null,
       source: null,
       stale: null,
-      egpPerUsdtMinor: null,
+      egpPerUsdtValue: null,
       today: null,
     })
     expect(readMock).toHaveBeenCalledTimes(1)
@@ -134,7 +134,7 @@ describe("POST /api/jobs/p2p", () => {
 
   it("returns the today block from the Cairo-day snapshot", async () => {
     readMock.mockResolvedValue({
-      egpPerUsdtMinor: 4850,
+      egpPerUsdtValue: 48500,
       fetchedAt: "2026-11-07T10:00:00.000Z",
       source: "binance-p2p",
       stale: false,
@@ -143,14 +143,14 @@ describe("POST /api/jobs/p2p", () => {
       if (key === "rate:usdt:p2p:today") {
         return JSON.stringify({
           day: "2026-11-07",
-          minEgpPerUsdtMinor: 4700,
-          maxEgpPerUsdtMinor: 4900,
-          avgEgpPerUsdtMinor: 4800,
-          currentEgpPerUsdtMinor: 4850,
+          minEgpPerUsdtValue: 4700,
+          maxEgpPerUsdtValue: 4900,
+          avgEgpPerUsdtValue: 4800,
+          currentEgpPerUsdtValue: 4850,
           offerCount: 10,
-          priceSumMinor: 48000,
-          sumSquaresMinor: 230500000,
-          stdDevEgpPerUsdtMinor: 60,
+          priceSumValue: 48000,
+          sumSquaresValue: 230500000,
+          stdDevEgpPerUsdtValue: 60,
           outlierCount: 1,
           updatedAt: "2026-11-07T10:00:00.000Z",
         })
@@ -169,12 +169,12 @@ describe("POST /api/jobs/p2p", () => {
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toMatchObject({
       ok: true,
-      egpPerUsdtMinor: 4850,
+      egpPerUsdtValue: 48500,
       today: {
-        minEgpPerUsdtMinor: 4700,
-        maxEgpPerUsdtMinor: 4900,
-        avgEgpPerUsdtMinor: 4800,
-        currentEgpPerUsdtMinor: 4850,
+        minEgpPerUsdtValue: 4700,
+        maxEgpPerUsdtValue: 4900,
+        avgEgpPerUsdtValue: 4800,
+        currentEgpPerUsdtValue: 4850,
       },
     })
   })

@@ -11,7 +11,7 @@ export function BadgeWall({
   readonly locale: Locale
 }) {
   return (
-    <section className="card" data-testid="badge-wall">
+    <section className="card relative z-10" data-testid="badge-wall">
       <p className="card-kicker">{t(locale, "account.achievements")}</p>
       <AchievementGrid achievements={achievements} locale={locale} />
     </section>

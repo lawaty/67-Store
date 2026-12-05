@@ -5,19 +5,19 @@
 import { SettingsRepository } from "@/shared/settings-repository"
 import {
   DEFAULT_COIN_INDEX,
-  DEFAULT_COIN_INDEX_CAP_BPS,
-  coinValueMinor,
+  DEFAULT_COIN_INDEX_CAP_PERCENT,
+  coinValue,
 } from "@/treasury/domain/coin-index"
 
 export const COIN_INDEX_MICRO_KEY = "coin:index_micro"
-export const COIN_INDEX_CAP_BPS_KEY = "coin:index_cap_bps"
+export const COIN_INDEX_CAP_PERCENT_KEY = "coin:index_cap_percent"
 export const COIN_INDEX_UPDATED_AT_KEY = "coin:index_updated_at"
 export const COIN_INDEX_LAST_RUN_KEY = "coin:index_last_run"
 
 export type CoinIndexRun = {
   fromIndexMicro: number
   toIndexMicro: number
-  meanRatioBps: number
+  meanRatioPercent: number
   capped: boolean
   products: number
   at: string
@@ -25,8 +25,8 @@ export type CoinIndexRun = {
 
 export type CoinIndexState = {
   indexMicro: number
-  coinValueMinor: number
-  capBps: number
+  coinValue: number
+  capPercent: number
   updatedAt: string | null
   lastRun: CoinIndexRun | null
 }
@@ -42,7 +42,7 @@ function parsePositiveSafeInt(raw: string | null): number | null {
   return n
 }
 
-function parseCapBps(raw: string | null): number | null {
+function parseCapPercent(raw: string | null): number | null {
   if (raw === null) {
     return null
   }
@@ -83,7 +83,7 @@ function parseCoinIndexRun(raw: string | null): CoinIndexRun | null {
   }
   const fromIndexMicro = parsed.fromIndexMicro
   const toIndexMicro = parsed.toIndexMicro
-  const meanRatioBps = parsed.meanRatioBps
+  const meanRatioPercent = parsed.meanRatioPercent
   const capped = parsed.capped
   const products = parsed.products
   const at = parsed.at
@@ -93,7 +93,7 @@ function parseCoinIndexRun(raw: string | null): CoinIndexRun | null {
   if (!Number.isSafeInteger(toIndexMicro) || (toIndexMicro as number) <= 0) {
     return null
   }
-  if (!Number.isSafeInteger(meanRatioBps)) {
+  if (!Number.isSafeInteger(meanRatioPercent)) {
     return null
   }
   if (typeof capped !== "boolean") {
@@ -108,7 +108,7 @@ function parseCoinIndexRun(raw: string | null): CoinIndexRun | null {
   return {
     fromIndexMicro: fromIndexMicro as number,
     toIndexMicro: toIndexMicro as number,
-    meanRatioBps: meanRatioBps as number,
+    meanRatioPercent: meanRatioPercent as number,
     capped,
     products: products as number,
     at: at as string,
@@ -122,8 +122,8 @@ function assertValidRun(run: CoinIndexRun): void {
   if (!Number.isSafeInteger(run.toIndexMicro) || run.toIndexMicro <= 0) {
     throw new RangeError("toIndexMicro must be a safe positive integer")
   }
-  if (!Number.isSafeInteger(run.meanRatioBps)) {
-    throw new RangeError("meanRatioBps must be a safe integer")
+  if (!Number.isSafeInteger(run.meanRatioPercent)) {
+    throw new RangeError("meanRatioPercent must be a safe integer")
   }
   if (typeof run.capped !== "boolean") {
     throw new RangeError("capped must be a boolean")
@@ -139,24 +139,24 @@ function assertValidRun(run: CoinIndexRun): void {
 export async function readCoinIndex(settings: SettingsRepository): Promise<CoinIndexState> {
   const [indexRaw, capRaw, updatedAtRaw, lastRunRaw] = await Promise.all([
     settings.get(COIN_INDEX_MICRO_KEY),
-    settings.get(COIN_INDEX_CAP_BPS_KEY),
+    settings.get(COIN_INDEX_CAP_PERCENT_KEY),
     settings.get(COIN_INDEX_UPDATED_AT_KEY),
     settings.get(COIN_INDEX_LAST_RUN_KEY),
   ])
 
   const indexMicro = parsePositiveSafeInt(indexRaw) ?? DEFAULT_COIN_INDEX
-  const capBps = parseCapBps(capRaw) ?? DEFAULT_COIN_INDEX_CAP_BPS
+  const capPercent = parseCapPercent(capRaw) ?? DEFAULT_COIN_INDEX_CAP_PERCENT
 
   return {
     indexMicro,
-    coinValueMinor: coinValueMinor(indexMicro),
-    capBps,
+    coinValue: coinValue(indexMicro),
+    capPercent,
     updatedAt: parseIsoDate(updatedAtRaw),
     lastRun: parseCoinIndexRun(lastRunRaw),
   }
 }
 
-export function coinIndexLastMoveBps(state: CoinIndexState): number | null {
+export function coinIndexLastMovePercent(state: CoinIndexState): number | null {
   if (state.lastRun === null || state.lastRun.fromIndexMicro === 0) {
     return null
   }
@@ -169,20 +169,20 @@ export function coinIndexCapped(state: CoinIndexState): boolean {
   return state.lastRun?.capped ?? false
 }
 
-export async function readCoinValueMinor(settings: SettingsRepository): Promise<number> {
+export async function readCoinValue(settings: SettingsRepository): Promise<number> {
   const state = await readCoinIndex(settings)
-  return state.coinValueMinor
+  return state.coinValue
 }
 
 export async function writeCoinIndexRun(
   settings: SettingsRepository,
-  input: { indexMicro: number; capBps: number; updatedAt: string; lastRun: CoinIndexRun },
+  input: { indexMicro: number; capPercent: number; updatedAt: string; lastRun: CoinIndexRun },
 ): Promise<void> {
   if (!Number.isSafeInteger(input.indexMicro) || input.indexMicro <= 0) {
     throw new RangeError("indexMicro must be a safe positive integer")
   }
-  if (!Number.isSafeInteger(input.capBps) || input.capBps < 0 || input.capBps > 10_000) {
-    throw new RangeError("capBps must be a safe integer between 0 and 10000")
+  if (!Number.isSafeInteger(input.capPercent) || input.capPercent < 0 || input.capPercent > 10_000) {
+    throw new RangeError("capPercent must be a safe integer between 0 and 10000")
   }
   if (parseIsoDate(input.updatedAt) === null) {
     throw new RangeError("updatedAt must be a valid ISO date string")
@@ -194,15 +194,15 @@ export async function writeCoinIndexRun(
 
   await Promise.all([
     settings.set(COIN_INDEX_MICRO_KEY, String(input.indexMicro)),
-    settings.set(COIN_INDEX_CAP_BPS_KEY, String(input.capBps)),
+    settings.set(COIN_INDEX_CAP_PERCENT_KEY, String(input.capPercent)),
     settings.set(COIN_INDEX_UPDATED_AT_KEY, input.updatedAt),
     settings.set(COIN_INDEX_LAST_RUN_KEY, JSON.stringify(input.lastRun)),
   ])
 }
 
-export async function writeCoinIndexCap(settings: SettingsRepository, capBps: number): Promise<void> {
-  if (!Number.isSafeInteger(capBps) || capBps < 0 || capBps > 10_000) {
-    throw new RangeError("capBps must be a safe integer between 0 and 10000")
+export async function writeCoinIndexCap(settings: SettingsRepository, capPercent: number): Promise<void> {
+  if (!Number.isSafeInteger(capPercent) || capPercent < 0 || capPercent > 10_000) {
+    throw new RangeError("capPercent must be a safe integer between 0 and 10000")
   }
-  await settings.set(COIN_INDEX_CAP_BPS_KEY, String(capBps))
+  await settings.set(COIN_INDEX_CAP_PERCENT_KEY, String(capPercent))
 }

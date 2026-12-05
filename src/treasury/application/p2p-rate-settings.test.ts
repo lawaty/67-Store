@@ -10,8 +10,8 @@ import {
   DEFAULT_P2P_SYNC_INTERVAL_SECONDS,
   DEFAULT_P2P_WINDOW_DAYS,
   DEFAULT_P2P_WINDOW_HOURS,
-  appendP2pHistory,
-  p2pHourKey,
+  aggregateP2pWindowRange,
+  p2pHistoryPointFromTrackingWindow,
   readP2pHistory,
   readP2pLastKnown,
   readP2pManualOverride,
@@ -20,7 +20,6 @@ import {
   readP2pSyncIntervalSeconds,
   readP2pWindowDays,
   readP2pWindowHours,
-  readP2pWindowRange,
   writeP2pLastKnown,
   writeP2pSettings,
   writeP2pSyncIntervalSeconds,
@@ -48,9 +47,14 @@ describe("p2p-rate-settings", () => {
     expect(await readP2pManualOverride(settings)).toBe(null)
   })
 
-  it('manual: "4875" → 4875', async () => {
+  it('manual: "48750" → 48750', async () => {
+    const settings = makeSettings({ [P2P_RATE_MANUAL_KEY]: "48750" })
+    expect(await readP2pManualOverride(settings)).toBe(48750)
+  })
+
+  it('manual: legacy value "4875" → 48750 (×10)', async () => {
     const settings = makeSettings({ [P2P_RATE_MANUAL_KEY]: "4875" })
-    expect(await readP2pManualOverride(settings)).toBe(4875)
+    expect(await readP2pManualOverride(settings)).toBe(48750)
   })
 
   it('manual: "abc"/"-1"/"0"/"48.75" → null', async () => {
@@ -63,23 +67,23 @@ describe("p2p-rate-settings", () => {
   it("last-known: absent/invalid JSON/wrong shape → null", async () => {
     expect(await readP2pLastKnown(makeSettings({}))).toBe(null)
     expect(await readP2pLastKnown(makeSettings({ [P2P_RATE_LAST_KEY]: "not json" }))).toBe(null)
-    expect(await readP2pLastKnown(makeSettings({ [P2P_RATE_LAST_KEY]: JSON.stringify({ minor: 4875 }) }))).toBe(null)
+    expect(await readP2pLastKnown(makeSettings({ [P2P_RATE_LAST_KEY]: JSON.stringify({ value: 4875 }) }))).toBe(null)
     expect(await readP2pLastKnown(makeSettings({ [P2P_RATE_LAST_KEY]: JSON.stringify({ at: "2024-01-01T00:00:00.000Z" }) }))).toBe(null)
-    expect(await readP2pLastKnown(makeSettings({ [P2P_RATE_LAST_KEY]: JSON.stringify({ minor: "4875", at: "2024-01-01T00:00:00.000Z" }) }))).toBe(null)
+    expect(await readP2pLastKnown(makeSettings({ [P2P_RATE_LAST_KEY]: JSON.stringify({ value: "4875", at: "2024-01-01T00:00:00.000Z" }) }))).toBe(null)
   })
 
-  it("last-known: valid → {minor, at}", async () => {
+  it("last-known: valid {value, at} is read as milli", async () => {
     const at = "2024-01-01T00:00:00.000Z"
-    const settings = makeSettings({ [P2P_RATE_LAST_KEY]: JSON.stringify({ minor: 4875, at }) })
-    expect(await readP2pLastKnown(settings)).toEqual({ minor: 4875, at })
+    const settings = makeSettings({ [P2P_RATE_LAST_KEY]: JSON.stringify({ value: 48750, at }) })
+    expect(await readP2pLastKnown(settings)).toEqual({ value: 48750, at })
   })
 
-  it("writeP2pLastKnown → read-back round-trip", async () => {
+  it("writeP2pLastKnown → read-back round-trip (new {value, at} shape)", async () => {
     const store: Record<string, string> = {}
     const settings = makeSettings(store)
-    await writeP2pLastKnown(settings, 4875, "2024-01-01T00:00:00.000Z")
-    expect(store[P2P_RATE_LAST_KEY]).toBe(JSON.stringify({ minor: 4875, at: "2024-01-01T00:00:00.000Z" }))
-    expect(await readP2pLastKnown(settings)).toEqual({ minor: 4875, at: "2024-01-01T00:00:00.000Z" })
+    await writeP2pLastKnown(settings, 48750, "2024-01-01T00:00:00.000Z")
+    expect(store[P2P_RATE_LAST_KEY]).toBe(JSON.stringify({ value: 48750, at: "2024-01-01T00:00:00.000Z" }))
+    expect(await readP2pLastKnown(settings)).toEqual({ value: 48750, at: "2024-01-01T00:00:00.000Z" })
   })
 
   it("history: missing/empty → []", async () => {
@@ -87,225 +91,15 @@ describe("p2p-rate-settings", () => {
     expect(await readP2pHistory(makeSettings({ [P2P_RATE_HISTORY_KEY]: "" }))).toEqual([])
   })
 
-  it("history: valid roundtrip", async () => {
-    const store: Record<string, string> = {}
-    const settings = makeSettings(store)
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 4875 }, "2024-01-01T12:00:00.000Z")
-    expect(await readP2pHistory(settings)).toEqual([{ day: "2024-01-01", egpPerUsdtMinor: 4875 }])
+  it("history: reads legacy stored value points as milli (×10)", async () => {
+    const settings = makeSettings({
+      [P2P_RATE_HISTORY_KEY]: JSON.stringify([{ day: "2024-01-01", egpPerUsdtValue: 4875 }]),
+    })
+    expect(await readP2pHistory(settings)).toEqual([{ day: "2024-01-01", egpPerUsdtValue: 48750 }])
   })
 
   it("history: malformed JSON → []", async () => {
     expect(await readP2pHistory(makeSettings({ [P2P_RATE_HISTORY_KEY]: "not json" }))).toEqual([])
-  })
-
-  it("history: malformed entries filtered", async () => {
-    const settings = makeSettings({
-      [P2P_RATE_HISTORY_KEY]: JSON.stringify([
-        { day: "2024-01-01", egpPerUsdtMinor: 4875 },
-        { day: "bad", egpPerUsdtMinor: 4875 },
-        { day: "2024-01-02", egpPerUsdtMinor: -1 },
-        { day: "2024-01-03", egpPerUsdtMinor: 48.75 },
-        null,
-        "x",
-      ]),
-    })
-    expect(await readP2pHistory(settings)).toEqual([{ day: "2024-01-01", egpPerUsdtMinor: 4875 }])
-  })
-
-  it("history: parse keeps valid stddev (including 0) and outlierCount; drops negative/fractional/NaN", async () => {
-    const settings = makeSettings({
-      [P2P_RATE_HISTORY_KEY]: JSON.stringify([
-        { day: "2024-01-01", egpPerUsdtMinor: 4875, stdDevEgpPerUsdtMinor: 123, outlierCount: 4 },
-        { day: "2024-01-02", egpPerUsdtMinor: 4876, stdDevEgpPerUsdtMinor: 0, outlierCount: 0 },
-        { day: "2024-01-03", egpPerUsdtMinor: 4877, stdDevEgpPerUsdtMinor: -1, outlierCount: -2 },
-        { day: "2024-01-04", egpPerUsdtMinor: 4878, stdDevEgpPerUsdtMinor: 1.5, outlierCount: 2.5 },
-        { day: "2024-01-05", egpPerUsdtMinor: 4879, stdDevEgpPerUsdtMinor: Number.NaN, outlierCount: Number.POSITIVE_INFINITY },
-        { day: "2024-01-06", egpPerUsdtMinor: 4880, stdDevEgpPerUsdtMinor: "10", outlierCount: "1" },
-      ]),
-    })
-    expect(await readP2pHistory(settings)).toEqual([
-      { day: "2024-01-01", egpPerUsdtMinor: 4875, stdDevEgpPerUsdtMinor: 123, outlierCount: 4 },
-      { day: "2024-01-02", egpPerUsdtMinor: 4876, stdDevEgpPerUsdtMinor: 0, outlierCount: 0 },
-      { day: "2024-01-03", egpPerUsdtMinor: 4877 },
-      { day: "2024-01-04", egpPerUsdtMinor: 4878 },
-      { day: "2024-01-05", egpPerUsdtMinor: 4879 },
-      { day: "2024-01-06", egpPerUsdtMinor: 4880 },
-    ])
-  })
-
-  it("history: upsert same day replaces headline when no range", async () => {
-    const store: Record<string, string> = {}
-    const settings = makeSettings(store)
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 4875 }, "2024-01-01T12:00:00.000Z")
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 4900 }, "2024-01-01T18:00:00.000Z")
-    expect(await readP2pHistory(settings)).toEqual([{ day: "2024-01-01", egpPerUsdtMinor: 4900 }])
-  })
-
-  it("history: sorted ascending", async () => {
-    const store: Record<string, string> = {}
-    const settings = makeSettings(store)
-    await appendP2pHistory(settings, { day: "2024-01-03", egpPerUsdtMinor: 4900 }, "2024-01-03T12:00:00.000Z")
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 4875 }, "2024-01-03T12:00:00.000Z")
-    expect(await readP2pHistory(settings)).toEqual([
-      { day: "2024-01-01", egpPerUsdtMinor: 4875 },
-      { day: "2024-01-03", egpPerUsdtMinor: 4900 },
-    ])
-  })
-
-  it("history: older than 90 days dropped", async () => {
-    const store: Record<string, string> = {}
-    const settings = makeSettings(store)
-    // now is 2024-04-01, so anything older than 2024-01-02? 90 days back from 2024-04-01 is 2024-01-02 (Apr 1 - 90 days ~ Jan 2)
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 4875 }, "2024-04-01T00:00:00.000Z")
-    await appendP2pHistory(settings, { day: "2024-01-02", egpPerUsdtMinor: 4880 }, "2024-04-01T00:00:00.000Z")
-    expect(await readP2pHistory(settings)).toEqual([{ day: "2024-01-02", egpPerUsdtMinor: 4880 }])
-  })
-
-  it("history: invalid point no-op", async () => {
-    const store: Record<string, string> = {}
-    const settings = makeSettings(store)
-    await appendP2pHistory(settings, { day: "bad", egpPerUsdtMinor: 4875 }, "2024-01-01T00:00:00.000Z")
-    expect(store[P2P_RATE_HISTORY_KEY]).toBeUndefined()
-  })
-
-  it("history: invalid nowIso no-op", async () => {
-    const store: Record<string, string> = {}
-    const settings = makeSettings(store)
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 4875 }, "bad")
-    expect(store[P2P_RATE_HISTORY_KEY]).toBeUndefined()
-  })
-
-  it("history: range round-trip stores min/avg/max with accumulated count/sum", async () => {
-    const store: Record<string, string> = {}
-    const settings = makeSettings(store)
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 5070, maxEgpPerUsdtMinor: 5400 }, "2024-01-01T12:00:00.000Z")
-    expect(await readP2pHistory(settings)).toEqual([
-      { day: "2024-01-01", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 5070, maxEgpPerUsdtMinor: 5400, offerCount: 1, priceSumMinor: 5070 },
-    ])
-  })
-
-  it("history: range with explicit count/sum stores them", async () => {
-    const store: Record<string, string> = {}
-    const settings = makeSettings(store)
-    await appendP2pHistory(
-      settings,
-      { day: "2024-01-01", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 5070, maxEgpPerUsdtMinor: 5400, offerCount: 10, priceSumMinor: 50700, lastObservedAt: "2024-01-01T12:00:00.000Z" },
-      "2024-01-01T12:00:00.000Z",
-    )
-    expect(await readP2pHistory(settings)).toEqual([
-      { day: "2024-01-01", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 5070, maxEgpPerUsdtMinor: 5400, offerCount: 10, priceSumMinor: 50700, lastObservedAt: "2024-01-01T12:00:00.000Z" },
-    ])
-  })
-
-  it("history: old points without range still read", async () => {
-    const settings = makeSettings({
-      [P2P_RATE_HISTORY_KEY]: JSON.stringify([{ day: "2024-01-01", egpPerUsdtMinor: 4875 }]),
-    })
-    expect(await readP2pHistory(settings)).toEqual([{ day: "2024-01-01", egpPerUsdtMinor: 4875 }])
-  })
-
-  it("history: invalid range fields omitted but headline kept", async () => {
-    const settings = makeSettings({
-      [P2P_RATE_HISTORY_KEY]: JSON.stringify([
-        { day: "2024-01-01", egpPerUsdtMinor: 4875, minEgpPerUsdtMinor: -1, avgEgpPerUsdtMinor: 48.75, maxEgpPerUsdtMinor: "5400" },
-        { day: "2024-01-02", egpPerUsdtMinor: 4880, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 0, maxEgpPerUsdtMinor: 5400 },
-      ]),
-    })
-    expect(await readP2pHistory(settings)).toEqual([
-      { day: "2024-01-01", egpPerUsdtMinor: 4875 },
-      { day: "2024-01-02", egpPerUsdtMinor: 4880, minEgpPerUsdtMinor: 4800, maxEgpPerUsdtMinor: 5400 },
-    ])
-  })
-
-  it("history: same-day merge accumulates min/max/count/sum with latest headline", async () => {
-    const store: Record<string, string> = {}
-    const settings = makeSettings(store)
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 4875, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4870, maxEgpPerUsdtMinor: 4950 }, "2024-01-01T12:00:00.000Z")
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 5000, avgEgpPerUsdtMinor: 5070, maxEgpPerUsdtMinor: 5400 }, "2024-01-01T18:00:00.000Z")
-    expect(await readP2pHistory(settings)).toEqual([
-      { day: "2024-01-01", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4970, maxEgpPerUsdtMinor: 5400, offerCount: 2, priceSumMinor: 9940 },
-    ])
-  })
-
-  it("history: same-day merge preserves range when new point has none", async () => {
-    const store: Record<string, string> = {}
-    const settings = makeSettings(store)
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 4875, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4870, maxEgpPerUsdtMinor: 4950 }, "2024-01-01T12:00:00.000Z")
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 5300 }, "2024-01-01T20:00:00.000Z")
-    expect(await readP2pHistory(settings)).toEqual([
-      { day: "2024-01-01", egpPerUsdtMinor: 5300, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4870, maxEgpPerUsdtMinor: 4950, offerCount: 1, priceSumMinor: 4870 },
-    ])
-  })
-
-  it("history: same-day merge weighted avg with explicit counts rounds half-up", async () => {
-    const store: Record<string, string> = {}
-    const settings = makeSettings(store)
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 5000, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4900, maxEgpPerUsdtMinor: 5000, offerCount: 3, priceSumMinor: 14700 }, "2024-01-01T12:00:00.000Z")
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 5000, avgEgpPerUsdtMinor: 5100, maxEgpPerUsdtMinor: 5200, offerCount: 1, priceSumMinor: 5100 }, "2024-01-01T18:00:00.000Z")
-    // count 4, sum 19800, avg 4950
-    expect(await readP2pHistory(settings)).toEqual([
-      { day: "2024-01-01", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4950, maxEgpPerUsdtMinor: 5200, offerCount: 4, priceSumMinor: 19800 },
-    ])
-  })
-
-  it("history: skip if incoming lastObservedAt is not newer than stored", async () => {
-    const store: Record<string, string> = {}
-    const settings = makeSettings(store)
-    await appendP2pHistory(
-      settings,
-      { day: "2024-01-01", egpPerUsdtMinor: 5000, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4900, maxEgpPerUsdtMinor: 5000, offerCount: 2, priceSumMinor: 9800, lastObservedAt: "2024-01-01T12:00:00.000Z" },
-      "2024-01-01T12:00:00.000Z",
-    )
-    // older or equal lastObservedAt → skip entirely
-    await appendP2pHistory(
-      settings,
-      { day: "2024-01-01", egpPerUsdtMinor: 5100, minEgpPerUsdtMinor: 4700, avgEgpPerUsdtMinor: 5000, maxEgpPerUsdtMinor: 5300, offerCount: 2, priceSumMinor: 10000, lastObservedAt: "2024-01-01T12:00:00.000Z" },
-      "2024-01-01T12:00:00.000Z",
-    )
-    await appendP2pHistory(
-      settings,
-      { day: "2024-01-01", egpPerUsdtMinor: 5100, minEgpPerUsdtMinor: 4700, avgEgpPerUsdtMinor: 5000, maxEgpPerUsdtMinor: 5300, offerCount: 2, priceSumMinor: 10000, lastObservedAt: "2024-01-01T11:00:00.000Z" },
-      "2024-01-01T12:00:00.000Z",
-    )
-    expect(await readP2pHistory(settings)).toEqual([
-      { day: "2024-01-01", egpPerUsdtMinor: 5000, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4900, maxEgpPerUsdtMinor: 5000, offerCount: 2, priceSumMinor: 9800, lastObservedAt: "2024-01-01T12:00:00.000Z" },
-    ])
-    // newer → merges
-    await appendP2pHistory(
-      settings,
-      { day: "2024-01-01", egpPerUsdtMinor: 5100, minEgpPerUsdtMinor: 4700, avgEgpPerUsdtMinor: 5000, maxEgpPerUsdtMinor: 5300, offerCount: 2, priceSumMinor: 10000, lastObservedAt: "2024-01-01T13:00:00.000Z" },
-      "2024-01-01T13:00:00.000Z",
-    )
-    expect(await readP2pHistory(settings)).toEqual([
-      { day: "2024-01-01", egpPerUsdtMinor: 5100, minEgpPerUsdtMinor: 4700, avgEgpPerUsdtMinor: 4950, maxEgpPerUsdtMinor: 5300, offerCount: 4, priceSumMinor: 19800, lastObservedAt: "2024-01-01T13:00:00.000Z" },
-    ])
-  })
-
-  it("history: backward compat missing count=1, missing sum=avg*count when merging headline-only point", async () => {
-    const store: Record<string, string> = {}
-    const settings = makeSettings(store)
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 4875 }, "2024-01-01T12:00:00.000Z")
-    // merges with ranged observation: existing counts as 1 at 4875
-    await appendP2pHistory(
-      settings,
-      { day: "2024-01-01", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 5070, maxEgpPerUsdtMinor: 5400 },
-      "2024-01-01T18:00:00.000Z",
-    )
-    // count 2, sum 4875+5070=9945, avg 4973 (4972.5 → half-up 4973)
-    expect(await readP2pHistory(settings)).toEqual([
-      { day: "2024-01-01", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4973, maxEgpPerUsdtMinor: 5400, offerCount: 2, priceSumMinor: 9945 },
-    ])
-  })
-
-  it("history: upsert on a new day keeps existing days' range", async () => {
-    const store: Record<string, string> = {}
-    const settings = makeSettings(store)
-    await appendP2pHistory(settings, { day: "2024-01-01", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 5070, maxEgpPerUsdtMinor: 5400 }, "2024-01-02T12:00:00.000Z")
-    await appendP2pHistory(settings, { day: "2024-01-02", egpPerUsdtMinor: 5300 }, "2024-01-02T12:00:00.000Z")
-    expect(await readP2pHistory(settings)).toEqual([
-      { day: "2024-01-01", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 5070, maxEgpPerUsdtMinor: 5400, offerCount: 1, priceSumMinor: 5070 },
-      { day: "2024-01-02", egpPerUsdtMinor: 5300 },
-    ])
   })
 
   describe("p2p settings helpers", () => {
@@ -473,286 +267,158 @@ describe("p2p-rate-settings", () => {
       expect(await readP2pOutlierSigma(settings)).toBe(4)
     })
   })
+})
 
-  describe("readP2pWindowRange", () => {
-    // Legacy day points timestamp at end-of-day: 2024-01-01 -> 23:59:59.999Z, 2024-01-02 -> 23:59:59.999Z
-    // now = 2024-01-03T00:00:00.000Z: 48h window includes both, 24h includes only Jan 2
-    const windowNow = "2024-01-03T00:00:00.000Z"
-    it("aggregates points in time window: min/max/weighted avg/total count", async () => {
-      const settings = makeSettings({
-        [P2P_RATE_HISTORY_KEY]: JSON.stringify([
-          { day: "2024-01-01", egpPerUsdtMinor: 5000, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4900, maxEgpPerUsdtMinor: 5000, offerCount: 2, priceSumMinor: 9800 },
-          { day: "2024-01-02", egpPerUsdtMinor: 5100, minEgpPerUsdtMinor: 4900, avgEgpPerUsdtMinor: 5000, maxEgpPerUsdtMinor: 5200, offerCount: 2, priceSumMinor: 10000 },
-        ]),
-      })
-      // window 48h: min 4800 max 5200, count 4 sum 19800 avg 4950
-      expect(await readP2pWindowRange(settings, 48, windowNow)).toEqual({
-        minEgpPerUsdtMinor: 4800,
-        avgEgpPerUsdtMinor: 4950,
-        maxEgpPerUsdtMinor: 5200,
-        adCount: 4,
-        priceSumMinor: 19800,
-        outlierCount: 0,
-      })
-      // window 24h: only Jan 2
-      expect(await readP2pWindowRange(settings, 24, windowNow)).toEqual({
-        minEgpPerUsdtMinor: 4900,
-        avgEgpPerUsdtMinor: 5000,
-        maxEgpPerUsdtMinor: 5200,
-        adCount: 2,
-        priceSumMinor: 10000,
-        outlierCount: 0,
-      })
+describe("P2P tracking helpers", () => {
+  it("maps tracking window metadata and falls back to sampleWeight/avgValue", () => {
+    expect(
+      p2pHistoryPointFromTrackingWindow({
+        windowStart: new Date("2024-06-01T11:00:00.000Z"),
+        minValue: 48000,
+        maxValue: 54000,
+        avgValue: 50700,
+        currentValue: 52000,
+        sampleWeight: 10,
+        metadata: { offerCount: 10, priceSumValue: 507000, stdDevEgpPerUsdtValue: 1900, outlierCount: 2 },
+      }),
+    ).toEqual({
+      day: "2024-06-01",
+      hour: "2024-06-01T11:00:00.000Z",
+      egpPerUsdtValue: 52000,
+      minEgpPerUsdtValue: 48000,
+      avgEgpPerUsdtValue: 50700,
+      maxEgpPerUsdtValue: 54000,
+      offerCount: 10,
+      priceSumValue: 507000,
+      stdDevEgpPerUsdtValue: 1900,
+      outlierCount: 2,
+      lastObservedAt: "2024-06-01T11:00:00.000Z",
     })
 
-    it("backward compat: missing count=1, missing sum=avg*count", async () => {
-      const settings = makeSettings({
-        [P2P_RATE_HISTORY_KEY]: JSON.stringify([
-          { day: "2024-01-01", egpPerUsdtMinor: 5000, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4900, maxEgpPerUsdtMinor: 5000 },
-          { day: "2024-01-02", egpPerUsdtMinor: 5100, minEgpPerUsdtMinor: 4900, avgEgpPerUsdtMinor: 5000, maxEgpPerUsdtMinor: 5200 },
-        ]),
-      })
-      // each counts 1, sums 4900+5000=9900 avg 4950
-      expect(await readP2pWindowRange(settings, 48, windowNow)).toEqual({
-        minEgpPerUsdtMinor: 4800,
-        avgEgpPerUsdtMinor: 4950,
-        maxEgpPerUsdtMinor: 5200,
-        adCount: 2,
-        priceSumMinor: 9900,
-        outlierCount: 0,
-      })
-    })
-
-    it("uses headline as avg fallback when avg missing", async () => {
-      const settings = makeSettings({
-        [P2P_RATE_HISTORY_KEY]: JSON.stringify([{ day: "2024-01-01", egpPerUsdtMinor: 5000, minEgpPerUsdtMinor: 4800, maxEgpPerUsdtMinor: 5200 }]),
-      })
-      expect(await readP2pWindowRange(settings, 48, windowNow)).toEqual({
-        minEgpPerUsdtMinor: 4800,
-        avgEgpPerUsdtMinor: 5000,
-        maxEgpPerUsdtMinor: 5200,
-        adCount: 1,
-        priceSumMinor: 5000,
-        outlierCount: 0,
-      })
-    })
-
-    it("returns null when no range in window", async () => {
-      const settings = makeSettings({
-        [P2P_RATE_HISTORY_KEY]: JSON.stringify([{ day: "2024-01-01", egpPerUsdtMinor: 5000 }]),
-      })
-      expect(await readP2pWindowRange(settings, 48, windowNow)).toBeNull()
-      expect(await readP2pWindowRange(makeSettings({}), 48, windowNow)).toBeNull()
-    })
-
-    it("invalid windowHours falls back to default 24", async () => {
-      const settings = makeSettings({
-        [P2P_RATE_HISTORY_KEY]: JSON.stringify([
-          { day: "2024-01-01", egpPerUsdtMinor: 5000, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4900, maxEgpPerUsdtMinor: 5000, offerCount: 1, priceSumMinor: 4900 },
-          { day: "2024-01-02", egpPerUsdtMinor: 5100, minEgpPerUsdtMinor: 4900, avgEgpPerUsdtMinor: 5000, maxEgpPerUsdtMinor: 5200, offerCount: 1, priceSumMinor: 5000 },
-        ]),
-      })
-      expect(await readP2pWindowRange(settings, 0, windowNow)).toEqual(await readP2pWindowRange(settings, 24, windowNow))
-      expect(await readP2pWindowRange(settings, 721, windowNow)).toEqual(await readP2pWindowRange(settings, 24, windowNow))
-    })
-
-    it("time-based window excludes old points and includes current hourly point", async () => {
-      const settings = makeSettings({
-        [P2P_RATE_HISTORY_KEY]: JSON.stringify([
-          { day: "2024-01-01", hour: "2024-01-01T00:00:00.000Z", egpPerUsdtMinor: 5000, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4900, maxEgpPerUsdtMinor: 5000, offerCount: 1, priceSumMinor: 4900, lastObservedAt: "2024-01-01T00:00:00.000Z" },
-          { day: "2024-01-02", hour: "2024-01-02T23:00:00.000Z", egpPerUsdtMinor: 5100, minEgpPerUsdtMinor: 4900, avgEgpPerUsdtMinor: 5000, maxEgpPerUsdtMinor: 5200, offerCount: 1, priceSumMinor: 5000, lastObservedAt: "2024-01-02T23:00:00.000Z" },
-        ]),
-      })
-      // 1h window from 2024-01-03T00:00 includes only the 23:00 point (timestamp 23:00 >= 23:00)
-      expect(await readP2pWindowRange(settings, 1, windowNow)).toEqual({
-        minEgpPerUsdtMinor: 4900,
-        avgEgpPerUsdtMinor: 5000,
-        maxEgpPerUsdtMinor: 5200,
-        adCount: 1,
-        priceSumMinor: 5000,
-        outlierCount: 0,
-      })
-    })
-
-    it("pools σ and sums outliers across window; missing σ contributes between-mean term only; no σ omits stdDev", async () => {
-      const pooled = makeSettings({
-        [P2P_RATE_HISTORY_KEY]: JSON.stringify([
-          { day: "2024-01-01", egpPerUsdtMinor: 4900, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4900, maxEgpPerUsdtMinor: 5000, offerCount: 3, priceSumMinor: 14700, stdDevEgpPerUsdtMinor: 10, outlierCount: 1 },
-          { day: "2024-01-02", egpPerUsdtMinor: 5100, minEgpPerUsdtMinor: 5000, avgEgpPerUsdtMinor: 5100, maxEgpPerUsdtMinor: 5200, offerCount: 1, priceSumMinor: 5100, stdDevEgpPerUsdtMinor: 30, outlierCount: 2 },
-        ]),
-      })
-      // total 4, sum 19800, mean 4950, outliers 3
-      // var = (3*(10² + (4900-4950)²) + 1*(30² + (5100-4950)²)) / 4 = 31200/4 = 7800
-      // σ = floor(sqrt(7800)+0.5) = 88
-      expect(await readP2pWindowRange(pooled, 48, windowNow)).toEqual({
-        minEgpPerUsdtMinor: 4800,
-        avgEgpPerUsdtMinor: 4950,
-        maxEgpPerUsdtMinor: 5200,
-        adCount: 4,
-        priceSumMinor: 19800,
-        outlierCount: 3,
-        stdDevEgpPerUsdtMinor: 88,
-      })
-
-      const missingSigma = makeSettings({
-        [P2P_RATE_HISTORY_KEY]: JSON.stringify([
-          { day: "2024-01-01", egpPerUsdtMinor: 4900, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4900, maxEgpPerUsdtMinor: 5000, offerCount: 2, priceSumMinor: 9800, outlierCount: 0 },
-          { day: "2024-01-02", egpPerUsdtMinor: 5100, minEgpPerUsdtMinor: 5000, avgEgpPerUsdtMinor: 5100, maxEgpPerUsdtMinor: 5200, offerCount: 2, priceSumMinor: 10200, stdDevEgpPerUsdtMinor: 20, outlierCount: 1 },
-        ]),
-      })
-      // total 4, sum 20000, mean 5000
-      // var = (2*(0 + (4900-5000)²) + 2*(20² + (5100-5000)²)) / 4 = 40800/4 = 10200
-      // σ = floor(sqrt(10200)+0.5) = 101
-      expect(await readP2pWindowRange(missingSigma, 48, windowNow)).toEqual({
-        minEgpPerUsdtMinor: 4800,
-        avgEgpPerUsdtMinor: 5000,
-        maxEgpPerUsdtMinor: 5200,
-        adCount: 4,
-        priceSumMinor: 20000,
-        outlierCount: 1,
-        stdDevEgpPerUsdtMinor: 101,
-      })
-
-      const noSigma = makeSettings({
-        [P2P_RATE_HISTORY_KEY]: JSON.stringify([
-          { day: "2024-01-01", egpPerUsdtMinor: 4900, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4900, maxEgpPerUsdtMinor: 5000, offerCount: 1, priceSumMinor: 4900 },
-          { day: "2024-01-02", egpPerUsdtMinor: 5100, minEgpPerUsdtMinor: 5000, avgEgpPerUsdtMinor: 5100, maxEgpPerUsdtMinor: 5200, offerCount: 1, priceSumMinor: 5100 },
-        ]),
-      })
-      const result = await readP2pWindowRange(noSigma, 48, windowNow)
-      expect(result).not.toBeNull()
-      expect(result).not.toHaveProperty("stdDevEgpPerUsdtMinor")
-      expect(result?.outlierCount).toBe(0)
+    expect(
+      p2pHistoryPointFromTrackingWindow({
+        windowStart: new Date("2024-06-01T12:00:00.000Z"),
+        minValue: 49000,
+        maxValue: 51000,
+        avgValue: 50000,
+        currentValue: 50500,
+        sampleWeight: 4,
+        metadata: null,
+      }),
+    ).toEqual({
+      day: "2024-06-01",
+      hour: "2024-06-01T12:00:00.000Z",
+      egpPerUsdtValue: 50500,
+      minEgpPerUsdtValue: 49000,
+      avgEgpPerUsdtValue: 50000,
+      maxEgpPerUsdtValue: 51000,
+      offerCount: 4,
+      priceSumValue: 200000,
+      lastObservedAt: "2024-06-01T12:00:00.000Z",
     })
   })
 
-  describe("hourly history", () => {
-    it("p2pHourKey buckets to UTC hour and rejects invalid", () => {
-      expect(p2pHourKey("2024-01-01T15:30:00.000Z")).toBe("2024-01-01T15:00:00.000Z")
-      expect(p2pHourKey("2024-01-01T00:00:00.000Z")).toBe("2024-01-01T00:00:00.000Z")
-      expect(p2pHourKey("not-a-date")).toBeNull()
+  it("aggregates range from tracking-derived points (min/max/weighted avg/adCount/stddev/outliers)", () => {
+    const points = [
+      p2pHistoryPointFromTrackingWindow({
+        windowStart: new Date("2024-06-01T10:00:00.000Z"),
+        minValue: 48000,
+        maxValue: 50000,
+        avgValue: 49000,
+        currentValue: 49500,
+        sampleWeight: 2,
+        metadata: { offerCount: 2, priceSumValue: 98000, stdDevEgpPerUsdtValue: 500, outlierCount: 1 },
+      }),
+      p2pHistoryPointFromTrackingWindow({
+        windowStart: new Date("2024-06-01T11:00:00.000Z"),
+        minValue: 49000,
+        maxValue: 53000,
+        avgValue: 50000,
+        currentValue: 52000,
+        sampleWeight: 2,
+        metadata: { offerCount: 2, priceSumValue: 100000, stdDevEgpPerUsdtValue: 700, outlierCount: 1 },
+      }),
+    ]
+    expect(aggregateP2pWindowRange(points)).toEqual({
+      minEgpPerUsdtValue: 48000,
+      avgEgpPerUsdtValue: 49500,
+      maxEgpPerUsdtValue: 53000,
+      adCount: 4,
+      priceSumValue: 198000,
+      outlierCount: 2,
+      stdDevEgpPerUsdtValue: 787,
     })
+  })
 
-    it("history: same-hour merge accumulates min/max/count/sum", async () => {
-      const store: Record<string, string> = {}
-      const settings = makeSettings(store)
-      await appendP2pHistory(settings, { day: "2024-01-01", hour: "2024-01-01T10:00:00.000Z", egpPerUsdtMinor: 4875, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4870, maxEgpPerUsdtMinor: 4950, lastObservedAt: "2024-01-01T10:10:00.000Z" }, "2024-01-01T10:10:00.000Z")
-      await appendP2pHistory(settings, { day: "2024-01-01", hour: "2024-01-01T10:00:00.000Z", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 5000, avgEgpPerUsdtMinor: 5070, maxEgpPerUsdtMinor: 5400, lastObservedAt: "2024-01-01T10:40:00.000Z" }, "2024-01-01T10:40:00.000Z")
-      expect(await readP2pHistory(settings)).toEqual([
-        { day: "2024-01-01", hour: "2024-01-01T10:00:00.000Z", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4970, maxEgpPerUsdtMinor: 5400, offerCount: 2, priceSumMinor: 9940, lastObservedAt: "2024-01-01T10:40:00.000Z" },
-      ])
-    })
+  it("returns null for empty aggregation input", () => {
+    expect(aggregateP2pWindowRange([])).toBeNull()
+  })
 
-    it("history: same-hour merge pools stddev and sums outliers (exact rounded σ)", async () => {
-      const store: Record<string, string> = {}
-      const settings = makeSettings(store)
-      await appendP2pHistory(
-        settings,
+  it("scales a uniformly legacy window (ISO minor ×100) to milli before aggregating", () => {
+    expect(
+      aggregateP2pWindowRange([
         {
-          day: "2024-01-01",
-          hour: "2024-01-01T10:00:00.000Z",
-          egpPerUsdtMinor: 4875,
-          minEgpPerUsdtMinor: 4800,
-          avgEgpPerUsdtMinor: 4870,
-          maxEgpPerUsdtMinor: 4950,
-          offerCount: 3,
-          priceSumMinor: 14610,
-          stdDevEgpPerUsdtMinor: 10,
-          outlierCount: 1,
-          lastObservedAt: "2024-01-01T10:10:00.000Z",
-        },
-        "2024-01-01T10:10:00.000Z",
-      )
-      await appendP2pHistory(
-        settings,
-        {
-          day: "2024-01-01",
-          hour: "2024-01-01T10:00:00.000Z",
-          egpPerUsdtMinor: 5200,
-          minEgpPerUsdtMinor: 5000,
-          avgEgpPerUsdtMinor: 5070,
-          maxEgpPerUsdtMinor: 5400,
+          day: "2026-11-13",
+          hour: "2026-11-13T19:00:00.000Z",
+          egpPerUsdtValue: 5499,
+          minEgpPerUsdtValue: 5485,
+          avgEgpPerUsdtValue: 5495,
+          maxEgpPerUsdtValue: 5500,
           offerCount: 2,
-          priceSumMinor: 10140,
-          stdDevEgpPerUsdtMinor: 20,
-          outlierCount: 3,
-          lastObservedAt: "2024-01-01T10:40:00.000Z",
+          priceSumValue: 10990,
+          lastObservedAt: "2026-11-13T19:00:00.000Z",
         },
-        "2024-01-01T10:40:00.000Z",
-      )
-      // count 5, sum 24750, avg 4950, outliers 4
-      // σ² = (3*(10² + (4870-4950)²) + 2*(20² + (5070-4950)²)) / 5 = 49100/5 = 9820
-      // σ = floor(sqrt(9820)+0.5) = 99
-      expect(await readP2pHistory(settings)).toEqual([
+      ]),
+    ).toEqual({
+      minEgpPerUsdtValue: 54850,
+      avgEgpPerUsdtValue: 54950,
+      maxEgpPerUsdtValue: 55000,
+      adCount: 2,
+      priceSumValue: 109900,
+      outlierCount: 0,
+    })
+  })
+
+  it("skips an internally mixed window so it does not corrupt the result", () => {
+    expect(
+      aggregateP2pWindowRange([
         {
-          day: "2024-01-01",
-          hour: "2024-01-01T10:00:00.000Z",
-          egpPerUsdtMinor: 5200,
-          minEgpPerUsdtMinor: 4800,
-          avgEgpPerUsdtMinor: 4950,
-          maxEgpPerUsdtMinor: 5400,
-          offerCount: 5,
-          priceSumMinor: 24750,
-          stdDevEgpPerUsdtMinor: 99,
-          outlierCount: 4,
-          lastObservedAt: "2024-01-01T10:40:00.000Z",
+          day: "2026-11-13",
+          hour: "2026-11-13T20:00:00.000Z",
+          egpPerUsdtValue: 54950,
+          minEgpPerUsdtValue: 5489,
+          avgEgpPerUsdtValue: 17633,
+          maxEgpPerUsdtValue: 54950,
+          offerCount: 3,
+          priceSumValue: 52899,
+          lastObservedAt: "2026-11-13T20:00:00.000Z",
         },
-      ])
-    })
+      ]),
+    ).toBeNull()
+  })
 
-    it("history: same-hour merge without stddev/outlierCount does not gain those fields", async () => {
-      const store: Record<string, string> = {}
-      const settings = makeSettings(store)
-      await appendP2pHistory(settings, { day: "2024-01-01", hour: "2024-01-01T10:00:00.000Z", egpPerUsdtMinor: 4875, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 4870, maxEgpPerUsdtMinor: 4950, lastObservedAt: "2024-01-01T10:10:00.000Z" }, "2024-01-01T10:10:00.000Z")
-      await appendP2pHistory(settings, { day: "2024-01-01", hour: "2024-01-01T10:00:00.000Z", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 5000, avgEgpPerUsdtMinor: 5070, maxEgpPerUsdtMinor: 5400, lastObservedAt: "2024-01-01T10:40:00.000Z" }, "2024-01-01T10:40:00.000Z")
-      const hist = await readP2pHistory(settings)
-      expect(hist[0]).not.toHaveProperty("stdDevEgpPerUsdtMinor")
-      expect(hist[0]).not.toHaveProperty("outlierCount")
-    })
-
-    it("history: distinct hours are distinct points sorted by timestamp", async () => {
-      const store: Record<string, string> = {}
-      const settings = makeSettings(store)
-      await appendP2pHistory(settings, { day: "2024-01-01", hour: "2024-01-01T11:00:00.000Z", egpPerUsdtMinor: 5100 }, "2024-01-01T11:00:00.000Z")
-      await appendP2pHistory(settings, { day: "2024-01-01", hour: "2024-01-01T10:00:00.000Z", egpPerUsdtMinor: 5000 }, "2024-01-01T11:00:00.000Z")
-      expect(await readP2pHistory(settings)).toEqual([
-        { day: "2024-01-01", hour: "2024-01-01T10:00:00.000Z", egpPerUsdtMinor: 5000 },
-        { day: "2024-01-01", hour: "2024-01-01T11:00:00.000Z", egpPerUsdtMinor: 5100 },
-      ])
-    })
-
-    it("history: legacy day point read and sorts at end of day", async () => {
-      const settings = makeSettings({
-        [P2P_RATE_HISTORY_KEY]: JSON.stringify([
-          { day: "2024-01-01", egpPerUsdtMinor: 5000 },
-          { day: "2024-01-01", hour: "2024-01-01T10:00:00.000Z", egpPerUsdtMinor: 4900 },
-          { day: "2024-01-01", hour: "bogus", egpPerUsdtMinor: 4800 },
-        ]),
-      })
-      // invalid hour omitted, legacy point kept
-      expect(await readP2pHistory(settings)).toEqual([
-        { day: "2024-01-01", egpPerUsdtMinor: 5000 },
-        { day: "2024-01-01", hour: "2024-01-01T10:00:00.000Z", egpPerUsdtMinor: 4900 },
-        { day: "2024-01-01", egpPerUsdtMinor: 4800 },
-      ])
-      // append triggers sort: hourly (10:00) before legacy day (23:59:59.999)
-      const store: Record<string, string> = { [P2P_RATE_HISTORY_KEY]: JSON.stringify([{ day: "2024-01-01", egpPerUsdtMinor: 5000 }]) }
-      const s2 = makeSettings(store)
-      await appendP2pHistory(s2, { day: "2024-01-01", hour: "2024-01-01T10:00:00.000Z", egpPerUsdtMinor: 4900 }, "2024-01-01T10:00:00.000Z")
-      const hist = await readP2pHistory(s2)
-      expect(hist[0]).toEqual({ day: "2024-01-01", hour: "2024-01-01T10:00:00.000Z", egpPerUsdtMinor: 4900 })
-      expect(hist[1]).toEqual({ day: "2024-01-01", egpPerUsdtMinor: 5000 })
-    })
-
-    it("history: ranged observation upgrades bare point at same timestamp", async () => {
-      const store: Record<string, string> = {}
-      const settings = makeSettings(store)
-      await appendP2pHistory(settings, { day: "2024-01-01", hour: "2024-01-01T10:00:00.000Z", egpPerUsdtMinor: 5000, lastObservedAt: "2024-01-01T10:00:00.000Z" }, "2024-01-01T10:00:00.000Z")
-      await appendP2pHistory(settings, { day: "2024-01-01", hour: "2024-01-01T10:00:00.000Z", egpPerUsdtMinor: 5200, minEgpPerUsdtMinor: 4800, avgEgpPerUsdtMinor: 5070, maxEgpPerUsdtMinor: 5400, lastObservedAt: "2024-01-01T10:00:00.000Z" }, "2024-01-01T10:00:00.000Z")
-      const hist = await readP2pHistory(settings)
-      expect(hist[0].minEgpPerUsdtMinor).toBe(4800)
-      expect(hist[0].maxEgpPerUsdtMinor).toBe(5400)
-      expect(hist[0].egpPerUsdtMinor).toBe(5200)
+  it("leaves a normal milli window unchanged", () => {
+    expect(
+      aggregateP2pWindowRange([
+        {
+          day: "2026-11-13",
+          hour: "2026-11-13T21:00:00.000Z",
+          egpPerUsdtValue: 54990,
+          minEgpPerUsdtValue: 54850,
+          avgEgpPerUsdtValue: 54950,
+          maxEgpPerUsdtValue: 55000,
+          offerCount: 2,
+          priceSumValue: 109900,
+          lastObservedAt: "2026-11-13T21:00:00.000Z",
+        },
+      ]),
+    ).toEqual({
+      minEgpPerUsdtValue: 54850,
+      avgEgpPerUsdtValue: 54950,
+      maxEgpPerUsdtValue: 55000,
+      adCount: 2,
+      priceSumValue: 109900,
+      outlierCount: 0,
     })
   })
 })

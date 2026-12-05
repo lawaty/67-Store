@@ -11,8 +11,8 @@ function toPromoCode(row: {
   id: string
   code: string
   kind: "PERCENT" | "FIXED"
-  basisPoints: number | null
-  amountMinor: number | null
+  percent: number | null
+  amountValue: number | null
   maxUses: number | null
   uses: number
   active: boolean
@@ -22,8 +22,8 @@ function toPromoCode(row: {
     id: row.id,
     code: row.code,
     kind: row.kind,
-    basisPoints: row.basisPoints,
-    amountMinor: row.amountMinor,
+    percent: row.percent,
+    amountValue: row.amountValue,
     maxUses: row.maxUses,
     uses: row.uses,
     active: row.active,
@@ -31,7 +31,159 @@ function toPromoCode(row: {
   }
 }
 
-export function createPrismaPromoRepository(db: PrismaClient): PromoRepository {
+export function createPrismaPromoRepository(
+  db: PrismaClient | Prisma.TransactionClient,
+  options?: { transaction?: boolean },
+): PromoRepository {
+  const run = async <T,>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> => {
+    if (options?.transaction) {
+      return fn(db as Prisma.TransactionClient)
+    }
+    return (db as PrismaClient).$transaction((tx) => fn(tx))
+  }
+
+  const redeemInTx = async (
+    tx: Prisma.TransactionClient,
+    input: { code: string; orderId: string; clientId: string | null; now: string },
+  ): Promise<RedeemResult> => {
+    const normalized = normalizeCode(input.code)
+    const promoRow = await tx.promoCode.findFirst({
+      where: { code: normalized },
+    })
+    if (promoRow === null) {
+      return { ok: false as const, reason: "unknown" as const }
+    }
+    const promo = toPromoCode(promoRow)
+    if (!promo.active) {
+      return { ok: false as const, reason: "inactive" as const }
+    }
+    if (promo.expiresAt !== null && promo.expiresAt <= input.now) {
+      return { ok: false as const, reason: "expired" as const }
+    }
+    if (promo.maxUses !== null && promo.uses >= promo.maxUses) {
+      return { ok: false as const, reason: "exhausted" as const }
+    }
+    const updateResult = await tx.promoCode.updateMany({
+      where: { id: promo.id, uses: promo.uses },
+      data: { uses: { increment: 1 } },
+    })
+    if (updateResult.count === 0) {
+      const reRead = await tx.promoCode.findUnique({ where: { id: promo.id } })
+      if (reRead === null) {
+        return { ok: false as const, reason: "unknown" as const }
+      }
+      const rePromo = toPromoCode(reRead)
+      if (!isRedeemable(rePromo, input.now)) {
+        if (!rePromo.active) return { ok: false as const, reason: "inactive" as const }
+        if (rePromo.expiresAt !== null && rePromo.expiresAt <= input.now) return { ok: false as const, reason: "expired" as const }
+        return { ok: false as const, reason: "exhausted" as const }
+      }
+      return { ok: false as const, reason: "exhausted" as const }
+    }
+    try {
+      await tx.promoRedemption.create({
+        data: {
+          id: randomUUID(),
+          promoCodeId: promo.id,
+          orderId: input.orderId,
+          clientId: input.clientId,
+        },
+      })
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+        const current = await tx.promoCode.findUnique({ where: { id: promo.id } })
+        if (current === null) {
+          return { ok: false as const, reason: "unknown" as const }
+        }
+        return { ok: true as const, promo: toPromoCode(current) }
+      }
+      throw e
+    }
+    const updated = await tx.promoCode.findUnique({ where: { id: promo.id } })
+    if (updated === null) {
+      return { ok: false as const, reason: "unknown" as const }
+    }
+    return { ok: true as const, promo: toPromoCode(updated) }
+  }
+
+  const redeemForCheckoutInTx = async (
+    tx: Prisma.TransactionClient,
+    input: { code: string; checkoutId: string; clientId: string | null; now: string },
+  ): Promise<RedeemResult> => {
+    const normalized = normalizeCode(input.code)
+    const existing = await tx.promoRedemption.findUnique({
+      where: { checkoutId: input.checkoutId },
+      include: { promoCode: true },
+    })
+    if (existing !== null) {
+      return { ok: true as const, promo: toPromoCode(existing.promoCode) }
+    }
+    const promoRow = await tx.promoCode.findFirst({
+      where: { code: normalized },
+    })
+    if (promoRow === null) {
+      return { ok: false as const, reason: "unknown" as const }
+    }
+    const promo = toPromoCode(promoRow)
+    if (!promo.active) {
+      return { ok: false as const, reason: "inactive" as const }
+    }
+    if (promo.expiresAt !== null && promo.expiresAt <= input.now) {
+      return { ok: false as const, reason: "expired" as const }
+    }
+    if (promo.maxUses !== null && promo.uses >= promo.maxUses) {
+      return { ok: false as const, reason: "exhausted" as const }
+    }
+    const updateResult = await tx.promoCode.updateMany({
+      where: { id: promo.id, uses: promo.uses },
+      data: { uses: { increment: 1 } },
+    })
+    if (updateResult.count === 0) {
+      const reRead = await tx.promoCode.findUnique({ where: { id: promo.id } })
+      if (reRead === null) {
+        return { ok: false as const, reason: "unknown" as const }
+      }
+      const rePromo = toPromoCode(reRead)
+      if (!isRedeemable(rePromo, input.now)) {
+        if (!rePromo.active) return { ok: false as const, reason: "inactive" as const }
+        if (rePromo.expiresAt !== null && rePromo.expiresAt <= input.now) return { ok: false as const, reason: "expired" as const }
+        return { ok: false as const, reason: "exhausted" as const }
+      }
+      return { ok: false as const, reason: "exhausted" as const }
+    }
+    try {
+      await tx.promoRedemption.create({
+        data: {
+          id: randomUUID(),
+          promoCodeId: promo.id,
+          checkoutId: input.checkoutId,
+          clientId: input.clientId,
+        },
+      })
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+        const currentRedemption = await tx.promoRedemption.findUnique({
+          where: { checkoutId: input.checkoutId },
+          include: { promoCode: true },
+        })
+        if (currentRedemption !== null) {
+          return { ok: true as const, promo: toPromoCode(currentRedemption.promoCode) }
+        }
+        const current = await tx.promoCode.findUnique({ where: { id: promo.id } })
+        if (current === null) {
+          return { ok: false as const, reason: "unknown" as const }
+        }
+        return { ok: true as const, promo: toPromoCode(current) }
+      }
+      throw e
+    }
+    const updated = await tx.promoCode.findUnique({ where: { id: promo.id } })
+    if (updated === null) {
+      return { ok: false as const, reason: "unknown" as const }
+    }
+    return { ok: true as const, promo: toPromoCode(updated) }
+  }
+
   return {
     create: async (input) => {
       await db.promoCode.create({
@@ -39,8 +191,8 @@ export function createPrismaPromoRepository(db: PrismaClient): PromoRepository {
           id: input.id,
           code: normalizeCode(input.code),
           kind: input.kind,
-          basisPoints: input.basisPoints,
-          amountMinor: input.amountMinor,
+          percent: input.percent,
+          amountValue: input.amountValue,
           maxUses: input.maxUses,
           expiresAt: input.expiresAt === null ? null : new Date(input.expiresAt),
         },
@@ -56,68 +208,7 @@ export function createPrismaPromoRepository(db: PrismaClient): PromoRepository {
         data: { active },
       })
     },
-    redeem: async (input: { code: string; orderId: string; clientId: string | null; now: string }): Promise<RedeemResult> => {
-      const normalized = normalizeCode(input.code)
-      const result = await db.$transaction(async (tx) => {
-        const promoRow = await tx.promoCode.findFirst({
-          where: { code: normalized },
-        })
-        if (promoRow === null) {
-          return { ok: false as const, reason: "unknown" as const }
-        }
-        const promo = toPromoCode(promoRow)
-        if (!promo.active) {
-          return { ok: false as const, reason: "inactive" as const }
-        }
-        if (promo.expiresAt !== null && promo.expiresAt <= input.now) {
-          return { ok: false as const, reason: "expired" as const }
-        }
-        if (promo.maxUses !== null && promo.uses >= promo.maxUses) {
-          return { ok: false as const, reason: "exhausted" as const }
-        }
-        const updateResult = await tx.promoCode.updateMany({
-          where: { id: promo.id, uses: promo.uses },
-          data: { uses: { increment: 1 } },
-        })
-        if (updateResult.count === 0) {
-          const reRead = await tx.promoCode.findUnique({ where: { id: promo.id } })
-          if (reRead === null) {
-            return { ok: false as const, reason: "unknown" as const }
-          }
-          const rePromo = toPromoCode(reRead)
-          if (!isRedeemable(rePromo, input.now)) {
-            if (!rePromo.active) return { ok: false as const, reason: "inactive" as const }
-            if (rePromo.expiresAt !== null && rePromo.expiresAt <= input.now) return { ok: false as const, reason: "expired" as const }
-            return { ok: false as const, reason: "exhausted" as const }
-          }
-          return { ok: false as const, reason: "exhausted" as const }
-        }
-        try {
-          await tx.promoRedemption.create({
-            data: {
-              id: randomUUID(),
-              promoCodeId: promo.id,
-              orderId: input.orderId,
-              clientId: input.clientId,
-            },
-          })
-        } catch (e) {
-          if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
-            const current = await tx.promoCode.findUnique({ where: { id: promo.id } })
-            if (current === null) {
-              return { ok: false as const, reason: "unknown" as const }
-            }
-            return { ok: true as const, promo: toPromoCode(current) }
-          }
-          throw e
-        }
-        const updated = await tx.promoCode.findUnique({ where: { id: promo.id } })
-        if (updated === null) {
-          return { ok: false as const, reason: "unknown" as const }
-        }
-        return { ok: true as const, promo: toPromoCode(updated) }
-      })
-      return result
-    },
+    redeem: async (input) => run((tx) => redeemInTx(tx, input)),
+    redeemForCheckout: async (input) => run((tx) => redeemForCheckoutInTx(tx, input)),
   }
 }

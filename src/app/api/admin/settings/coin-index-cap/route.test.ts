@@ -45,7 +45,7 @@ describe("POST /api/admin/settings/coin-index-cap", () => {
     const response = await POST(
       new NextRequest("http://localhost/api/admin/settings/coin-index-cap", {
         method: "POST",
-        body: JSON.stringify({ coinIndexCapBps: 250 }),
+        body: JSON.stringify({ coinIndexCapPercent: 250 }),
       }),
     )
 
@@ -58,7 +58,7 @@ describe("POST /api/admin/settings/coin-index-cap", () => {
     const response = await POST(
       new NextRequest("http://localhost/api/admin/settings/coin-index-cap", {
         method: "POST",
-        body: JSON.stringify({ coinIndexCapBps: 20000 }),
+        body: JSON.stringify({ coinIndexCapPercent: 20000 }),
       }),
     )
 

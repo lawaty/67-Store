@@ -15,7 +15,9 @@ import {
   readAccount,
   removeProfile,
   savePreference,
+  updateAccountIdentity,
 } from "./account"
+import { AccountError } from "@/accounts"
 
 const profile = gamingProfile({ id: "g1", clientId: "c1", accountId: "a1", userId: "1", serverId: "2", game: "mlbb" })
 
@@ -28,7 +30,7 @@ const placed = order({
   player: player("1", "2"),
   price: money(1000, "USD"),
   status: "PAID",
-  markupBasisPoints: 0,
+  markupPercent: 0,
 })
 
 const epicBadge: EarnedLevel = {
@@ -90,6 +92,7 @@ function fakeContainer(overrides: Partial<Container> = {}): Container {
     },
     gamingProfiles: {
       listByAccount: async () => [profile],
+      findByClientAndPlayer: async () => null,
       add: async (input: { id: string; clientId: string; accountId: string | null; userId: string; serverId: string; game: string; playerName?: string | null }) => ({
         id: input.id,
         clientId: input.clientId,
@@ -106,15 +109,17 @@ function fakeContainer(overrides: Partial<Container> = {}): Container {
       checkPlayer: async () => ({ valid: true, name: "Player" }),
       placeOrder: async () => { throw new Error("not used") },
       getOrder: async () => { throw new Error("not used") },
-      getBalance: async () => ({ balanceMilli: 0 }),
+      getBalance: async () => ({ balanceValue: 0 }),
     },
     accounts: {
       setPreference: async () => {},
       findByEmail: async () => null,
-      findById: async () => ({ id: "a1", clientId: "c1", email: "a@example.com", username: "a", passwordHash: "h" }),
-      create: async () => ({ id: "", clientId: "", email: "", username: "", passwordHash: "" }),
+      findById: async () => ({ id: "a1", clientId: "c1", email: "a@example.com", username: "a", avatar: null, passwordHash: "h" }),
+      create: async () => ({ id: "", clientId: "", email: "", username: "", avatar: null, passwordHash: "" }),
       list: async () => ({ rows: [], total: 0 }),
       listPreferences: async () => ({}),
+      updateUsername: async () => {},
+      updateAvatar: async () => {},
     },
     settings: fakeSettings(),
     activity: fakeActivity(0),
@@ -153,7 +158,7 @@ describe("readAccount", () => {
       createdAt: "2026-01-01T00:00:00.000Z",
     })
     expect(account?.profiles[0].id).toBe("g1")
-    expect(account?.identity).toEqual({ username: "a", email: "a@example.com" })
+    expect(account?.identity).toEqual({ username: "a", email: "a@example.com", avatar: null })
     expect(account?.achievements).toEqual([
       { key: "level:epic", source: "level", title: "Epic", description: "", icon: "shield", color: "sky", count: 1, target: 0, earned: true },
       { key: "level:mythic", source: "level", title: "Mythic", description: "", icon: "gem", color: "gold", count: 0, target: 1000, earned: false },
@@ -183,7 +188,7 @@ describe("readAccount", () => {
     expect(account?.levels.next?.key).toBe("mythic")
     expect(account?.levels.toNext).toBe(1000)
     expect(account?.levels.percent).toBe(0)
-    expect(account?.levels.effectiveMarginBasisPoints).toBe(2000)
+    expect(account?.levels.effectiveMarginPercent).toBe(2000)
     expect(account?.levels.levels.length).toBe(3)
     expect(account?.levels.earnedBadges.map((b) => b.levelKey)).toContain("epic")
   })
@@ -216,8 +221,8 @@ describe("readAccount", () => {
 
   it("flows a custom stored level set verbatim into levels", async () => {
     const custom = [
-      { key: "bronze", coins: 0, basisPoints: 1800, title: "Bronze Custom", icon: "tag", color: "jade" },
-      { key: "silver", coins: 500, basisPoints: 1200, title: "Silver Custom", icon: "bolt", color: "sky" },
+      { key: "bronze", coins: 0, percent: 1800, title: "Bronze Custom", icon: "tag", color: "jade" },
+      { key: "silver", coins: 500, percent: 1200, title: "Silver Custom", icon: "bolt", color: "sky" },
     ]
     const account = await readAccount(
       fakeContainer({
@@ -340,7 +345,7 @@ describe("readAccount", () => {
       player: player("9", "8"),
       price: money(1000, "USD"),
       status: "PAID",
-      markupBasisPoints: 0,
+      markupPercent: 0,
       createdAt: new Date("2026-03-01T10:00:00.000Z"),
       playerName: "Hero",
     })
@@ -353,7 +358,7 @@ describe("readAccount", () => {
       player: player("7", "6"),
       price: money(1000, "USD"),
       status: "PAID",
-      markupBasisPoints: 0,
+      markupPercent: 0,
       createdAt: "2026-03-02T10:00:00.000Z",
     })
     const withNull = order({
@@ -365,7 +370,7 @@ describe("readAccount", () => {
       player: player("5", "4"),
       price: money(1000, "USD"),
       status: "PAID",
-      markupBasisPoints: 0,
+      markupPercent: 0,
     })
     const container = fakeContainer({
       orders: {
@@ -380,7 +385,7 @@ describe("readAccount", () => {
         listByStatus: async () => [],
         search: async () => ({ rows: [], total: 0 }),
         sumCoinsChargedSince: async () => 0,
-        summarizeByClient: async () => ({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), listFailedUnrefundedCoinOrders: async () => [],
+        summarizeByClient: async () => ({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }), summarizeByProduct: async () => ({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }), listFailedUnrefundedCoinOrders: async () => [],
       },
     })
     const account = await readAccount(container, { accountId: "a1", clientId: "c1" })
@@ -421,6 +426,7 @@ describe("readAccount", () => {
     const container = fakeContainer({
       gamingProfiles: {
         listByAccount: async () => [profile, dated],
+        findByClientAndPlayer: async () => null,
         add: async (input) => ({
           id: input.id,
           clientId: input.clientId,
@@ -443,14 +449,16 @@ describe("readAccount", () => {
   it("marks exactly the preferred profile true; others false", async () => {
     const other = gamingProfile({ id: "g2", clientId: "c1", accountId: "a1", userId: "3", serverId: "4", game: "mlbb" })
     const container = fakeContainer({
-      gamingProfiles: { listByAccount: async () => [profile, other], add: async () => profile, remove: async () => {} },
+      gamingProfiles: { listByAccount: async () => [profile, other], findByClientAndPlayer: async () => null, add: async () => profile, remove: async () => {} },
       accounts: {
         setPreference: async () => {},
         findByEmail: async () => null,
-        findById: async () => ({ id: "a1", clientId: "c1", email: "a@example.com", username: "a", passwordHash: "h" }),
-        create: async () => ({ id: "", clientId: "", email: "", username: "", passwordHash: "" }),
+        findById: async () => ({ id: "a1", clientId: "c1", email: "a@example.com", username: "a", avatar: null, passwordHash: "h" }),
+        create: async () => ({ id: "", clientId: "", email: "", username: "", avatar: null, passwordHash: "" }),
         list: async () => ({ rows: [], total: 0 }),
         listPreferences: async () => ({ player: "1/2" }),
+        updateUsername: async () => {},
+        updateAvatar: async () => {},
       },
     })
     const account = await readAccount(container, { accountId: "a1", clientId: "c1" })
@@ -467,6 +475,7 @@ describe("readAccount", () => {
       const container = fakeContainer({
         gamingProfiles: {
           listByAccount: async () => profiles,
+          findByClientAndPlayer: async () => null,
           add: async (input) => ({
             id: input.id,
             clientId: input.clientId,
@@ -482,10 +491,12 @@ describe("readAccount", () => {
         accounts: {
           setPreference: async () => {},
           findByEmail: async () => null,
-          findById: async () => ({ id: "a1", clientId: "c1", email: "a@example.com", username: "a", passwordHash: "h" }),
-          create: async () => ({ id: "", clientId: "", email: "", username: "", passwordHash: "" }),
+          findById: async () => ({ id: "a1", clientId: "c1", email: "a@example.com", username: "a", avatar: null, passwordHash: "h" }),
+          create: async () => ({ id: "", clientId: "", email: "", username: "", avatar: null, passwordHash: "" }),
           list: async () => ({ rows: [], total: 0 }),
           listPreferences: async () => prefs,
+          updateUsername: async () => {},
+          updateAvatar: async () => {},
         },
       })
       const account = await readAccount(container, { accountId: "a1", clientId: "c1" })
@@ -513,7 +524,7 @@ describe("profiles", () => {
       createdAt: null,
     }))
     const container = fakeContainer({
-      gamingProfiles: { listByAccount: async () => [], add, remove: async () => {} },
+      gamingProfiles: { listByAccount: async () => [], findByClientAndPlayer: async () => null, add, remove: async () => {} },
     })
 
     await addProfile(
@@ -539,6 +550,7 @@ describe("profiles", () => {
     const container = fakeContainer({
       gamingProfiles: {
         listByAccount: async () => [profile, other],
+        findByClientAndPlayer: async () => null,
         add: async (input) => ({
           id: input.id,
           clientId: input.clientId,
@@ -555,9 +567,11 @@ describe("profiles", () => {
         setPreference: async () => {},
         findByEmail: async () => null,
         findById: async () => null,
-        create: async () => ({ id: "", clientId: "", email: "", username: "", passwordHash: "" }),
+        create: async () => ({ id: "", clientId: "", email: "", username: "", avatar: null, passwordHash: "" }),
         list: async () => ({ rows: [], total: 0 }),
         listPreferences: async () => ({ player: "3/4" }),
+        updateUsername: async () => {},
+        updateAvatar: async () => {},
       },
     })
 
@@ -583,9 +597,9 @@ describe("profiles", () => {
           checkPlayer: async () => ({ valid: false, name: null }),
           placeOrder: async () => ({ distributorOrderId: "d", status: "PENDING" }),
           getOrder: async () => ({ distributorOrderId: "d", status: "PENDING" }),
-          getBalance: async () => ({ balanceMilli: 0 }),
+          getBalance: async () => ({ balanceValue: 0 }),
         },
-        gamingProfiles: { listByAccount: async () => [], add, remove: async () => {} },
+        gamingProfiles: { listByAccount: async () => [], findByClientAndPlayer: async () => null, add, remove: async () => {} },
       })
 
     await expect(
@@ -617,9 +631,9 @@ describe("profiles", () => {
           },
           placeOrder: async () => ({ distributorOrderId: "d", status: "PENDING" }),
           getOrder: async () => ({ distributorOrderId: "d", status: "PENDING" }),
-          getBalance: async () => ({ balanceMilli: 0 }),
+          getBalance: async () => ({ balanceValue: 0 }),
         },
-        gamingProfiles: { listByAccount: async () => [], add, remove: async () => {} },
+        gamingProfiles: { listByAccount: async () => [], findByClientAndPlayer: async () => null, add, remove: async () => {} },
       })
 
     await expect(
@@ -638,6 +652,7 @@ describe("profiles", () => {
     const container = fakeContainer({
       gamingProfiles: {
         listByAccount: async () => [],
+        findByClientAndPlayer: async () => null,
         add: async (input) => ({
           id: input.id,
           clientId: input.clientId,
@@ -666,14 +681,88 @@ describe("savePreference", () => {
         setPreference,
         findByEmail: async () => null,
         findById: async () => null,
-        create: async () => ({ id: "", clientId: "", email: "", username: "", passwordHash: "" }),
+        create: async () => ({ id: "", clientId: "", email: "", username: "", avatar: null, passwordHash: "" }),
         list: async () => ({ rows: [], total: 0 }),
         listPreferences: async () => ({}),
+        updateUsername: async () => {},
+        updateAvatar: async () => {},
       },
     })
 
     await savePreference(container, { accountId: "a1", clientId: "c1" }, "1", "2")
 
     expect(setPreference).toHaveBeenCalledWith("a1", "player", "1/2")
+  })
+})
+
+
+describe("updateAccountIdentity", () => {
+  function mutableAccountContainer(state = { id: "a1", clientId: "c1", email: "a@example.com", username: "a", avatar: null as string | null, passwordHash: "h" }) {
+    const updateUsername = vi.fn(async (_accountId: string, username: string) => {
+      state.username = username
+    })
+    const updateAvatar = vi.fn(async (_accountId: string, avatar: string | null) => {
+      state.avatar = avatar
+    })
+    const container = fakeContainer({
+      accounts: {
+        setPreference: async () => {},
+        findByEmail: async () => null,
+        findById: async () => (state.id ? { ...state } : null),
+        create: async () => ({ id: "", clientId: "", email: "", username: "", avatar: null, passwordHash: "" }),
+        list: async () => ({ rows: [], total: 0 }),
+        listPreferences: async () => ({}),
+        updateUsername,
+        updateAvatar,
+      },
+    })
+    return { container, state, updateUsername, updateAvatar }
+  }
+
+  it("changes username, persists and returns the new identity", async () => {
+    const { container, updateUsername } = mutableAccountContainer()
+
+    const identity = await updateAccountIdentity(container, { accountId: "a1", clientId: "c1" }, { username: "newname" })
+
+    expect(updateUsername).toHaveBeenCalledWith("a1", "newname")
+    expect(identity).toEqual({ username: "newname", email: "a@example.com", avatar: null })
+  })
+
+  it("propagates username_taken from the use-case", async () => {
+    const { container } = mutableAccountContainer()
+    container.accounts.updateUsername = vi.fn(async () => {
+      const e = new Error("Unique constraint failed") as Error & { code: string; meta: { target: string[] } }
+      e.code = "P2002"
+      e.meta = { target: ["username"] }
+      throw e
+    })
+
+    await expect(
+      updateAccountIdentity(container, { accountId: "a1", clientId: "c1" }, { username: "taken" }),
+    ).rejects.toMatchObject({ name: "AccountError", message: "username_taken" })
+  })
+
+  it("throws AccountError(invalid_avatar) for an invalid avatar id", async () => {
+    const { container } = mutableAccountContainer()
+
+    await expect(
+      updateAccountIdentity(container, { accountId: "a1", clientId: "c1" }, { avatar: "nope" }),
+    ).rejects.toMatchObject({ name: "AccountError", message: "invalid_avatar" })
+  })
+
+  it("returns null for an unknown account", async () => {
+    const { container } = mutableAccountContainer()
+    container.accounts.findById = vi.fn(async () => null)
+
+    expect(await updateAccountIdentity(container, { accountId: "a1", clientId: "c1" }, { username: "x" })).toBeNull()
+  })
+
+  it("changes avatar, persists and returns the new identity", async () => {
+    const { container, updateAvatar } = mutableAccountContainer()
+
+    const identity = await updateAccountIdentity(container, { accountId: "a1", clientId: "c1" }, { avatar: "spark" })
+
+    expect(updateAvatar).toHaveBeenCalledWith("a1", "spark")
+    expect(identity).toEqual({ username: "a", email: "a@example.com", avatar: "spark" })
   })
 })

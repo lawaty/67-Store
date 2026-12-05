@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { funding, inferredEgpPerUsdtMinor } from "./funding"
+import { funding, inferredEgpPerUsdtValue } from "./funding"
 
 describe("funding", () => {
   it("returns a frozen copy", () => {
     const input = {
       id: "lot-1",
-      egpPaidMinor: 2500000,
-      usdtMilli: 5000000,
+      egpPaidValue: 2500000,
+      usdtValue: 5000000,
       createdAt: "2026-01-01T00:00:00Z",
     }
     const result = funding(input)
@@ -18,8 +18,8 @@ describe("funding", () => {
   it("trims id and createdAt", () => {
     const result = funding({
       id: "  lot-1  ",
-      egpPaidMinor: 100,
-      usdtMilli: 1000,
+      egpPaidValue: 100,
+      usdtValue: 1000,
       createdAt: "  now  ",
     })
     expect(result.id).toBe("lot-1")
@@ -28,46 +28,46 @@ describe("funding", () => {
 
   it("throws RangeError for empty id or createdAt", () => {
     const base = {
-      egpPaidMinor: 100,
-      usdtMilli: 1000,
+      egpPaidValue: 100,
+      usdtValue: 1000,
       createdAt: "now",
     }
     expect(() => funding({ ...base, id: "   " })).toThrow(RangeError)
     expect(() => funding({ ...base, id: "x", createdAt: "   " })).toThrow(RangeError)
   })
 
-  it("throws RangeError for non-positive egpPaidMinor/usdtMilli", () => {
+  it("throws RangeError for non-positive egpPaidValue/usdtValue", () => {
     const base = {
       id: "x",
-      egpPaidMinor: 100,
-      usdtMilli: 1000,
+      egpPaidValue: 100,
+      usdtValue: 1000,
       createdAt: "now",
     }
-    expect(() => funding({ ...base, egpPaidMinor: 0 })).toThrow(RangeError)
-    expect(() => funding({ ...base, egpPaidMinor: -1 })).toThrow(RangeError)
-    expect(() => funding({ ...base, egpPaidMinor: 1.5 })).toThrow(RangeError)
-    expect(() => funding({ ...base, usdtMilli: 0 })).toThrow(RangeError)
-    expect(() => funding({ ...base, usdtMilli: -1 })).toThrow(RangeError)
-    expect(() => funding({ ...base, usdtMilli: 1.5 })).toThrow(RangeError)
+    expect(() => funding({ ...base, egpPaidValue: 0 })).toThrow(RangeError)
+    expect(() => funding({ ...base, egpPaidValue: -1 })).toThrow(RangeError)
+    expect(() => funding({ ...base, egpPaidValue: 1.5 })).toThrow(RangeError)
+    expect(() => funding({ ...base, usdtValue: 0 })).toThrow(RangeError)
+    expect(() => funding({ ...base, usdtValue: -1 })).toThrow(RangeError)
+    expect(() => funding({ ...base, usdtValue: 1.5 })).toThrow(RangeError)
   })
 })
 
-describe("inferredEgpPerUsdtMinor", () => {
-  it("returns egpPaid * 1000 / usdtMilli, rounded half-up", () => {
-    expect(inferredEgpPerUsdtMinor(250000, 50000)).toBe(5000)
-    expect(inferredEgpPerUsdtMinor(105, 1000)).toBe(105)
-    expect(inferredEgpPerUsdtMinor(1, 1000)).toBe(1)
-    expect(inferredEgpPerUsdtMinor(150, 1000)).toBe(150)
-    expect(inferredEgpPerUsdtMinor(1, 30)).toBe(33) // 1000/30 = 33.33 -> 33
-    expect(inferredEgpPerUsdtMinor(2, 30)).toBe(67) // 2000/30 = 66.66 -> 67
+describe("inferredEgpPerUsdtValue", () => {
+  it("returns egpPaid * 1000 / usdtValue, rounded half-up", () => {
+    expect(inferredEgpPerUsdtValue(250000, 50000)).toBe(5000)
+    expect(inferredEgpPerUsdtValue(105, 1000)).toBe(105)
+    expect(inferredEgpPerUsdtValue(1, 1000)).toBe(1)
+    expect(inferredEgpPerUsdtValue(150, 1000)).toBe(150)
+    expect(inferredEgpPerUsdtValue(1, 30)).toBe(33) // 1000/30 = 33.33 -> 33
+    expect(inferredEgpPerUsdtValue(2, 30)).toBe(67) // 2000/30 = 66.66 -> 67
   })
 
   it("rejects non-safe or invalid amounts", () => {
-    expect(() => inferredEgpPerUsdtMinor(-1, 1000)).toThrow(RangeError)
-    expect(() => inferredEgpPerUsdtMinor(1.5, 1000)).toThrow(RangeError)
-    expect(() => inferredEgpPerUsdtMinor(100, 0)).toThrow(RangeError)
-    expect(() => inferredEgpPerUsdtMinor(100, -10)).toThrow(RangeError)
-    expect(() => inferredEgpPerUsdtMinor(100, 1.5)).toThrow(RangeError)
-    expect(() => inferredEgpPerUsdtMinor(Number.MAX_SAFE_INTEGER, 10)).toThrow(RangeError)
+    expect(() => inferredEgpPerUsdtValue(-1, 1000)).toThrow(RangeError)
+    expect(() => inferredEgpPerUsdtValue(1.5, 1000)).toThrow(RangeError)
+    expect(() => inferredEgpPerUsdtValue(100, 0)).toThrow(RangeError)
+    expect(() => inferredEgpPerUsdtValue(100, -10)).toThrow(RangeError)
+    expect(() => inferredEgpPerUsdtValue(100, 1.5)).toThrow(RangeError)
+    expect(() => inferredEgpPerUsdtValue(Number.MAX_SAFE_INTEGER, 10)).toThrow(RangeError)
   })
 })

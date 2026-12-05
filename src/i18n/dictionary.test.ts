@@ -4,11 +4,13 @@ import { ar } from "./messages/common"
 import { ar as homeAr } from "./messages/home"
 import { ar as topupAr } from "./messages/topup"
 import { ar as orderAr } from "./messages/order"
+import { ar as receiptAr } from "./messages/receipt"
 import { ar as accountAr } from "./messages/account"
+import { ar as cartAr } from "./messages/cart"
 import { ar as managementAr } from "./messages/management"
 import { ar as legalAr } from "./messages/legal"
 
-const allAr = { ...ar, ...homeAr, ...topupAr, ...orderAr, ...accountAr, ...managementAr, ...legalAr }
+const allAr = { ...ar, ...homeAr, ...topupAr, ...orderAr, ...receiptAr, ...accountAr, ...cartAr, ...managementAr, ...legalAr }
 
 describe("i18n dictionaries", () => {
   it("have exactly the same key set for ar and en", () => {

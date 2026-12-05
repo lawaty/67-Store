@@ -62,7 +62,7 @@ function toRows(
   initial: readonly {
     key: string
     coins: number
-    basisPoints: number
+    percent: number
     title: string
     icon: string
     color: string
@@ -72,13 +72,13 @@ function toRows(
     key: level.key,
     title: level.title,
     coins: index === 0 ? "0" : String(level.coins),
-    percent: String(level.basisPoints / 100),
+    percent: String(level.percent / 100),
     icon: isLevelIcon(level.icon) ? level.icon : "sparkles",
     color: isLevelColor(level.color) ? level.color : "sky",
   }))
 }
 
-export function VipCurveEditor({ initial }: { readonly initial: readonly { key: string; coins: number; basisPoints: number; title: string; icon: string; color: string }[] }) {
+export function VipCurveEditor({ initial }: { readonly initial: readonly { key: string; coins: number; percent: number; title: string; icon: string; color: string }[] }) {
   const [rows, setRows] = useState<Row[]>(() => toRows(initial))
 
   function addRow(): void {

@@ -30,11 +30,11 @@ describe("defaultLevelsFor", () => {
   })
 
   it("500 -> margins [500, 0, 0]", () => {
-    expect(defaultLevelsFor(500).map((level) => level.basisPoints)).toEqual([500, 0, 0])
+    expect(defaultLevelsFor(500).map((level) => level.percent)).toEqual([500, 0, 0])
   })
 
   it("200 -> margins [200, 0, 0]", () => {
-    expect(defaultLevelsFor(200).map((level) => level.basisPoints)).toEqual([200, 0, 0])
+    expect(defaultLevelsFor(200).map((level) => level.percent)).toEqual([200, 0, 0])
   })
 
   it("rejects -1, 1.5, NaN", () => {
@@ -81,9 +81,9 @@ describe("validateLevels", () => {
     expect(() => validateLevels(decreasing)).toThrow(RangeError)
   })
 
-  it("rejects increasing basisPoints", () => {
+  it("rejects increasing percent", () => {
     const levels = validLevels()
-    levels[1] = { ...levels[1], basisPoints: 2500 }
+    levels[1] = { ...levels[1], percent: 2500 }
     expect(() => validateLevels(levels)).toThrow(RangeError)
   })
 
@@ -147,13 +147,13 @@ describe("validateLevels", () => {
     expect(() => validateLevels(fractional)).toThrow(RangeError)
   })
 
-  it("rejects negative or fractional basisPoints", () => {
+  it("rejects negative or fractional percent", () => {
     const negative = validLevels()
-    negative[0] = { ...negative[0], basisPoints: -1 }
+    negative[0] = { ...negative[0], percent: -1 }
     expect(() => validateLevels(negative)).toThrow(RangeError)
 
     const fractional = validLevels()
-    fractional[1] = { ...fractional[1], basisPoints: 1500.5 }
+    fractional[1] = { ...fractional[1], percent: 1500.5 }
     expect(() => validateLevels(fractional)).toThrow(RangeError)
   })
 })
@@ -161,9 +161,9 @@ describe("validateLevels", () => {
 describe("levelsToCurve", () => {
   it("produces the expected curve", () => {
     expect(levelsToCurve(DEFAULT_LEVELS)).toEqual([
-      { coins: 0, basisPoints: 2000 },
-      { coins: 1000, basisPoints: 1500 },
-      { coins: 5000, basisPoints: 1000 },
+      { coins: 0, percent: 2000 },
+      { coins: 1000, percent: 1500 },
+      { coins: 5000, percent: 1000 },
     ])
   })
 })

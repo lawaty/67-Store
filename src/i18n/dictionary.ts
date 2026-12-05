@@ -5,7 +5,9 @@ import { ar as commonAr, en as commonEn } from "./messages/common"
 import { ar as homeAr, en as homeEn } from "./messages/home"
 import { ar as topupAr, en as topupEn } from "./messages/topup"
 import { ar as orderAr, en as orderEn } from "./messages/order"
+import { ar as receiptAr, en as receiptEn } from "./messages/receipt"
 import { ar as accountAr, en as accountEn } from "./messages/account"
+import { ar as cartAr, en as cartEn } from "./messages/cart"
 import { ar as managementAr, en as managementEn } from "./messages/management"
 import { ar as legalAr, en as legalEn } from "./messages/legal"
 import type { Locale } from "./locale"
@@ -15,7 +17,9 @@ const ar = {
   ...homeAr,
   ...topupAr,
   ...orderAr,
+  ...receiptAr,
   ...accountAr,
+  ...cartAr,
   ...managementAr,
   ...legalAr,
 } as const
@@ -25,7 +29,9 @@ const en: Record<keyof typeof ar, string> = {
   ...homeEn,
   ...topupEn,
   ...orderEn,
+  ...receiptEn,
   ...accountEn,
+  ...cartEn,
   ...managementEn,
   ...legalEn,
 }

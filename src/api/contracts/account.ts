@@ -1,6 +1,6 @@
 /**
  * Defines the API boundary shapes for account, order summary, wallet entry,
- * and gaming profile data; money values are integer minor units.
+ * and gaming profile data; money values are integer value units.
  */
 
 import type { MoneyDto } from "./money"
@@ -42,7 +42,7 @@ export type AccountLevelDto = {
   readonly icon: string
   readonly color: string
   readonly coins: number
-  readonly basisPoints: number
+  readonly percent: number
 }
 
 export type AccountEarnedBadgeDto = {
@@ -60,7 +60,7 @@ export type AccountLevelsDto = {
   readonly next: AccountLevelDto | null
   readonly toNext: number
   readonly percent: number
-  readonly effectiveMarginBasisPoints: number
+  readonly effectiveMarginPercent: number
   readonly levels: readonly AccountLevelDto[]
   readonly earnedBadges: readonly AccountEarnedBadgeDto[]
 }
@@ -68,6 +68,7 @@ export type AccountLevelsDto = {
 export type AccountIdentityDto = {
   readonly username: string
   readonly email: string
+  readonly avatar: string | null
 }
 
 export type AccountAchievementDto = {

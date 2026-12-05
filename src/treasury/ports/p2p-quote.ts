@@ -1,47 +1,53 @@
 /**
  * Anti-corruption boundary for P2P USDT/EGP pricing, defining quote/provider
  * shapes with per-method (bank transfer/Vodafone Cash) fields and rate metadata.
+ * Rate/range/stat values are milli-EGP per 1 USDT (1/1000 major); field names
+ * keep *Value for compatibility in this unit.
  */
 export type P2pRateSource = "binance-p2p" | "settings:manual" | "settings:last-known"
 
+/** Values are milli-EGP per 1 USDT. */
 export type P2pPriceRange = {
-  readonly minEgpPerUsdtMinor: number
-  readonly avgEgpPerUsdtMinor: number
-  readonly maxEgpPerUsdtMinor: number
+  readonly minEgpPerUsdtValue: number
+  readonly avgEgpPerUsdtValue: number
+  readonly maxEgpPerUsdtValue: number
   readonly adCount: number
-  readonly priceSumMinor?: number
-  readonly stdDevEgpPerUsdtMinor?: number
+  readonly priceSumValue?: number
+  readonly stdDevEgpPerUsdtValue?: number
   readonly outlierCount?: number
 }
 
+/** Values are milli-EGP per 1 USDT. */
 export type P2pFetchStats = {
-  readonly minEgpPerUsdtMinor: number
-  readonly maxEgpPerUsdtMinor: number
-  readonly avgEgpPerUsdtMinor: number
+  readonly minEgpPerUsdtValue: number
+  readonly maxEgpPerUsdtValue: number
+  readonly avgEgpPerUsdtValue: number
   readonly offerCount: number
-  readonly priceSumMinor: number
-  readonly sumSquaresMinor: number
-  readonly stdDevEgpPerUsdtMinor: number
+  readonly priceSumValue: number
+  readonly sumSquaresValue: number
+  readonly stdDevEgpPerUsdtValue: number
   readonly outlierCount: number
 }
 
+/** Rate values are milli-EGP per 1 USDT. */
 export type P2pRate = {
-  readonly egpPerUsdtMinor: number
+  readonly egpPerUsdtValue: number
   readonly fetchedAt: string | null
   readonly source: P2pRateSource
   readonly stale: boolean
-  readonly bankTransferEgpPerUsdtMinor?: number | null
-  readonly vodafoneEgpPerUsdtMinor?: number | null
+  readonly bankTransferEgpPerUsdtValue?: number | null
+  readonly vodafoneEgpPerUsdtValue?: number | null
   readonly range?: P2pPriceRange | null
 }
 
+/** Quote/range/stat values are milli-EGP per 1 USDT. */
 export type P2pQuote = {
-  readonly egpPerUsdtMinor: number
+  readonly egpPerUsdtValue: number
   readonly fetchedAt: string
-  readonly bankTransferEgpPerUsdtMinor?: number | null
-  readonly vodafoneEgpPerUsdtMinor?: number | null
+  readonly bankTransferEgpPerUsdtValue?: number | null
+  readonly vodafoneEgpPerUsdtValue?: number | null
   readonly range?: P2pPriceRange | null
-  readonly currentEgpPerUsdtMinor?: number | null
+  readonly currentEgpPerUsdtValue?: number | null
   readonly allEligibleStats?: P2pFetchStats | null
 }
 

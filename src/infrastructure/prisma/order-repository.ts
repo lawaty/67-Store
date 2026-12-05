@@ -2,14 +2,15 @@
  * Prisma adapter for `OrderRepository`: persists and queries order aggregates
  * with related client/product data, summing delivered coins since a cutoff.
  */
-import type { PrismaClient } from "@prisma/client"
+import type { Prisma, PrismaClient } from "@prisma/client"
+import { StaleOrder } from "@/ordering"
 import { OrderRepository } from "@/ordering"
 import { Order, order } from "@/ordering"
-import { OrderStatus } from "@/ordering"
+import { OrderStatus, type OrderSource } from "@/ordering"
 import { client } from "@/accounts"
 import { product } from "@/catalogue"
 import { player } from "@/ordering"
-import { money, CurrencyCode } from "../../shared/money"
+import { money, CurrencyCode, roundMilliToIsoMinor, milliFromIsoMinor } from "../../shared/money"
 
 function assertNonNegativeSafeInteger(n: number): void {
   if (!Number.isSafeInteger(n) || n < 0) {
@@ -17,11 +18,13 @@ function assertNonNegativeSafeInteger(n: number): void {
   }
 }
 
-export function createPrismaOrderRepository(db: PrismaClient): OrderRepository {
+export function createPrismaOrderRepository(db: PrismaClient | Prisma.TransactionClient): OrderRepository {
   const toOrder = (row: any): Order => {
     const clientAccount = row.client?.account
       ? { id: row.client.account.id, username: row.client.account.username, email: row.client.account.email }
       : null
+    const productCurrency = row.product.currency as CurrencyCode
+    const orderCurrency = row.currency as CurrencyCode
     const created = order({
       id: row.id,
       token: row.token,
@@ -32,18 +35,19 @@ export function createPrismaOrderRepository(db: PrismaClient): OrderRepository {
         id: row.product.id,
         distributorId: row.product.distributorId,
         name: row.product.name,
-        cost: money(row.product.costMinor, row.product.currency as CurrencyCode),
+        cost: money(milliFromIsoMinor(row.product.costValue, productCurrency), productCurrency),
         game: row.product.game,
       }),
       player: player(row.userId, row.serverId),
-      price: money(row.priceMinor, row.currency as CurrencyCode),
-      markupBasisPoints: row.markupBasisPoints ?? null,
-      coinValueMinor: row.coinValueMinor ?? null,
+      price: money(milliFromIsoMinor(row.priceValue, orderCurrency), orderCurrency),
+      markupPercent: row.markupPercent ?? null,
+      coinValue: row.coinValue == null ? null : milliFromIsoMinor(row.coinValue, orderCurrency),
       termsVersion: row.termsVersion ?? null,
       termsAcceptedAt:
         row.termsAcceptedAt === null || row.termsAcceptedAt === undefined
           ? null
           : new Date(row.termsAcceptedAt).toISOString(),
+      source: row.source as OrderSource,
     })
     return Object.freeze({
       id: created.id,
@@ -55,91 +59,107 @@ export function createPrismaOrderRepository(db: PrismaClient): OrderRepository {
       player: created.player,
       price: created.price,
       status: row.status as OrderStatus,
+      source: created.source,
       paymentReference: row.paymentReference,
       distributorOrderId: row.distributorOrderId,
       createdAt: row.createdAt,
-      discountMinor: row.discountMinor,
-      costMinor: row.costMinor,
-      costUsdtMilli: row.costUsdtMilli == null ? null : Number(row.costUsdtMilli),
+      discountValue: row.discountValue == null ? row.discountValue : milliFromIsoMinor(row.discountValue, orderCurrency),
+      costValue: row.costValue == null ? null : milliFromIsoMinor(row.costValue, orderCurrency),
+      costUsdtValue: row.costUsdtValue == null ? null : Number(row.costUsdtValue),
       promoCodeId: row.promoCodeId,
       playerName: row.playerName,
-      wacEgpMinor: row.wacEgpMinor,
-      cogsEgpMinor: row.cogsEgpMinor,
-      tradingMarginMinor: row.tradingMarginMinor,
+      wacEgpValue: row.wacEgpValue,
+      cogsEgpValue: row.cogsEgpValue,
+      tradingMarginValue: row.tradingMarginValue == null ? null : milliFromIsoMinor(row.tradingMarginValue, orderCurrency),
       coinsCharged: row.coinsCharged,
-      coinValueMinor: row.coinValueMinor ?? null,
+      coinValue: row.coinValue == null ? null : milliFromIsoMinor(row.coinValue, orderCurrency),
       coinsConsumed: row.coinsConsumed,
-      markupBasisPoints: row.markupBasisPoints ?? null,
-      refundedAt: row.refundedAt === null || row.refundedAt === undefined ? null : new Date(row.refundedAt).toISOString(),
+      markupPercent: row.markupPercent ?? null,
+      refundedAt:
+        row.refundedAt === null || row.refundedAt === undefined
+          ? null
+          : new Date(row.refundedAt).toISOString(),
       termsVersion: row.termsVersion ?? null,
       termsAcceptedAt:
         row.termsAcceptedAt === null || row.termsAcceptedAt === undefined
           ? null
           : new Date(row.termsAcceptedAt).toISOString(),
+      pricingTrace: row.pricingTrace ?? null,
+      guardSurchargeValue: row.guardSurchargeValue == null ? null : milliFromIsoMinor(row.guardSurchargeValue, orderCurrency),
+      sellPriceLevelKey: row.sellPriceLevelKey ?? null,
+      reserveShareValue: row.reserveShareValue == null ? null : milliFromIsoMinor(row.reserveShareValue, orderCurrency),
+      profitShareValue: row.profitShareValue == null ? null : milliFromIsoMinor(row.profitShareValue, orderCurrency),
+      reserveOverflowValue: row.reserveOverflowValue == null ? null : milliFromIsoMinor(row.reserveOverflowValue, orderCurrency),
+      otherValue: row.otherValue == null ? null : milliFromIsoMinor(row.otherValue, orderCurrency),
+      checkoutId: row.checkoutId ?? undefined,
     })
   }
 
+  const updateData = (o: Order) => {
+    const currency = o.price.currency
+    return {
+      status: o.status as never,
+      paymentReference: o.paymentReference,
+      distributorOrderId: o.distributorOrderId,
+      priceValue: roundMilliToIsoMinor(o.price.value, currency),
+      currency: o.price.currency,
+      costValue: o.costValue == null ? null : roundMilliToIsoMinor(o.costValue, currency),
+      costUsdtValue: o.costUsdtValue == null ? null : BigInt(o.costUsdtValue),
+      discountValue: o.discountValue == null ? 0 : roundMilliToIsoMinor(o.discountValue, currency),
+      promoCodeId: o.promoCodeId ?? null,
+      playerName: o.playerName ?? null,
+      wacEgpValue: o.wacEgpValue ?? null,
+      cogsEgpValue: o.cogsEgpValue ?? null,
+      tradingMarginValue: o.tradingMarginValue == null ? null : roundMilliToIsoMinor(o.tradingMarginValue, currency),
+      coinsCharged: o.coinsCharged ?? null,
+      coinValue: o.coinValue == null ? null : roundMilliToIsoMinor(o.coinValue, currency),
+      coinsConsumed: o.coinsConsumed ?? null,
+      markupPercent: o.markupPercent ?? null,
+      refundedAt: o.refundedAt === null ? null : new Date(o.refundedAt),
+      termsVersion: o.termsVersion ?? null,
+      termsAcceptedAt: o.termsAcceptedAt === null ? null : new Date(o.termsAcceptedAt),
+      pricingTrace: (o.pricingTrace ?? null) as any,
+      guardSurchargeValue: o.guardSurchargeValue == null ? null : roundMilliToIsoMinor(o.guardSurchargeValue, currency),
+      sellPriceLevelKey: o.sellPriceLevelKey ?? null,
+      reserveShareValue: o.reserveShareValue == null ? null : roundMilliToIsoMinor(o.reserveShareValue, currency),
+      profitShareValue: o.profitShareValue == null ? null : roundMilliToIsoMinor(o.profitShareValue, currency),
+      reserveOverflowValue: o.reserveOverflowValue == null ? null : roundMilliToIsoMinor(o.reserveOverflowValue, currency),
+      otherValue: o.otherValue == null ? null : roundMilliToIsoMinor(o.otherValue, currency),
+    }
+  }
 
   return {
-    save: async (o: Order) => {
+    save: async (input: Order) => {
       await db.order.create({
-          data: {
-            id: o.id,
-            token: o.token,
-            profileId: o.profileId,
-            clientId: o.client.id,
-            productId: o.product.id,
-            userId: o.player.userId,
-            serverId: o.player.serverId,
-            priceMinor: o.price.minor,
-            currency: o.price.currency,
-            status: o.status as never,
-            paymentReference: o.paymentReference,
-            distributorOrderId: o.distributorOrderId,
-            costMinor: o.costMinor ?? null,
-            costUsdtMilli: o.costUsdtMilli == null ? null : BigInt(o.costUsdtMilli),
-            discountMinor: o.discountMinor ?? 0,
-            promoCodeId: o.promoCodeId ?? null,
-            playerName: o.playerName ?? null,
-            wacEgpMinor: o.wacEgpMinor ?? null,
-            cogsEgpMinor: o.cogsEgpMinor ?? null,
-            tradingMarginMinor: o.tradingMarginMinor ?? null,
-            coinsCharged: o.coinsCharged ?? null,
-            coinValueMinor: o.coinValueMinor ?? null,
-            coinsConsumed: o.coinsConsumed ?? null,
-            markupBasisPoints: o.markupBasisPoints ?? null,
-            refundedAt: o.refundedAt === null ? null : new Date(o.refundedAt),
-            termsVersion: o.termsVersion ?? null,
-            termsAcceptedAt: o.termsAcceptedAt === null ? null : new Date(o.termsAcceptedAt),
-          },
+        data: {
+          id: input.id,
+          token: input.token,
+          profileId: input.profileId,
+          clientId: input.client.id,
+          productId: input.product.id,
+          userId: input.player.userId,
+          serverId: input.player.serverId,
+          source: input.source,
+          checkoutId: input.checkoutId ?? null,
+          ...updateData(input),
+        },
       })
     },
-    update: async (o: Order) => {
-      await db.order.update({
-        where: { id: o.id },
-          data: {
-            status: o.status as never,
-            paymentReference: o.paymentReference,
-            distributorOrderId: o.distributorOrderId,
-            priceMinor: o.price.minor,
-            currency: o.price.currency,
-            costMinor: o.costMinor ?? null,
-            costUsdtMilli: o.costUsdtMilli == null ? null : BigInt(o.costUsdtMilli),
-            discountMinor: o.discountMinor ?? 0,
-            promoCodeId: o.promoCodeId ?? null,
-            playerName: o.playerName ?? null,
-            wacEgpMinor: o.wacEgpMinor ?? null,
-            cogsEgpMinor: o.cogsEgpMinor ?? null,
-            tradingMarginMinor: o.tradingMarginMinor ?? null,
-            coinsCharged: o.coinsCharged ?? null,
-            coinValueMinor: o.coinValueMinor ?? null,
-            coinsConsumed: o.coinsConsumed ?? null,
-            markupBasisPoints: o.markupBasisPoints ?? null,
-            refundedAt: o.refundedAt === null ? null : new Date(o.refundedAt),
-            termsVersion: o.termsVersion ?? null,
-            termsAcceptedAt: o.termsAcceptedAt === null ? null : new Date(o.termsAcceptedAt),
-          },
+    update: async (o: Order, expectedStatus?: OrderStatus) => {
+      if (expectedStatus === undefined) {
+        await db.order.update({
+          where: { id: o.id },
+          data: updateData(o),
+        })
+        return
+      }
+      const result = await db.order.updateMany({
+        where: { id: o.id, status: expectedStatus as never },
+        data: updateData(o),
       })
+      if (result.count === 0) {
+        throw new StaleOrder()
+      }
     },
     findById: async (id: string) => {
       const row = await db.order.findUnique({
@@ -160,6 +180,14 @@ export function createPrismaOrderRepository(db: PrismaClient): OrderRepository {
         return null
       }
       return toOrder(row)
+    },
+    findByCheckoutId: async (checkoutId: string) => {
+      const rows = await db.order.findMany({
+        where: { checkoutId },
+        orderBy: { createdAt: "asc" },
+        include: { client: true, product: true },
+      })
+      return rows.map((row) => toOrder(row))
     },
     listRecent: async (limit: number) => {
       const rows = await db.order.findMany({
@@ -203,6 +231,15 @@ export function createPrismaOrderRepository(db: PrismaClient): OrderRepository {
       const rows = await db.order.findMany({ where: { status: status as never }, orderBy: { createdAt: "asc" }, take: limit, skip, include: { client: true, product: true } })
       return rows.map((row) => toOrder(row))
     },
+    listRecentByProduct: async (productId: string, statuses: readonly OrderStatus[], limit: number) => {
+      const rows = await db.order.findMany({
+        where: { productId, status: { in: statuses as never } },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        include: { client: true, product: true },
+      })
+      return rows.map((row) => toOrder(row))
+    },
     listFailedUnrefundedCoinOrders: async (limit: number) => {
       const rows = await db.order.findMany({
         where: {
@@ -220,6 +257,9 @@ export function createPrismaOrderRepository(db: PrismaClient): OrderRepository {
       const where: any = {}
       if (input.status !== null) {
         where.status = input.status as never
+      }
+      if (input.source === "STOREFRONT" || input.source === "MANUAL") {
+        where.source = input.source
       }
       if (input.from || input.to) {
         where.createdAt = {}
@@ -283,6 +323,52 @@ export function createPrismaOrderRepository(db: PrismaClient): OrderRepository {
         assertNonNegativeSafeInteger(totalPaidCoins)
         assertNonNegativeSafeInteger(monthlyPaidCoins)
         return { totalOrders, totalPaidCoins, monthlyPaidCoins }
+      },
+      summarizeByProduct: async (productId: string, monthStart: string) => {
+        // Stored order money columns are ISO minor for the legacy USD columns
+        // (converted to milli below) and already milli for the EGP treasury
+        // columns. EGP profit derives from the order's USD profit at its WAC.
+        const query = `SELECT
+  COUNT(*) AS lifetimeOrders,
+  COALESCE(SUM(COALESCE(costValue, 0)), 0) AS lifetimeCogsValue,
+  COALESCE(SUM(COALESCE(profitShareValue, tradingMarginValue, 0)), 0) AS lifetimeProfitValue,
+  COALESCE(SUM(COALESCE(cogsEgpValue, 0)), 0) AS lifetimeCogsEgpValue,
+  COALESCE(SUM(ROUND(COALESCE(profitShareValue, tradingMarginValue, 0) * COALESCE(wacEgpValue, 0) / 100)), 0) AS lifetimeProfitEgpValue,
+  COALESCE(SUM(CASE WHEN createdAt >= ? THEN 1 ELSE 0 END), 0) AS monthOrders,
+  COALESCE(SUM(CASE WHEN createdAt >= ? THEN COALESCE(costValue, 0) ELSE 0 END), 0) AS monthCogsValue,
+  COALESCE(SUM(CASE WHEN createdAt >= ? THEN COALESCE(profitShareValue, tradingMarginValue, 0) ELSE 0 END), 0) AS monthProfitValue,
+  COALESCE(SUM(CASE WHEN createdAt >= ? THEN COALESCE(cogsEgpValue, 0) ELSE 0 END), 0) AS monthCogsEgpValue,
+  COALESCE(SUM(CASE WHEN createdAt >= ? THEN ROUND(COALESCE(profitShareValue, tradingMarginValue, 0) * COALESCE(wacEgpValue, 0) / 100) ELSE 0 END), 0) AS monthProfitEgpValue
+FROM \`Order\`
+WHERE productId = ? AND status = 'DELIVERED'`
+        const rows = await db.$queryRawUnsafe(query, new Date(monthStart), new Date(monthStart), new Date(monthStart), new Date(monthStart), new Date(monthStart), productId) as Array<any>
+        const r = rows[0] ?? {}
+        const toMilli = (value: unknown): number => {
+          const n = Number(value ?? 0)
+          assertNonNegativeSafeInteger(n)
+          return milliFromIsoMinor(n, "USD")
+        }
+        const toMilliAlready = (value: unknown): number => {
+          const n = Number(value ?? 0)
+          assertNonNegativeSafeInteger(n)
+          return n
+        }
+        return {
+          lifetime: {
+            orders: toMilliAlready(r.lifetimeOrders),
+            cogsValue: toMilli(r.lifetimeCogsValue),
+            profitValue: toMilli(r.lifetimeProfitValue),
+            cogsEgpValue: toMilliAlready(r.lifetimeCogsEgpValue),
+            profitEgpValue: toMilliAlready(r.lifetimeProfitEgpValue),
+          },
+          thisMonth: {
+            orders: toMilliAlready(r.monthOrders),
+            cogsValue: toMilli(r.monthCogsValue),
+            profitValue: toMilli(r.monthProfitValue),
+            cogsEgpValue: toMilliAlready(r.monthCogsEgpValue),
+            profitEgpValue: toMilliAlready(r.monthProfitEgpValue),
+          },
+        }
       },
 
    }

@@ -43,7 +43,7 @@ Distributor statuses `PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`. HTTP 410 ma
 
 ## Catalogue
 
-`GET /v1/games/{code}/catalogue` returns `{ catalogues: [{ id, name, amount }] }`. `amount` is USD with 3 decimals. Product/distributor prices stay in USD cents (USD minor units); catalogue amounts are converted to cents with ceil rounding (`usdToMinor`) on our side.
+`GET /v1/games/{code}/catalogue` returns `{ catalogues: [{ id, name, amount }] }`. `amount` is USD with 3 decimals. Product/distributor prices are carried in USD milli; catalogue amounts are converted to milli with `usdToMilli` on our side.
 
 ## Games
 

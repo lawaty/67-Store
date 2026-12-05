@@ -16,6 +16,7 @@ export interface PaymentRepository {
     reference: string
   ): Promise<Payment | null>
   findByOrderId(orderId: string): Promise<Payment[]>
+  findByCheckoutId(checkoutId: string): Promise<Payment | null>
   markStatus(
     provider: PaymentProviderName,
     reference: string,

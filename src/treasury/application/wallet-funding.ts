@@ -15,21 +15,21 @@ export type StartWalletFundingOutcome =
   | { readonly ok: false; readonly error: "amount" | "rate" | "coverage" | "balance" }
 
 export function createStartWalletFunding(deps: {
-  quote: (input: { readonly currency: CurrencyCode; readonly amountMinor: number }) => Promise<QuoteDepositOutcome>
+  quote: (input: { readonly currency: CurrencyCode; readonly amountValue: number }) => Promise<QuoteDepositOutcome>
   fundings: WalletFundingRepository
   newId: () => string
   now: () => string
-}): (input: { readonly clientId: string; readonly currency: CurrencyCode; readonly amountMinor: number }) => Promise<StartWalletFundingOutcome> {
+}): (input: { readonly clientId: string; readonly currency: CurrencyCode; readonly amountValue: number }) => Promise<StartWalletFundingOutcome> {
   return async (input: {
     readonly clientId: string
     readonly currency: CurrencyCode
-    readonly amountMinor: number
+    readonly amountValue: number
   }): Promise<StartWalletFundingOutcome> => {
     if (typeof input.clientId !== "string" || input.clientId.trim() === "") {
       return { ok: false, error: "amount" }
     }
 
-    const quoted = await deps.quote({ currency: input.currency, amountMinor: input.amountMinor })
+    const quoted = await deps.quote({ currency: input.currency, amountValue: input.amountValue })
     if (!quoted.ok) {
       return quoted
     }
@@ -41,11 +41,11 @@ export function createStartWalletFunding(deps: {
       id,
       clientId: input.clientId,
       currency: quoted.quote.currency,
-      amountMinor: quoted.quote.amountMinor,
-      rateMinor: quoted.quote.rateMinor,
+      amountValue: quoted.quote.amountValue,
+      rateValue: quoted.quote.rateValue,
       coins: quoted.quote.coins,
-      wacEgpMinor: quoted.quote.wacEgpMinor,
-      egpValueMinor: quoted.quote.egpValueMinor,
+      wacEgpValue: quoted.quote.wacEgpValue,
+      egpValue: quoted.quote.egpValue,
       provider,
       providerReference,
       status: "PENDING",

@@ -28,7 +28,7 @@ class InMemoryAccountRepository implements AccountRepository {
     return { rows: [], total: 0 }
   }
   async create(input: { id: string; clientId: string; email: string; username: string; passwordHash: string }) {
-    const account: ClientAccount = { id: input.id, clientId: input.clientId, email: input.email, username: input.username, passwordHash: input.passwordHash }
+    const account: ClientAccount = { id: input.id, clientId: input.clientId, email: input.email, username: input.username, avatar: null, passwordHash: input.passwordHash }
     this.accounts.push(account)
     return account
   }
@@ -39,6 +39,8 @@ class InMemoryAccountRepository implements AccountRepository {
     if (!this.preferences[accountId]) this.preferences[accountId] = {}
     this.preferences[accountId][key] = value
   }
+  async updateUsername() {}
+  async updateAvatar() {}
 }
 
 describe("register-account", () => {

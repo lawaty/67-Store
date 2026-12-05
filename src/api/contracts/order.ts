@@ -1,6 +1,6 @@
 /**
  * Defines order and payment-page boundary shapes for the API.
- * Monetary fields use integer minor units to avoid floating-point rounding at the edge.
+ * Monetary fields use integer value units to avoid floating-point rounding at the edge.
  */
 import type { MoneyDto } from "./money"
 

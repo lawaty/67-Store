@@ -28,7 +28,7 @@ export default function ProductsLoading() {
 
         <Skeleton className="mt-2 h-5 w-full max-w-2xl" />
 
-        <SkeletonTable cols={4} rows={6} className="mt-3" />
+        <SkeletonTable cols={5} rows={6} className="mt-3" />
       </main>
     </LoadingRegion>
   )

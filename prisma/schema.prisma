@@ -18,18 +18,23 @@ enum AchievementType {
   ORDERS_PER_WEEK
 }
 
+enum CheckoutStatus {
+  AWAITING_PAYMENT
+  PAID
+}
+
 model Client {
-  id        String         @id @default(uuid())
-  suspended Boolean        @default(false)
-  createdAt DateTime       @default(now())
-  account   ClientAccount?
-  orders    Order[]
-  profiles  GamingProfile[]
-  wallet    Wallet?
-  deposits  Deposit[]
+  id                String              @id @default(uuid())
+  suspended         Boolean             @default(false)
+  createdAt         DateTime            @default(now())
+  account           ClientAccount?
+  orders            Order[]
+  profiles          GamingProfile[]
+  wallet            Wallet?
+  deposits          Deposit[]
   levelAchievements LevelAchievement[]
   walletFundings    WalletFunding[]
-  achievements ClientAchievement[]
+  achievements      ClientAchievement[]
 }
 
 model GamingProfile {
@@ -64,7 +69,7 @@ model WalletEntry {
   wallet    Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
   amount    Int
   reason    String
-  reference String? @unique
+  reference String?  @unique
   createdAt DateTime @default(now())
 
   @@index([walletId, createdAt])
@@ -76,10 +81,13 @@ model ClientAccount {
   client       Client          @relation(fields: [clientId], references: [id])
   email        String          @unique
   username     String          @unique
+  avatar       String?
   passwordHash String
   createdAt    DateTime        @default(now())
   preferences  Preference[]
   profiles     GamingProfile[]
+  cart         Cart?
+  checkouts    Checkout[]
 }
 
 model Preference {
@@ -92,30 +100,112 @@ model Preference {
   @@unique([accountId, key])
 }
 
+model Cart {
+  id        String        @id @default(uuid())
+  clientId  String        @unique
+  client    ClientAccount @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  game      String
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  items     CartItem[]
+}
+
+model CartItem {
+  id        String   @id @default(uuid())
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([cartId, productId])
+  @@index([productId])
+}
+
+model Checkout {
+  id              String           @id @default(uuid())
+  token           String           @unique
+  clientId        String
+  client          ClientAccount    @relation(fields: [clientId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  game            String
+  currency        String           @db.VarChar(3)
+  totalValue      Int
+  status          CheckoutStatus   @default(AWAITING_PAYMENT)
+  expiresAt       DateTime?
+  termsVersion    String?
+  termsAcceptedAt DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  orders          Order[]
+  payment         Payment?
+  promoRedemption PromoRedemption?
+
+  @@index([clientId, createdAt])
+  @@index([status, createdAt])
+}
+
 model Product {
-  id            String               @id
-  game          String
-  distributorId String
-  name          String
-  costMinor     Int
-  currency      String               @db.VarChar(3)
-  active        Boolean              @default(true)
-  syncedAt      DateTime             @default(now())
-  orders        Order[]
-  costHistory   ProductCostHistory[]
+  id              String                @id
+  game            String
+  distributorId   String
+  name            String
+  costValue       Int
+  amountValue     Int?
+  currency        String                @db.VarChar(3)
+  active          Boolean               @default(true)
+  syncedAt        DateTime              @default(now())
+  orders          Order[]
+  costHistory     ProductCostHistory[]
+  sellPrices      ProductSellPrice[]
+  productActivity ProductActivity[]
+  reserveBucket   ProductReserveBucket?
+  cartItems       CartItem[]
 
   @@unique([game, distributorId])
 }
 
+model ProductSellPrice {
+  id             String   @id @default(cuid())
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  levelKey       String
+  reservePercent Int
+  profitPercent  Int
+  currency       String   @db.VarChar(3)
+  confirmedAt    DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([productId, levelKey])
+  @@index([productId])
+}
+
 model ProductCostHistory {
-  id         String   @id @default(cuid())
-  productId  String
-  costMinor  Int
-  currency   String   @db.VarChar(3)
-  recordedAt DateTime @default(now())
-  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  id          String   @id @default(cuid())
+  productId   String
+  costValue   Int
+  amountValue Int?
+  currency    String   @db.VarChar(3)
+  recordedAt  DateTime @default(now())
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@index([productId, recordedAt])
+}
+
+model ProductActivity {
+  id        String   @id @default(cuid())
+  productId String
+  kind      String
+  orderId   String?
+  value     Int?
+  currency  String?
+  note      String?
+  actor     String?
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id])
+
+  @@index([productId, createdAt])
 }
 
 model Setting {
@@ -128,8 +218,8 @@ model PromoCode {
   id          String            @id
   code        String            @unique
   kind        PromoKind
-  basisPoints Int?
-  amountMinor Int?
+  percent     Int?
+  amountValue Int?
   maxUses     Int?
   uses        Int               @default(0)
   active      Boolean           @default(true)
@@ -145,58 +235,76 @@ model PromoRedemption {
   id          String    @id
   promoCodeId String
   promoCode   PromoCode @relation(fields: [promoCodeId], references: [id])
-  orderId     String    @unique
-  order       Order     @relation(fields: [orderId], references: [id])
+  orderId     String?   @unique
+  order       Order?    @relation(fields: [orderId], references: [id])
+  checkoutId  String?   @unique
+  checkout    Checkout? @relation(fields: [checkoutId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   clientId    String?
   createdAt   DateTime  @default(now())
 
   @@index([promoCodeId, createdAt])
 }
 
+enum OrderSource {
+  STOREFRONT
+  MANUAL
+}
+
 model Order {
-  id                 String           @id @default(uuid())
-  token              String           @unique
-  clientId           String
-  client             Client           @relation(fields: [clientId], references: [id])
-  productId          String
-  product            Product          @relation(fields: [productId], references: [id])
-  profileId          String
-  profile            GamingProfile    @relation(fields: [profileId], references: [id])
-  userId             String
-  serverId           String
-  playerName         String?
-  priceMinor         Int
-  currency           String           @db.VarChar(3)
-  exchangeRate       Decimal?         @db.Decimal(18, 8)
-  exchangeRateAt     DateTime?
-  status             OrderStatus
+  id                   String           @id @default(uuid())
+  token                String           @unique
+  clientId             String
+  client               Client           @relation(fields: [clientId], references: [id])
+  productId            String
+  product              Product          @relation(fields: [productId], references: [id])
+  profileId            String
+  profile              GamingProfile    @relation(fields: [profileId], references: [id])
+  userId               String
+  serverId             String
+  playerName           String?
+  priceValue           Int
+  currency             String           @db.VarChar(3)
+  exchangeRate         Decimal?         @db.Decimal(18, 8)
+  exchangeRateAt       DateTime?
+  status               OrderStatus
   // Policy version the customer accepted and when they accepted it.
-  termsVersion       String?
-  termsAcceptedAt    DateTime?
-  paymentReference   String?
-  distributorOrderId String?
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
-  payments           Payment[]
-  costMinor          Int?
-  costUsdtMilli      BigInt?
-  discountMinor      Int              @default(0)
-  promoCodeId        String?
-  promoCode          PromoCode?       @relation(fields: [promoCodeId], references: [id])
-  promoRedemption    PromoRedemption?
-  wacEgpMinor        Int?
-  cogsEgpMinor       Int?
-  tradingMarginMinor Int?
-  coinsCharged       Int?
-  coinValueMinor     Int?
-  refundedAt         DateTime?
-  coinsConsumed      Int?
-  markupBasisPoints  Int?
+  termsVersion         String?
+  termsAcceptedAt      DateTime?
+  source               OrderSource      @default(STOREFRONT)
+  paymentReference     String?
+  distributorOrderId   String?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  payments             Payment[]
+  costValue            Int?
+  costUsdtValue        BigInt?
+  discountValue        Int              @default(0)
+  promoCodeId          String?
+  promoCode            PromoCode?       @relation(fields: [promoCodeId], references: [id])
+  promoRedemption      PromoRedemption?
+  wacEgpValue          Int?
+  cogsEgpValue         Int?
+  tradingMarginValue   Int?
+  pricingTrace         Json?
+  guardSurchargeValue  Int?
+  coinsCharged         Int?
+  coinValue            Int?
+  refundedAt           DateTime?
+  coinsConsumed        Int?
+  markupPercent        Int?
+  sellPriceLevelKey    String?
+  reserveShareValue    Int?
+  profitShareValue     Int?
+  reserveOverflowValue Int?
+  otherValue           Int?
+  checkoutId           String?
+  checkout             Checkout?        @relation(fields: [checkoutId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   @@index([status])
   @@index([createdAt])
   @@index([clientId, createdAt])
   @@index([profileId])
+  @@index([checkoutId])
 }
 
 enum OrderStatus {
@@ -212,11 +320,13 @@ enum OrderStatus {
 
 model Payment {
   id                String          @id @default(uuid())
-  orderId           String
-  order             Order           @relation(fields: [orderId], references: [id])
+  orderId           String?
+  order             Order?          @relation(fields: [orderId], references: [id])
+  checkoutId        String?         @unique
+  checkout          Checkout?       @relation(fields: [checkoutId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   provider          PaymentProvider
   providerReference String          @unique
-  amountMinor       Int
+  amountValue       Int
   currency          String          @db.VarChar(3)
   status            PaymentStatus
   createdAt         DateTime        @default(now())
@@ -249,8 +359,8 @@ model WebhookEvent {
 
 model Funding {
   id           String   @id @default(uuid())
-  egpPaidMinor BigInt
-  usdtMilli    BigInt
+  egpPaidValue BigInt
+  usdtValue    BigInt
   createdAt    DateTime @default(now())
 
   @@index([createdAt])
@@ -259,36 +369,25 @@ model Funding {
 model TreasuryConsumption {
   id            String   @id @default(uuid())
   orderId       String   @unique
-  usdtMilli     BigInt
-  basisEgpMinor BigInt
-  wacEgpMinor   BigInt
+  usdtValue     BigInt
+  basisEgpValue BigInt
+  wacEgpValue   BigInt
   createdAt     DateTime @default(now())
-
-  @@index([createdAt])
-}
-
-model Reconciliation {
-  id                String   @id @default(uuid())
-  expectedUsdtMilli BigInt
-  supplierUsdtMilli BigInt
-  gapUsdtMilli      BigInt
-  status            String   @db.VarChar(32)
-  createdAt         DateTime @default(now())
 
   @@index([createdAt])
 }
 
 model Deposit {
-  id            String   @id @default(uuid())
-  clientId      String
-  client        Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  currency      String   @db.VarChar(3)
-  amountMinor   Int
-  rateMinor     Int
-  coins         Int
-  wacEgpMinor   Int
-  egpValueMinor Int
-  createdAt     DateTime @default(now())
+  id          String   @id @default(uuid())
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  currency    String   @db.VarChar(3)
+  amountValue Int
+  rateValue   Int
+  coins       Int
+  wacEgpValue Int
+  egpValue    Int
+  createdAt   DateTime @default(now())
 
   @@index([clientId, createdAt])
   @@index([createdAt])
@@ -304,32 +403,32 @@ model Alert {
 }
 
 model LevelAchievement {
-  id        String   @id @default(uuid())
-  clientId  String
-  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  levelKey  String
-  coins     Int
-  title     String
-  icon      String
-  color     String
-  earnedAt  DateTime @default(now())
+  id       String   @id @default(uuid())
+  clientId String
+  client   Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  levelKey String
+  coins    Int
+  title    String
+  icon     String
+  color    String
+  earnedAt DateTime @default(now())
 
   @@unique([clientId, levelKey])
   @@index([clientId, coins])
 }
 
 model Achievement {
-  id          String               @id @default(uuid())
+  id          String              @id @default(uuid())
   title       String
-  description String               @db.Text
+  description String              @db.Text
   icon        String
   color       String
   type        AchievementType
   target      Int
-  active      Boolean              @default(true)
-  sortOrder   Int                  @default(0)
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
+  active      Boolean             @default(true)
+  sortOrder   Int                 @default(0)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
   progress    ClientAchievement[]
 
   @@index([active, sortOrder])
@@ -361,11 +460,11 @@ model WalletFunding {
   clientId          String
   client            Client              @relation(fields: [clientId], references: [id], onDelete: Cascade)
   currency          String              @db.VarChar(3)
-  amountMinor       Int
-  rateMinor         Int
+  amountValue       Int
+  rateValue         Int
   coins             Int
-  wacEgpMinor       Int
-  egpValueMinor     Int
+  wacEgpValue       Int
+  egpValue          Int
   provider          PaymentProvider
   providerReference String              @unique
   status            WalletFundingStatus @default(PENDING)
@@ -375,4 +474,108 @@ model WalletFunding {
 
   @@index([clientId, createdAt])
   @@index([status])
+}
+
+model TrackingSeries {
+  key                   String           @id
+  kind                  String           @db.VarChar(32)
+  windowSeconds         Int
+  retentionSeconds      Int
+  enabled               Boolean          @default(true)
+  updatedAt             DateTime         @updatedAt
+  windows               TrackingWindow[]
+}
+
+model TrackingWindow {
+  id            String         @id @default(cuid())
+  seriesKey     String
+  subjectKey    String         @default("")
+  windowStart   DateTime
+  windowSeconds Int
+  minValue      Int
+  maxValue      Int
+  avgValue      Int
+  currentValue  Int
+  sampleCount   Int            @default(0)
+  sampleWeight  Int            @default(0)
+  metadata      Json?
+  updatedAt     DateTime       @updatedAt
+  series        TrackingSeries @relation(fields: [seriesKey], references: [key], onDelete: Cascade)
+
+  @@unique([seriesKey, subjectKey, windowStart, windowSeconds], map: "TrackingWindow_series_subject_window_key")
+  @@index([seriesKey, subjectKey, windowStart])
+}
+
+model Worker {
+  key             String      @id
+  label           String
+  intervalSeconds Int
+  enabled         Boolean     @default(true)
+  config          Json?
+  lastRunAt       DateTime?
+  lastStatus      String?     @db.VarChar(32)
+  lastDurationMs  Int?
+  lastError       String?     @db.Text
+  nextRunAt       DateTime?
+  updatedAt       DateTime    @updatedAt
+  runs            WorkerRun[]
+}
+
+model WorkerRun {
+  id         String      @id @default(cuid())
+  workerKey  String
+  startedAt  DateTime
+  finishedAt DateTime?
+  status     String      @db.VarChar(32)
+  durationMs Int?
+  summary    Json?
+  error      String?     @db.Text
+  worker     Worker      @relation(fields: [workerKey], references: [key], onDelete: Cascade)
+  logs       WorkerLog[]
+
+  @@index([workerKey, startedAt])
+}
+
+model WorkerLog {
+  id      String    @id @default(cuid())
+  runId   String
+  at      DateTime  @default(now())
+  level   String    @db.VarChar(16)
+  message String    @db.Text
+  context Json?
+  run     WorkerRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId, at])
+}
+
+model WorkerLease {
+  key         String    @id
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+}
+
+model ProductReserveBucket {
+  productId    String                   @id
+  product      Product                  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  ceilingValue Int?
+  currency     String                   @db.VarChar(3)
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  movements    ProductReserveMovement[]
+}
+
+model ProductReserveMovement {
+  id        String               @id @default(uuid())
+  productId String
+  bucket    ProductReserveBucket @relation(fields: [productId], references: [productId], onDelete: Cascade)
+  orderId   String?
+  kind      String               @db.VarChar(16)
+  value     Int
+  currency  String               @db.VarChar(3)
+  note      String?              @db.VarChar(255)
+  actor     String?              @db.VarChar(64)
+  createdAt DateTime             @default(now())
+
+  @@unique([orderId, kind])
+  @@index([productId, createdAt])
 }

@@ -1,6 +1,7 @@
 /**
- * Shared account dashboard shell: persistent sidebar navigator (wallet, orders,
- * profiles, levels, sign-out) around the /account and /account/profiles routes.
+ * Shared account dashboard shell: persistent sidebar navigator (overview,
+ * wallet, profiles and sign-out) around the /account and /account/profiles
+ * routes.
  */
 import { Suspense } from "react"
 import type { ReactNode } from "react"

@@ -21,6 +21,7 @@ export async function readFakePayment(c: Container, reference: string): Promise<
   const provider = paymentProviderFor(reference)
   const payment = await c.payments.findByProviderReference(provider, reference)
   if (payment !== null) {
+    if (payment.orderId === undefined) return null
     const order = await c.orders.findById(payment.orderId)
     return {
       amount: payment.amount,
@@ -32,7 +33,7 @@ export async function readFakePayment(c: Container, reference: string): Promise<
   const funding = await c.walletFundings.findByReference(reference)
   if (funding !== null) {
     return {
-      amount: money(funding.amountMinor, funding.currency as CurrencyCode),
+      amount: money(funding.amountValue, funding.currency as CurrencyCode),
       provider: funding.provider,
       purpose: "funding",
       returnUrl: "/account?tab=wallet&funded=1",

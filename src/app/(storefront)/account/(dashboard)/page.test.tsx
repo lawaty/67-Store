@@ -16,7 +16,7 @@ const { accountFixture } = vi.hoisted(() => ({
         token: "ordertoken1",
         status: "PAID",
         productName: "86 Diamonds",
-        price: { minor: 500, currency: "EGP" },
+        price: { value: 500, currency: "EGP" },
         createdAt: "2026-10-03T00:00:00Z",
         userId: "111",
         serverId: "2222",
@@ -27,7 +27,7 @@ const { accountFixture } = vi.hoisted(() => ({
         token: "ordertoken2",
         status: "CREATED",
         productName: "172 Diamonds",
-        price: { minor: 900, currency: "EGP" },
+        price: { value: 900, currency: "EGP" },
         createdAt: null,
         userId: "333",
         serverId: "4444",
@@ -56,20 +56,20 @@ const { accountFixture } = vi.hoisted(() => ({
     ],
     levels: {
       volume30d: 400,
-      current: { key: "silver", title: "Silver", icon: "sparkles", color: "sky", coins: 200, basisPoints: 300 },
-      next: { key: "gold", title: "Gold", icon: "sparkles", color: "gold", coins: 600, basisPoints: 200 },
+      current: { key: "silver", title: "Silver", icon: "sparkles", color: "sky", coins: 200, percent: 300 },
+      next: { key: "gold", title: "Gold", icon: "sparkles", color: "gold", coins: 600, percent: 200 },
       toNext: 200,
       percent: 50,
-      effectiveMarginBasisPoints: 300,
+      effectiveMarginPercent: 300,
       levels: [
-        { key: "silver", title: "Silver", icon: "sparkles", color: "sky", coins: 200, basisPoints: 300 },
-        { key: "gold", title: "Gold", icon: "sparkles", color: "gold", coins: 600, basisPoints: 200 },
+        { key: "silver", title: "Silver", icon: "sparkles", color: "sky", coins: 200, percent: 300 },
+        { key: "gold", title: "Gold", icon: "sparkles", color: "gold", coins: 600, percent: 200 },
       ],
       earnedBadges: [
         { levelKey: "silver", title: "Silver", icon: "sparkles", color: "sky", coins: 200, earnedAt: "2026-08-01T00:00:00Z" },
       ],
     },
-    identity: { username: "player", email: "player@example.com" },
+    identity: { username: "player", email: "player@example.com", avatar: null },
     achievements: [
       { key: "silver", source: "level", title: "Silver", description: "", icon: "sparkles", color: "sky", count: 1, target: 200, earned: true },
       { key: "gold", source: "level", title: "Gold", description: "", icon: "sparkles", color: "gold", count: 0, target: 600, earned: false },
@@ -106,13 +106,24 @@ async function renderPage(tab?: string, funded?: string) {
 }
 
 describe("AccountPage", () => {
-  it("renders a compact section header with no center tab bar or per-page rail", async () => {
-    const { container } = await renderPage("wallet")
+  it("renders the overview by default with editable avatar, level summary, and order history", async () => {
+    const { container } = await renderPage()
 
-    const heading = screen.getByRole("heading", { level: 1 })
-    expect(heading.textContent?.toLowerCase()).toContain("wallet")
-    expect(screen.getAllByText("player").length).toBeGreaterThan(0)
+    expect(screen.getByRole("button", { name: "Edit profile" })).not.toBeNull()
+    expect(screen.getByText("Current level")).not.toBeNull()
+    expect(screen.getByRole("heading", { level: 2, name: "Order history" })).not.toBeNull()
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("player")
     expect(screen.getAllByText("player@example.com").length).toBeGreaterThan(0)
+
+    const orderLinks = screen
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"))
+      .filter((href): href is string => href?.startsWith("/order/") ?? false)
+    expect(orderLinks).toEqual(
+      expect.arrayContaining(["/order/ordertoken1", "/order/ordertoken2"]),
+    )
+    expect(screen.getAllByText("Player One").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("333 · 4444").length).toBeGreaterThan(0)
 
     expect(container.querySelector(".account-rail")).toBeNull()
     expect(container.querySelector(".account-body")).toBeNull()
@@ -121,39 +132,19 @@ describe("AccountPage", () => {
     expect(screen.queryByRole("button", { name: /sign out/i })).toBeNull()
   })
 
+  it("renders the wallet tab with balance, entries, and fund trigger", async () => {
+    await renderPage("wallet")
+
+    const heading = screen.getByRole("heading", { level: 1 })
+    expect(heading.textContent?.toLowerCase()).toContain("wallet")
+    expect(screen.getAllByText("250").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("topup").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("order").length).toBeGreaterThan(0)
+    expect(screen.getByRole("button", { name: /fund wallet/i })).not.toBeNull()
+  })
+
   it("renders the funded toast when ?funded=1", async () => {
     const { container } = await renderPage("wallet", "1")
     expect(container.querySelector('[role="status"]')?.textContent).toContain("Coins added to your wallet")
-  })
-
-  it("orders tab shows Player/Date headers, named player, id·server fallback, and date", async () => {
-    await renderPage("orders")
-    expect(screen.queryByText("Player")).not.toBeNull()
-    expect(screen.queryByText("Date")).not.toBeNull()
-    expect(screen.getAllByText("Player One").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("333 · 4444").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("2026-10-03").length).toBeGreaterThan(0)
-  })
-
-  it("profiles tab renders read-only roster cards, no delete/set-default forms", async () => {
-    const { container } = await renderPage("profiles")
-    expect(container.querySelectorAll(".player-card")).toHaveLength(2)
-    const manage = screen.getAllByRole("link").find((l) => l.getAttribute("href") === "/account/profiles")
-    expect(manage).toBeDefined()
-    expect(container.querySelector('form input[name="profileId"]')).toBeNull()
-    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull()
-    expect(screen.queryByText("Set as default")).toBeNull()
-  })
-
-  it("defaults to the profiles tab", async () => {
-    await renderPage()
-    const heading = screen.getByRole("heading", { level: 1 })
-    expect(heading.textContent?.toLowerCase()).toContain("profiles")
-  })
-
-  it("levels tab renders the levels panel", async () => {
-    await renderPage("levels")
-    expect(screen.getAllByText("Your levels").length).toBeGreaterThan(0)
-    expect(screen.queryByText("Achievements")).not.toBeNull()
   })
 })

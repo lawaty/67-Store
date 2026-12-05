@@ -1,5 +1,6 @@
 /**
- * Payment aggregate enforcing non-empty identifiers and provider references, with immutable status, provider, and money amount in integer minor units.
+ * Payment aggregate enforcing non-empty identifiers and provider references, with immutable status, provider, and money amount in integer value units.
+ * A payment belongs to exactly one owner: an order or a checkout.
  */
 import { Money } from "@/shared/money"
 
@@ -7,7 +8,8 @@ export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "EXPIRED"
 export type PaymentProviderName = "PAYMOB" | "CRYPTO" | "COINS"
 export type Payment = {
   readonly id: string
-  readonly orderId: string
+  readonly orderId?: string
+  readonly checkoutId?: string
   readonly provider: PaymentProviderName
   readonly providerReference: string
   readonly amount: Money
@@ -16,7 +18,8 @@ export type Payment = {
 
 export function payment(input: {
   id: string
-  orderId: string
+  orderId?: string
+  checkoutId?: string
   provider: PaymentProviderName
   providerReference: string
   amount: Money
@@ -26,8 +29,17 @@ export function payment(input: {
   if (trimmedId.length === 0) {
     throw new RangeError()
   }
-  const trimmedOrderId = input.orderId.trim()
-  if (trimmedOrderId.length === 0) {
+  const trimmedOrderId = input.orderId?.trim()
+  if (input.orderId !== undefined && (trimmedOrderId === undefined || trimmedOrderId.length === 0)) {
+    throw new RangeError()
+  }
+  const trimmedCheckoutId = input.checkoutId?.trim()
+  if (input.checkoutId !== undefined && (trimmedCheckoutId === undefined || trimmedCheckoutId.length === 0)) {
+    throw new RangeError()
+  }
+  const hasOrderId = trimmedOrderId !== undefined
+  const hasCheckoutId = trimmedCheckoutId !== undefined
+  if (hasOrderId === hasCheckoutId) {
     throw new RangeError()
   }
   const trimmedProviderReference = input.providerReference.trim()
@@ -36,7 +48,8 @@ export function payment(input: {
   }
   return Object.freeze({
     id: trimmedId,
-    orderId: trimmedOrderId,
+    ...(trimmedOrderId !== undefined ? { orderId: trimmedOrderId } : {}),
+    ...(trimmedCheckoutId !== undefined ? { checkoutId: trimmedCheckoutId } : {}),
     provider: input.provider,
     providerReference: trimmedProviderReference,
     amount: input.amount,

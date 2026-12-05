@@ -217,6 +217,21 @@
   .mg-sidebar a { @apply flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-muted transition hover:bg-raised hover:text-ink; }
   .mg-sidebar a.active { @apply bg-ember/10 text-ember; box-shadow: inset 3px 0 0 hsl(var(--ember)); }
   html[dir="rtl"] .mg-sidebar a.active { box-shadow: inset -3px 0 0 hsl(var(--ember)); }
+  .mg-nav-group {
+    @apply relative mt-3 rounded-2xl border border-line/80 px-1.5 pb-1.5 pt-3;
+    background: linear-gradient(180deg, hsl(var(--canvas) / .35), hsl(var(--canvas) / .7));
+    box-shadow:
+      inset 0 2px 4px hsl(var(--ink) / .06),
+      inset 0 -1px 0 hsl(var(--surface) / .8);
+  }
+  .mg-nav-group-title {
+    @apply absolute -top-2.5 start-3 rounded-md bg-surface px-1.5 font-display text-[15px] font-bold text-ink;
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+  .mg-sidebar .mg-nav-group a {
+    @apply min-h-10 rounded-lg px-2.5;
+  }
   .mg-content { @apply min-w-0 pb-24 lg:pb-0; }
   .mg-content > main { @apply mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8; }
   .mg-topbar { @apply sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur-xl lg:hidden; }
@@ -319,7 +334,7 @@
   .account-title { @apply font-display text-xl font-bold leading-tight sm:text-2xl; }
   .account-body { @apply grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start xl:gap-8; }
   .account-main { @apply min-w-0; }
-  .account-rail { @apply flex min-w-0 flex-col gap-4 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto; }
+  .account-rail { @apply flex min-w-0 flex-col gap-4; }
   .account-stat { @apply flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-muted transition hover:bg-raised hover:text-ink; }
   .account-stat-value { @apply num text-sm font-bold text-ink; }
 }
@@ -328,6 +343,49 @@
   .viz-bar { display: flex; width: 100%; height: 18px; overflow: hidden; border-radius: 9999px; border: 1px solid hsl(var(--line)); background: hsl(var(--raised)); }
   .viz-bar-compact { height: 10px; }
   .viz-segment { flex: none; height: 100%; }
+/* Range input with a known 16px thumb so the recommended marker can be positioned exactly. */
+.range {
+  --range-thumb: 16px;
+  appearance: none;
+  width: 100%;
+  height: var(--range-thumb);
+  background: transparent;
+  cursor: pointer;
+}
+.range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--line));
+  background: hsl(var(--raised));
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: var(--range-thumb);
+  height: var(--range-thumb);
+  margin-top: -5px;
+  border-radius: 9999px;
+  border: 2px solid hsl(var(--surface));
+  background: hsl(var(--sky));
+}
+.range::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--line));
+  background: hsl(var(--raised));
+}
+.range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--range-thumb);
+  height: var(--range-thumb);
+  border-radius: 9999px;
+  border: 2px solid hsl(var(--surface));
+  background: hsl(var(--sky));
+}
+.range:focus-visible {
+  outline: 2px solid hsl(var(--sky));
+  outline-offset: 2px;
+}
   .viz-legend { display: flex; flex-wrap: wrap; gap: .375rem 1rem; margin: .5rem 0 0; padding: 0; list-style: none; }
   .viz-legend-compact { gap: .25rem .5rem; margin-top: .35rem; }
   .viz-legend-item { display: inline-flex; align-items: center; gap: .375rem; font-size: 0.75rem; font-weight: 600; color: hsl(var(--muted)); }

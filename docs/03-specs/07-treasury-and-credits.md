@@ -6,13 +6,12 @@ Status: in progress
 
 ## Scope
 
-The behaviour of the treasury and credits use cases: recording funding, recording deposits, the pre-funding guard, reconciliation, and coin refunds. The model is defined in [05 Treasury](../01-domain/05-treasury.md) and [06 Credits](../01-domain/06-credits.md); the admin UI in [06 Back Office](06-back-office.md); the payment rails in [05 Payments](05-payments.md).
+The behaviour of the treasury and credits use cases: recording funding, recording deposits, the pre-funding guard, and coin refunds. The model is defined in [05 Treasury](../01-domain/05-treasury.md) and [06 Credits](../01-domain/06-credits.md); the admin UI in [06 Back Office](06-back-office.md); the payment rails in [05 Payments](05-payments.md).
 
 ## Use cases
 
 - Record a funding with EGP paid and USDT received — [05 Treasury](../01-domain/05-treasury.md#funding-lots)
 - Record a customer coin deposit and reject it beyond available USDT (on `/management/coins`; customer coin deposits are separate from treasury funding, not a funding lot). Deposits are manual entries in EGP or USDT, stored as `USD`; Paymob is the EGP provider. Crypto is deferred. The coins page lists them newest first in one operations table (date, reference, client, amount paid, price, coins, EGP value, WAC) — [06 Credits](../01-domain/06-credits.md#pre-funding-rule)
-- Reconcile the distributor balance — [05 Treasury](../01-domain/05-treasury.md#reconciliation)
 - Refund coins on a failed delivery — [05 Payments](05-payments.md)
 
 ## Market rate
@@ -48,10 +47,10 @@ A failed delivery re-credits the coins exactly once and consumes no USDT. The re
 
 ## Open questions
 
-- The launch markup (default 2000 basis points), the deposit fee per currency, and the guard tolerance (default 200 basis points).
+- The launch markup (default 20%), the deposit fee per currency, and the guard tolerance (default 2%).
 - How Gulf payments are converted.
 - The floor policy when the market rate falls below WAC.
-- The thresholds for stale-sync, low-coverage and product-below-cost alerts, and the default index cap (500 basis points).
+- The thresholds for stale-sync, low-coverage and product-below-cost alerts, and the default index cap (5%).
 
 ## See also
 

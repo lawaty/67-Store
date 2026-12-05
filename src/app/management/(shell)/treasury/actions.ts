@@ -8,7 +8,46 @@ import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { serverApi } from "@/frontend/server"
 import { ApiError } from "@/frontend/api"
-import { majorToMinor } from "@/shared/money"
+import { majorToValue, parsePositiveMajorToMilli } from "@/shared/money"
+import { publishLiveChange } from "@/shared/live-events"
+
+export async function adjustProductReserveFromTreasury(productId: string, formData: FormData): Promise<void> {
+  const action = String(formData.get("action") ?? "")
+  const valueRaw = String(formData.get("value") ?? "").trim()
+  const noteRaw = String(formData.get("note") ?? "").trim()
+
+  if (action !== "reserve" && action !== "release") {
+    redirect("/management/treasury?error=reserve-adjust")
+  }
+
+  const valueMilli = parsePositiveMajorToMilli(valueRaw)
+  if (valueMilli === null) {
+    redirect("/management/treasury?error=reserve-adjust")
+  }
+
+  if (noteRaw.length > 255) {
+    redirect("/management/treasury?error=reserve-adjust")
+  }
+
+  const body: { action: "reserve" | "release"; value: number; note?: string } = {
+    action,
+    value: valueMilli,
+  }
+  if (noteRaw !== "") body.note = noteRaw
+
+  try {
+    await (await serverApi()).post(`/api/admin/products/${encodeURIComponent(productId)}/reserve/adjust`, body)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) redirect("/management/login")
+    redirect("/management/treasury?error=reserve-adjust")
+  }
+
+  revalidatePath("/management/treasury")
+  revalidatePath(`/management/products/${productId}`)
+  publishLiveChange("treasury")
+  publishLiveChange("products")
+  redirect("/management/treasury?ok=reserve-adjust")
+}
 
 export async function recordFunding(formData: FormData): Promise<void> {
   const egpMajor = Number(String(formData.get("egpPaid") ?? ""))
@@ -23,17 +62,17 @@ export async function recordFunding(formData: FormData): Promise<void> {
     redirect("/management/treasury?error=1")
   }
 
-  const egpPaidMinor = majorToMinor(egpMajor, "EGP")
-  const usdtMilli = Math.round(usdtMajor * 1000)
+  const egpPaidValue = majorToValue(egpMajor, "EGP")
+  const usdtValue = Math.round(usdtMajor * 1000)
 
-  if (!Number.isSafeInteger(egpPaidMinor) || egpPaidMinor <= 0 || !Number.isSafeInteger(usdtMilli) || usdtMilli <= 0) {
+  if (!Number.isSafeInteger(egpPaidValue) || egpPaidValue <= 0 || !Number.isSafeInteger(usdtValue) || usdtValue <= 0) {
     redirect("/management/treasury?error=1")
   }
 
   try {
     const result = await (await serverApi()).post<{ ok: boolean }>("/api/admin/funding", {
-      egpPaidMinor,
-      usdtMilli,
+      egpPaidValue,
+      usdtValue,
     })
     if (!result.ok) redirect("/management/treasury?error=1")
   } catch (error) {
@@ -44,6 +83,7 @@ export async function recordFunding(formData: FormData): Promise<void> {
   }
 
   revalidatePath("/management/treasury")
+  publishLiveChange("treasury")
   redirect("/management/treasury?ok=1")
 }
 
@@ -61,7 +101,9 @@ export async function rollbackFunding(formData: FormData): Promise<void> {
     if (error instanceof ApiError) redirect("/management/treasury?error=1")
     throw error
   }
+
   revalidatePath("/management/treasury")
   revalidatePath("/management")
+  publishLiveChange("treasury")
   redirect("/management/treasury?ok=rolledback")
 }

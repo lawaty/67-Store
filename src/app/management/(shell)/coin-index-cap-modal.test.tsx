@@ -27,7 +27,7 @@ describe("CoinIndexCapModal", () => {
   })
 
   it("renders the trigger button with the expected label and class", () => {
-    render(<CoinIndexCapModal coinIndexCapBps={250} />)
+    render(<CoinIndexCapModal coinIndexCapPercent={250} />)
     const trigger = screen.getByRole("button", { name: /حد تغيير المؤشر/ })
     expect(trigger).toBeTruthy()
     expect(trigger.className).toContain("btn")
@@ -35,7 +35,7 @@ describe("CoinIndexCapModal", () => {
   })
 
   it("opens the dialog and shows the current value and input", () => {
-    render(<CoinIndexCapModal coinIndexCapBps={250} />)
+    render(<CoinIndexCapModal coinIndexCapPercent={250} />)
     const trigger = screen.getByRole("button", { name: /حد تغيير المؤشر/ })
 
     const dialog = document.querySelector("dialog") as HTMLDialogElement
@@ -49,13 +49,13 @@ describe("CoinIndexCapModal", () => {
 
     // Dialog content: title, current-value hint, input with exact bounds
     expect(document.body.textContent).toContain("حد تغيير المؤشر")
-    expect(document.body.textContent).toContain("الحد الحالي: 250 نقطة أساس.")
-    const input = screen.getByLabelText("الحد الأقصى (نقاط أساس)") as HTMLInputElement
+    expect(document.body.textContent).toContain("الحد الحالي: 2.50%.")
+    const input = screen.getByLabelText("الحد الأقصى (%)") as HTMLInputElement
     expect(input).toBeTruthy()
-    expect(input.value).toBe("250")
+    expect(input.value).toBe("2.50")
     expect(input.getAttribute("min")).toBe("0")
-    expect(input.getAttribute("max")).toBe("10000")
-    expect(input.getAttribute("step")).toBe("1")
-    expect(input.name).toBe("coinIndexCapBps")
+    expect(input.getAttribute("max")).toBe("100")
+    expect(input.getAttribute("step")).toBe("0.01")
+    expect(input.name).toBe("coinIndexCapPercent")
   })
 })

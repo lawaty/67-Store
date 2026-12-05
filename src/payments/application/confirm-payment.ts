@@ -22,6 +22,9 @@ export function createConfirmPayment(deps: {
     if (input.status !== "PAID") {
       return null
     }
+    if (payment.orderId === undefined) {
+      return null
+    }
     const order = await deps.orders.findById(payment.orderId)
     if (order === null) {
       return null

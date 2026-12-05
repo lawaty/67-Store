@@ -27,8 +27,8 @@ function createDepositRepo(): DepositRepository & { items: Deposit[] } {
       copy.sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
       return copy
     },
-    coinWacEgpMinor: async () => {
-      const egpSum = items.reduce((s, d) => s + d.egpValueMinor, 0)
+    coinWacEgpValue: async () => {
+      const egpSum = items.reduce((s, d) => s + d.egpValue, 0)
       const coinsSum = items.reduce((s, d) => s + d.coins, 0)
       if (coinsSum === 0) return 0
       return Math.floor(egpSum / coinsSum + 0.5)
@@ -38,16 +38,32 @@ function createDepositRepo(): DepositRepository & { items: Deposit[] } {
 
 function createWalletRepo(): WalletRepository & { credits: { clientId: string; amount: number; reason: string }[] } {
   const credits: { clientId: string; amount: number; reason: string }[] = []
+  const entries: { amount: number; reason: string }[] = []
   let balance = 0
   return {
     credits,
     getOrCreate: async (clientId: string) => ({ clientId, coinBalance: balance }),
     credit: async (clientId: string, amount: number, reason: string) => {
       credits.push({ clientId, amount, reason })
+      entries.push({ amount, reason })
       balance += amount
       return { clientId, coinBalance: balance }
     },
     debit: async () => true,
+    debitOnce: async (_clientId: string, amount: number, reason: string) => {
+      if (entries.some((e) => e.amount === -amount && e.reason === reason)) return "already"
+      if (balance < amount) return "insufficient"
+      entries.push({ amount: -amount, reason })
+      balance -= amount
+      return "debited"
+    },
+    creditOnce: async (clientId: string, amount: number, reason: string) => {
+      if (entries.some((e) => e.amount === amount && e.reason === reason)) return "already"
+      credits.push({ clientId, amount, reason })
+      entries.push({ amount, reason })
+      balance += amount
+      return "credited"
+    },
     listEntries: async () => [],
     findEntryByReference: async () => null,
     reverseDebit: async () => {},
@@ -74,7 +90,7 @@ describe("recordDeposit", () => {
     const wallets = createWalletRepo()
     const settings = createSettings() // default EGP market 48.5, WAC 5000 wins
     const treasury: Pick<TreasuryService, "snapshot"> = {
-      snapshot: async () => ({ usdtMilli: 0, basisEgpMinor: 0, wacEgpMinor: 5000 }),
+      snapshot: async () => ({ usdtValue: 0, basisEgpValue: 0, wacEgpValue: 5000 }),
     }
     const coinSupply: CoinSupplyRepository = { totalCoins: async () => 0 }
 
@@ -85,23 +101,23 @@ describe("recordDeposit", () => {
       coinSupply,
       recordedUsdt: async () => 10000,
       settings,
-      coinValueMinor: async () => 100,
+      coinValue: async () => 100,
       newId: () => "d1",
       now: () => "now",
     })
 
-    const outcome = await record({ clientId: "c1", currency: "EGP", amountMinor: 10000 })
+    const outcome = await record({ clientId: "c1", currency: "EGP", amountValue: 10000 })
     expect(outcome).toEqual({
       ok: true,
       deposit: {
         id: "d1",
         clientId: "c1",
         currency: "EGP",
-        amountMinor: 10000,
-        rateMinor: 5000,
+        amountValue: 10000,
+        rateValue: 5000,
         coins: 2,
-        wacEgpMinor: 5000,
-        egpValueMinor: 10000,
+        wacEgpValue: 5000,
+        egpValue: 10000,
         createdAt: "now",
       },
       wallet: { clientId: "c1", coinBalance: 2 },
@@ -115,7 +131,7 @@ describe("recordDeposit", () => {
     const wallets = createWalletRepo()
     const settings = createSettings() // default EGP market 48.5, coin value 100
     const treasury: Pick<TreasuryService, "snapshot"> = {
-      snapshot: async () => ({ usdtMilli: 0, basisEgpMinor: 0, wacEgpMinor: 5000 }),
+      snapshot: async () => ({ usdtValue: 0, basisEgpValue: 0, wacEgpValue: 5000 }),
     }
     const coinSupply: CoinSupplyRepository = { totalCoins: async () => 0 }
 
@@ -126,23 +142,23 @@ describe("recordDeposit", () => {
       coinSupply,
       recordedUsdt: async () => 10000,
       settings,
-      coinValueMinor: async () => 100,
+      coinValue: async () => 100,
       newId: () => "d1",
       now: () => "now",
     })
 
-    const outcome = await record({ clientId: "c1", currency: "USD", amountMinor: 200 })
+    const outcome = await record({ clientId: "c1", currency: "USD", amountValue: 200 })
     expect(outcome).toEqual({
       ok: true,
       deposit: {
         id: "d1",
         clientId: "c1",
         currency: "USD",
-        amountMinor: 200,
-        rateMinor: 100,
+        amountValue: 200,
+        rateValue: 100,
         coins: 2,
-        wacEgpMinor: 5000,
-        egpValueMinor: 9700,
+        wacEgpValue: 5000,
+        egpValue: 9700,
         createdAt: "now",
       },
       wallet: { clientId: "c1", coinBalance: 2 },
@@ -156,7 +172,7 @@ describe("recordDeposit", () => {
     const wallets = createWalletRepo()
     const settings = createSettings()
     const treasury: Pick<TreasuryService, "snapshot"> = {
-      snapshot: async () => ({ usdtMilli: 0, basisEgpMinor: 0, wacEgpMinor: 5000 }),
+      snapshot: async () => ({ usdtValue: 0, basisEgpValue: 0, wacEgpValue: 5000 }),
     }
     const coinSupply: CoinSupplyRepository = { totalCoins: async () => 0 }
 
@@ -167,12 +183,12 @@ describe("recordDeposit", () => {
       coinSupply,
       recordedUsdt: async () => 10000,
       settings,
-      coinValueMinor: async () => 100,
+      coinValue: async () => 100,
       newId: () => "d1",
       now: () => "now",
     })
 
-    const outcome = await record({ clientId: "c1", currency: "EGP", amountMinor: 1000 })
+    const outcome = await record({ clientId: "c1", currency: "EGP", amountValue: 1000 })
     expect(outcome).toEqual({ ok: false, error: "amount" })
   })
 
@@ -181,7 +197,7 @@ describe("recordDeposit", () => {
     const wallets = createWalletRepo()
     const settings = createSettings()
     const treasury: Pick<TreasuryService, "snapshot"> = {
-      snapshot: async () => ({ usdtMilli: 0, basisEgpMinor: 0, wacEgpMinor: 5000 }),
+      snapshot: async () => ({ usdtValue: 0, basisEgpValue: 0, wacEgpValue: 5000 }),
     }
     const coinSupply: CoinSupplyRepository = { totalCoins: async () => 0 }
 
@@ -192,12 +208,12 @@ describe("recordDeposit", () => {
       coinSupply,
       recordedUsdt: async () => 0,
       settings,
-      coinValueMinor: async () => 100,
+      coinValue: async () => 100,
       newId: () => "d1",
       now: () => "now",
     })
 
-    const outcome = await record({ clientId: "c1", currency: "EGP", amountMinor: 10000 })
+    const outcome = await record({ clientId: "c1", currency: "EGP", amountValue: 10000 })
     expect(outcome).toEqual({ ok: false, error: "coverage" })
   })
 
@@ -206,7 +222,7 @@ describe("recordDeposit", () => {
     const wallets = createWalletRepo()
     const settings = createSettings()
     const treasury: Pick<TreasuryService, "snapshot"> = {
-      snapshot: async () => ({ usdtMilli: 0, basisEgpMinor: 0, wacEgpMinor: 5000 }),
+      snapshot: async () => ({ usdtValue: 0, basisEgpValue: 0, wacEgpValue: 5000 }),
     }
     const coinSupply: CoinSupplyRepository = { totalCoins: async () => 0 }
 
@@ -217,13 +233,13 @@ describe("recordDeposit", () => {
       coinSupply,
       recordedUsdt: async () => 100,
       settings,
-      coinValueMinor: async () => 100,
+      coinValue: async () => 100,
       newId: () => "d1",
       now: () => "now",
     })
 
-    // 10000 EGP at 5000/coin => 2 coins = 200 USDT minor, available 100 => rejected
-    const outcome = await record({ clientId: "c1", currency: "EGP", amountMinor: 10000 })
+    // 10000 EGP at 5000/coin => 2 coins = 200 USDT value, available 100 => rejected
+    const outcome = await record({ clientId: "c1", currency: "EGP", amountValue: 10000 })
     expect(outcome).toEqual({ ok: false, error: "coverage" })
     expect(deposits.items).toHaveLength(0)
     expect(wallets.credits).toHaveLength(0)
@@ -234,7 +250,7 @@ describe("recordDeposit", () => {
     const wallets = createWalletRepo()
     const settings = createSettings()
     const treasury: Pick<TreasuryService, "snapshot"> = {
-      snapshot: async () => ({ usdtMilli: 0, basisEgpMinor: 0, wacEgpMinor: 5000 }),
+      snapshot: async () => ({ usdtValue: 0, basisEgpValue: 0, wacEgpValue: 5000 }),
     }
     const coinSupply: CoinSupplyRepository = { totalCoins: async () => 0 }
 
@@ -245,24 +261,50 @@ describe("recordDeposit", () => {
       coinSupply,
       recordedUsdt: async () => 10000,
       settings,
-      coinValueMinor: async () => 100,
+      coinValue: async () => 100,
       newId: () => "d1",
       now: () => "now",
     })
 
-    const outcome = await record({ clientId: "c1", currency: "EGP", amountMinor: 10000 })
+    const outcome = await record({ clientId: "c1", currency: "EGP", amountValue: 10000 })
     expect(outcome.ok).toBe(true)
     if (outcome.ok) {
       expect(outcome.deposit.coins).toBe(2)
     }
   })
 
+  it("rejects a deposit when available exceeds the live total", async () => {
+    const deposits = createDepositRepo()
+    const wallets = createWalletRepo()
+    const settings = createSettings()
+    const treasury: Pick<TreasuryService, "snapshot"> = {
+      snapshot: async () => ({ usdtValue: 0, basisEgpValue: 0, wacEgpValue: 5000 }),
+    }
+    const coinSupply: CoinSupplyRepository = { totalCoins: async () => 0 }
+
+    const record = createRecordDeposit({
+      deposits,
+      treasury,
+      wallets,
+      coinSupply,
+      recordedUsdt: async () => 1000,
+      liveUsdtValue: async () => 1000,
+      settings,
+      coinValue: async () => 100,
+      newId: () => "d1",
+      now: () => "now",
+    })
+
+    const outcome = await record({ clientId: "c1", currency: "EGP", amountValue: 10000 })
+    expect(outcome).toEqual({ ok: false, error: "coverage" })
+  })
+
   it("SAR deposit records EGP value from reserved coin USDT and EGP rate", async () => {
     const deposits = createDepositRepo()
     const wallets = createWalletRepo()
-    const settings = createSettings({ "rate:egp": "50" }) // 5000 EGP minor per USDT
+    const settings = createSettings({ "rate:egp": "50" }) // 5000 EGP value per USDT
     const treasury: Pick<TreasuryService, "snapshot"> = {
-      snapshot: async () => ({ usdtMilli: 0, basisEgpMinor: 0, wacEgpMinor: 5000 }),
+      snapshot: async () => ({ usdtValue: 0, basisEgpValue: 0, wacEgpValue: 5000 }),
     }
     const coinSupply: CoinSupplyRepository = { totalCoins: async () => 0 }
 
@@ -273,27 +315,27 @@ describe("recordDeposit", () => {
       coinSupply,
       recordedUsdt: async () => 10000,
       settings,
-      coinValueMinor: async () => 100,
+      coinValue: async () => 100,
       newId: () => "d1",
       now: () => "now",
     })
 
-    const outcome = await record({ clientId: "c1", currency: "SAR", amountMinor: 375 })
+    const outcome = await record({ clientId: "c1", currency: "SAR", amountValue: 375 })
     expect(outcome.ok).toBe(true)
     if (outcome.ok) {
-      expect(outcome.deposit.rateMinor).toBe(375)
+      expect(outcome.deposit.rateValue).toBe(375)
       expect(outcome.deposit.coins).toBe(1)
-      expect(outcome.deposit.egpValueMinor).toBe(5000)
+      expect(outcome.deposit.egpValue).toBe(5000)
     }
   })
 
   it("rate failure", async () => {
     const deposits = createDepositRepo()
     const wallets = createWalletRepo()
-    // Force readDepositRate to throw RangeError by making wacEgpMinor NaN via treasury snapshot
+    // Force readDepositRate to throw RangeError by making wacEgpValue NaN via treasury snapshot
     const settings = createSettings()
     const treasury: Pick<TreasuryService, "snapshot"> = {
-      snapshot: async () => ({ usdtMilli: 0, basisEgpMinor: 0, wacEgpMinor: NaN as any }),
+      snapshot: async () => ({ usdtValue: 0, basisEgpValue: 0, wacEgpValue: NaN as any }),
     }
     const coinSupply: CoinSupplyRepository = { totalCoins: async () => 0 }
 
@@ -304,12 +346,12 @@ describe("recordDeposit", () => {
       coinSupply,
       recordedUsdt: async () => 10000,
       settings,
-      coinValueMinor: async () => 100,
+      coinValue: async () => 100,
       newId: () => "d1",
       now: () => "now",
     })
 
-    const outcome = await record({ clientId: "c1", currency: "EGP", amountMinor: 10000 })
+    const outcome = await record({ clientId: "c1", currency: "EGP", amountValue: 10000 })
     expect(outcome).toEqual({ ok: false, error: "rate" })
   })
 
@@ -318,7 +360,7 @@ describe("recordDeposit", () => {
     const wallets = createWalletRepo()
     const settings = createSettings()
     const treasury: Pick<TreasuryService, "snapshot"> = {
-      snapshot: async () => ({ usdtMilli: 0, basisEgpMinor: 0, wacEgpMinor: 5000 }),
+      snapshot: async () => ({ usdtValue: 0, basisEgpValue: 0, wacEgpValue: 5000 }),
     }
     const coinSupply: CoinSupplyRepository = { totalCoins: async () => 0 }
 
@@ -331,12 +373,12 @@ describe("recordDeposit", () => {
         throw new Error("snapshot down")
       },
       settings,
-      coinValueMinor: async () => 100,
+      coinValue: async () => 100,
       newId: () => "d1",
       now: () => "now",
     })
 
-    const outcome = await record({ clientId: "c1", currency: "EGP", amountMinor: 10000 })
+    const outcome = await record({ clientId: "c1", currency: "EGP", amountValue: 10000 })
     expect(outcome).toEqual({ ok: false, error: "balance" })
     expect(deposits.items).toHaveLength(0)
     expect(wallets.credits).toHaveLength(0)
@@ -347,7 +389,7 @@ describe("recordDeposit", () => {
     const wallets = createWalletRepo()
     const settings = createSettings()
     const treasury: Pick<TreasuryService, "snapshot"> = {
-      snapshot: async () => ({ usdtMilli: 0, basisEgpMinor: 0, wacEgpMinor: 5000 }),
+      snapshot: async () => ({ usdtValue: 0, basisEgpValue: 0, wacEgpValue: 5000 }),
     }
     const coinSupply: CoinSupplyRepository = {
       totalCoins: async () => {
@@ -362,12 +404,12 @@ describe("recordDeposit", () => {
       coinSupply,
       recordedUsdt: async () => 10000,
       settings,
-      coinValueMinor: async () => 100,
+      coinValue: async () => 100,
       newId: () => "d1",
       now: () => "now",
     })
 
-    const outcome = await record({ clientId: "c1", currency: "EGP", amountMinor: 10000 })
+    const outcome = await record({ clientId: "c1", currency: "EGP", amountValue: 10000 })
     expect(outcome).toEqual({ ok: false, error: "balance" })
     expect(deposits.items).toHaveLength(0)
     expect(wallets.credits).toHaveLength(0)
@@ -378,7 +420,7 @@ describe("recordDeposit", () => {
     const wallets = createWalletRepo()
     const settings = createSettings()
     const treasury: Pick<TreasuryService, "snapshot"> = {
-      snapshot: async () => ({ usdtMilli: 0, basisEgpMinor: 0, wacEgpMinor: 5000 }),
+      snapshot: async () => ({ usdtValue: 0, basisEgpValue: 0, wacEgpValue: 5000 }),
     }
     const coinSupply: CoinSupplyRepository = { totalCoins: async () => 0 }
 
@@ -401,12 +443,12 @@ describe("recordDeposit", () => {
       coinSupply,
       recordedUsdt: async () => 10000,
       settings,
-      coinValueMinor: async () => 100,
+      coinValue: async () => 100,
       newId: () => "d1",
       now: () => "now",
     })
 
-    const outcome = await record({ clientId: "c1", currency: "EGP", amountMinor: 10000 })
+    const outcome = await record({ clientId: "c1", currency: "EGP", amountValue: 10000 })
     expect(outcome.ok).toBe(true)
     if (outcome.ok) {
       expect(outcome.deposit.coins).toBe(2)

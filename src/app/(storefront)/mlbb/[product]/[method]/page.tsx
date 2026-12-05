@@ -4,9 +4,11 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { serverApi } from "@/frontend/server"
+import { resolveDisplayPriceForCurrentVisitor } from "@/api/storefront"
 import type { StorefrontDto } from "@/api/contracts"
 import { startCheckout } from "../../actions"
-import { Icon, type IconName } from "@/app/icons"
+import { AddToCart } from "../../../add-to-cart"
+import { Icon } from "@/app/icons"
 import { Toast } from "@/app/toast"
 import { Coin } from "@/app/coin"
 import { ProfileFields } from "../../profile-fields"
@@ -17,6 +19,7 @@ import { getLocale } from "@/i18n/server"
 import { t } from "@/i18n/dictionary"
 import { SubmitButton } from "@/app/submit-button"
 import { methodAvailable } from "../../../catalogue"
+import { formatMinor, formatWholeEgp } from "@/frontend/format"
 
 export const dynamic = "force-dynamic"
 
@@ -44,6 +47,11 @@ export default async function Page({
     notFound()
   }
 
+  const display = await resolveDisplayPriceForCurrentVisitor(product.id)
+  if (display === null) {
+    notFound()
+  }
+
   const signedIn = data.signedIn
   const profiles = data.profiles
   const gateways = data.gateways
@@ -53,14 +61,14 @@ export default async function Page({
   const methodLabel = method === "paymob" ? t(locale, "topup.methodInstapay") : method === "crypto" ? t(locale, "topup.methodCrypto") : t(locale, "topup.methodCoins")
   const total =
     method === "paymob"
-      ? `${(product.egp.minor / 100).toFixed(2)} ${t(locale, "common.currency")}`
+      ? `${formatWholeEgp(display.egp.value)} ${t(locale, "common.currency")}`
       : method === "crypto"
-        ? `${(product.price.minor / 100).toFixed(2)} USDT`
+        ? `${formatMinor(display.price.value, display.price.currency)} USDT`
         : ""
 
   const totalNode =
     method === "coins" ? (
-      <span className="flex items-center gap-1.5">{product.coins}<Coin size={20} /></span>
+      <span className="flex items-center gap-1.5">{display.coins}<Coin size={20} /></span>
     ) : (
       <span dir="ltr">{total}</span>
     )
@@ -74,8 +82,8 @@ export default async function Page({
       ? signedIn && product.coinsGap > 0
         ? t(locale, "topup.coinsGap", { amount: String(product.coinsGap) })
         : null
-      : product.unavailableReason === "insufficient_funds" && product.fundingGapMinor > 0
-        ? t(locale, "topup.fundingGap", { amount: (product.fundingGapMinor / 100).toFixed(2) })
+      : product.unavailableReason === "insufficient_funds" && product.fundingGapValue > 0
+        ? t(locale, "topup.fundingGap", { amount: formatMinor(product.fundingGapValue, "USD") })
         : product.unavailableReason === "unknown_balance"
           ? t(locale, "topup.unavailableUnknown")
           : null
@@ -88,6 +96,8 @@ export default async function Page({
       {query.error === "coverage" ? <Toast message={t(locale, "topup.errorCoverage")} tone="bad" /> : null}
       {query.error === "unavailable" ? <Toast message={t(locale, "topup.errorUnavailable")} tone="bad" /> : null}
       {query.error === "payment" ? <Toast message={t(locale, "topup.errorPayment")} tone="bad" /> : null}
+      {query.error === "unpriced" ? <Toast message={t(locale, "topup.errorUnpriced")} tone="bad" /> : null}
+      {query.error === "level-price" ? <Toast message={t(locale, "topup.errorLevelPrice")} tone="bad" /> : null}
       {query.error?.startsWith("promo-") ? <Toast message={{ unknown: t(locale, "topup.errorPromoUnknown"), expired: t(locale, "topup.errorPromoExpired"), exhausted: t(locale, "topup.errorPromoExhausted"), inactive: t(locale, "topup.errorPromoInactive") }[query.error.slice("promo-".length)] ?? t(locale, "topup.errorPromoUnknown")} tone="bad" /> : null}
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -101,8 +111,15 @@ export default async function Page({
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div>
           <header>
-            <p className="eyebrow"><Icon name="gem" size={12} />{t(locale, "home.diamonds")}</p>
-            <h1 className="display-1 mt-3">{t(locale, "topup.title")}</h1>
+            <p className="eyebrow">
+              {product.isDiamond ? (
+                <><Icon name="gem" size={12} />{t(locale, "home.diamonds")}</>
+              ) : (
+                <><Icon name="tag" size={12} />{t(locale, "home.packs")}</>
+              )}
+            </p>
+            <h1 className="display-1 mt-3">{product.name}</h1>
+            <p className="mt-2 text-sm font-semibold text-muted">{t(locale, "topup.title")}</p>
             <p className="lede mt-3">{t(locale, "topup.lede")}</p>
           </header>
 
@@ -196,9 +213,12 @@ export default async function Page({
                 </Link>
               </div>
             ) : (
-              <SubmitButton className="btn btn-primary btn-block mt-4" form="checkout-form">
-                <Icon name="bolt" size={16} /> {t(locale, "topup.continueToPayment")}
-              </SubmitButton>
+              <div className="mt-4 grid gap-2">
+                <AddToCart productId={product.id} locale={locale} />
+                <SubmitButton className="btn btn-primary btn-block" form="checkout-form">
+                  <Icon name="bolt" size={16} /> {t(locale, "topup.continueToPayment")}
+                </SubmitButton>
+              </div>
             )}
 
             <p className="mt-3 flex items-center gap-2 text-[11px] leading-relaxed text-muted">

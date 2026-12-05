@@ -4,16 +4,17 @@
  */
 import type { PrismaClient } from "@prisma/client"
 import { walletFunding, type WalletFunding, type WalletFundingRepository } from "@/treasury"
+import { isoMinorFromMilli, milliFromIsoMinor, type CurrencyCode } from "@/shared/money"
 
 function toDomain(row: {
   id: string
   clientId: string
   currency: string
-  amountMinor: number
-  rateMinor: number
+  amountValue: number
+  rateValue: number
   coins: number
-  wacEgpMinor: number
-  egpValueMinor: number
+  wacEgpValue: number
+  egpValue: number
   provider: string
   providerReference: string
   status: string
@@ -21,15 +22,16 @@ function toDomain(row: {
   createdAt: Date
   paidAt: Date | null
 }): WalletFunding {
+  const currency = row.currency as CurrencyCode
   return walletFunding({
     id: row.id,
     clientId: row.clientId,
     currency: row.currency,
-    amountMinor: row.amountMinor,
-    rateMinor: row.rateMinor,
+    amountValue: milliFromIsoMinor(row.amountValue, currency),
+    rateValue: milliFromIsoMinor(row.rateValue, currency),
     coins: row.coins,
-    wacEgpMinor: row.wacEgpMinor,
-    egpValueMinor: row.egpValueMinor,
+    wacEgpValue: row.wacEgpValue,
+    egpValue: row.egpValue,
     provider: row.provider as any,
     providerReference: row.providerReference,
     status: row.status as any,
@@ -47,11 +49,11 @@ export function createPrismaWalletFundingRepository(db: PrismaClient): WalletFun
           id: funding.id,
           clientId: funding.clientId,
           currency: funding.currency,
-          amountMinor: funding.amountMinor,
-          rateMinor: funding.rateMinor,
+          amountValue: isoMinorFromMilli(funding.amountValue, funding.currency as CurrencyCode),
+          rateValue: isoMinorFromMilli(funding.rateValue, funding.currency as CurrencyCode),
           coins: funding.coins,
-          wacEgpMinor: funding.wacEgpMinor,
-          egpValueMinor: funding.egpValueMinor,
+          wacEgpValue: funding.wacEgpValue,
+          egpValue: funding.egpValue,
           provider: funding.provider,
           providerReference: funding.providerReference,
           status: funding.status,

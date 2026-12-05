@@ -10,7 +10,7 @@ Coins, the wallet, deposits and deposit rates, the pre-funding rule, coverage, t
 
 ## Coin
 
-A [coin (67 Coins)](03-glossary.md) is a whole integer of prepaid credit. Its value is the [coin value](04-pricing-markup.md#coin-index): `index` USD cents (USD minor units), initially 1 cent (0.01 USDT). A coin is a claim on catalogue purchasing power, not a claim on USDT.
+A [coin (67 Coins)](03-glossary.md) is a whole integer of prepaid credit. Its value is the [coin value](04-pricing-markup.md#coin-index): `index` USD cents, initially 1 cent (0.01 USDT). A coin is a claim on catalogue purchasing power, not a claim on USDT.
 
 ## Wallet
 
@@ -20,14 +20,14 @@ A [wallet](03-glossary.md) holds a client's balance in coins. The balance is det
 
 A deposit is a customer payment that issues coins. It records the currency, the amount, the rate, the coins issued, the WAC at the time, and the EGP value used for the FX result. Deposits are append-only, like fundings. The coins issued round down. Deposits are recorded only in EGP and USDT; USDT is stored as `USD` because the currency code is three letters. On the back-office coins page they appear newest first in one operations table: date, reference, client, amount paid, price, coins, EGP value and WAC.
 
-A deposit rate is the number of currency minor units that buy one coin.
+A deposit rate is the number of the currency's smallest units that buy one coin.
 
 | Currency | Rate rule |
 | --- | --- |
 | USDT (stored as `USD`) | The coin value. |
-| EGP | The coin value × `max(WAC, market)`, in consistent EGP minor units. |
+| EGP | The coin value × `max(WAC, market)`, in consistent EGP piasters. |
 
-A fee in basis points is applied to the resolved rate and rounded half-up. Invalid stored rates and fees fall back to their defaults.
+A fee percentage is applied to the resolved rate and rounded half-up. Invalid stored rates and fees fall back to their defaults.
 
 ## Pre-funding rule
 
@@ -47,7 +47,7 @@ coverage  = live distributor USDT balance ÷ reserved USDT
 available USDT = recorded USDT − reserved USDT
 ```
 
-Coins outstanding is the sum of every wallet balance. Treasury quantities and reserved/available USDT are in milli-USDT (coin value stays in USD cents, reserved as `coins × coin value (cents) × 10`). Coverage is an internal invariant check, not a dashboard metric: the pre-funding guard keeps reserved USDT at or below recorded USDT, and reconciliation alerts on any live-balance gap. Buying and deposits use available USDT; coverage uses the live balance.
+Coins outstanding is the sum of every wallet balance. Treasury quantities and reserved/available USDT are in milli-USDT (coin value stays in USD cents, reserved as `coins × coin value (cents) × 10`). Coverage is an internal invariant check, not a dashboard metric: the pre-funding guard keeps reserved USDT at or below recorded USDT. Buying and deposits use available USDT; coverage uses the live distributor balance.
 
 ## FX result
 

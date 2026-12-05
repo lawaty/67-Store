@@ -1,22 +1,22 @@
 /**
- * Computes treasury coverage in basis points from balance versus outstanding
+ * Computes treasury coverage percent from balance versus outstanding
  * coins, returning 10000 when none are outstanding and rounding half-up.
  */
-export function coverageBasisPoints(balanceUsdtMilli: number, coinsOutstandingUsdtMilli: number): number {
-  if (!Number.isSafeInteger(balanceUsdtMilli) || balanceUsdtMilli < 0) {
+export function coveragePercent(balanceUsdtValue: number, coinsOutstandingUsdtValue: number): number {
+  if (!Number.isSafeInteger(balanceUsdtValue) || balanceUsdtValue < 0) {
     throw new RangeError()
   }
-  if (!Number.isSafeInteger(coinsOutstandingUsdtMilli) || coinsOutstandingUsdtMilli < 0) {
+  if (!Number.isSafeInteger(coinsOutstandingUsdtValue) || coinsOutstandingUsdtValue < 0) {
     throw new RangeError()
   }
-  if (coinsOutstandingUsdtMilli === 0) {
+  if (coinsOutstandingUsdtValue === 0) {
     return 10000
   }
-  const numerator = balanceUsdtMilli * 10000
+  const numerator = balanceUsdtValue * 10000
   if (!Number.isSafeInteger(numerator)) {
     throw new RangeError()
   }
-  const result = Math.floor((numerator + coinsOutstandingUsdtMilli / 2) / coinsOutstandingUsdtMilli)
+  const result = Math.floor((numerator + coinsOutstandingUsdtValue / 2) / coinsOutstandingUsdtValue)
   if (!Number.isSafeInteger(result)) {
     throw new RangeError()
   }

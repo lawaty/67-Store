@@ -11,6 +11,8 @@ type Tx = {
   walletEntry: {
     create: ReturnType<typeof vi.fn>
     findUnique: ReturnType<typeof vi.fn>
+    findFirst: ReturnType<typeof vi.fn>
+    update: ReturnType<typeof vi.fn>
     delete: ReturnType<typeof vi.fn>
   }
 }
@@ -26,6 +28,8 @@ function makeTx(overrides: Partial<Tx> = {}): Tx {
     walletEntry: {
       create: vi.fn(),
       findUnique: vi.fn(),
+      findFirst: vi.fn(),
+      update: vi.fn(),
       delete: vi.fn(),
       ...overrides.walletEntry,
     },
@@ -294,6 +298,102 @@ describe("createPrismaWalletRepository (mocked Prisma)", () => {
     expect(tx.wallet.update).toHaveBeenCalledWith({ where: { id: "w1" }, data: { coinBalance: { increment: 30 } } })
     expect(tx.walletEntry.delete).toHaveBeenCalledTimes(1)
     expect(tx.walletEntry.delete).toHaveBeenCalledWith({ where: { id: "e1" } })
+  })
+
+  it("debitOnce debits once; same (reason, amount) again → \"already\", balance unchanged, still one entry", async () => {
+    const tx = makeTx()
+    tx.wallet.findUnique.mockResolvedValue({
+      id: "wallet-1",
+      clientId: "client-1",
+      coinBalance: 100,
+      createdAt: new Date(),
+    })
+    tx.walletEntry.findFirst = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "entry-1" })
+    tx.wallet.update.mockResolvedValue({
+      id: "wallet-1",
+      clientId: "client-1",
+      coinBalance: 70,
+      createdAt: new Date(),
+    })
+    tx.walletEntry.create.mockResolvedValue({ id: "entry-1" })
+    const db = makeDb(tx)
+    const repo = createPrismaWalletRepository(db)
+
+    const first = await repo.debitOnce("client-1", 30, "purchase")
+    expect(first).toBe("debited")
+    expect(tx.wallet.update).toHaveBeenCalledTimes(1)
+    expect(tx.walletEntry.create).toHaveBeenCalledTimes(1)
+
+    const second = await repo.debitOnce("client-1", 30, "purchase")
+    expect(second).toBe("already")
+    expect(tx.wallet.update).toHaveBeenCalledTimes(1)
+    expect(tx.walletEntry.create).toHaveBeenCalledTimes(1)
+  })
+
+  it("debitOnce insufficient → \"insufficient\", no entry, balance unchanged", async () => {
+    const tx = makeTx()
+    tx.wallet.findUnique.mockResolvedValue({
+      id: "wallet-1",
+      clientId: "client-1",
+      coinBalance: 5,
+      createdAt: new Date(),
+    })
+    tx.walletEntry.findFirst = vi.fn().mockResolvedValue(null)
+    const db = makeDb(tx)
+    const repo = createPrismaWalletRepository(db)
+
+    const result = await repo.debitOnce("client-1", 10, "purchase")
+
+    expect(result).toBe("insufficient")
+    expect(tx.wallet.update).not.toHaveBeenCalled()
+    expect(tx.walletEntry.create).not.toHaveBeenCalled()
+  })
+
+  it("debitOnce with a different reason debits again", async () => {
+    const tx = makeTx()
+    tx.wallet.findUnique.mockResolvedValue({
+      id: "wallet-1",
+      clientId: "client-1",
+      coinBalance: 100,
+      createdAt: new Date(),
+    })
+    tx.walletEntry.findFirst = vi.fn().mockResolvedValue(null)
+    tx.wallet.update
+      .mockResolvedValueOnce({ id: "wallet-1", clientId: "client-1", coinBalance: 70, createdAt: new Date() })
+      .mockResolvedValueOnce({ id: "wallet-1", clientId: "client-1", coinBalance: 40, createdAt: new Date() })
+    tx.walletEntry.create.mockResolvedValue({ id: "entry" })
+    const db = makeDb(tx)
+    const repo = createPrismaWalletRepository(db)
+
+    expect(await repo.debitOnce("client-1", 30, "purchase:a")).toBe("debited")
+    expect(await repo.debitOnce("client-1", 30, "purchase:b")).toBe("debited")
+    expect(tx.wallet.update).toHaveBeenCalledTimes(2)
+    expect(tx.walletEntry.create).toHaveBeenCalledTimes(2)
+  })
+
+  it("creditOnce credits once; repeat → \"already\", balance unchanged, still one entry", async () => {
+    const tx = makeTx()
+    tx.wallet.upsert.mockResolvedValue({ id: "wallet-1", clientId: "client-1", coinBalance: 0, createdAt: new Date() })
+    tx.walletEntry.findFirst = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "entry-1" })
+    tx.wallet.update.mockResolvedValue({
+      id: "wallet-1",
+      clientId: "client-1",
+      coinBalance: 50,
+      createdAt: new Date(),
+    })
+    tx.walletEntry.create.mockResolvedValue({ id: "entry-1" })
+    const db = makeDb(tx)
+    const repo = createPrismaWalletRepository(db)
+
+    const first = await repo.creditOnce("client-1", 50, "bonus")
+    expect(first).toBe("credited")
+    expect(tx.wallet.update).toHaveBeenCalledTimes(1)
+    expect(tx.walletEntry.create).toHaveBeenCalledTimes(1)
+
+    const second = await repo.creditOnce("client-1", 50, "bonus")
+    expect(second).toBe("already")
+    expect(tx.wallet.update).toHaveBeenCalledTimes(1)
+    expect(tx.walletEntry.create).toHaveBeenCalledTimes(1)
   })
 })
 

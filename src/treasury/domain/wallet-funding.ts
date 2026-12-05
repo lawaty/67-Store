@@ -9,11 +9,11 @@ export type WalletFunding = {
   readonly id: string
   readonly clientId: string
   readonly currency: string
-  readonly amountMinor: number
-  readonly rateMinor: number
+  readonly amountValue: number
+  readonly rateValue: number
   readonly coins: number
-  readonly wacEgpMinor: number
-  readonly egpValueMinor: number
+  readonly wacEgpValue: number
+  readonly egpValue: number
   readonly provider: FundingProvider
   readonly providerReference: string
   readonly status: WalletFundingStatus
@@ -50,19 +50,19 @@ export function walletFunding(input: WalletFunding): WalletFunding {
     throw new RangeError()
   }
 
-  if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) {
+  if (!Number.isSafeInteger(input.amountValue) || input.amountValue <= 0) {
     throw new RangeError()
   }
-  if (!Number.isSafeInteger(input.rateMinor) || input.rateMinor <= 0) {
+  if (!Number.isSafeInteger(input.rateValue) || input.rateValue <= 0) {
     throw new RangeError()
   }
   if (!Number.isSafeInteger(input.coins) || input.coins <= 0) {
     throw new RangeError()
   }
-  if (!Number.isSafeInteger(input.wacEgpMinor) || input.wacEgpMinor < 0) {
+  if (!Number.isSafeInteger(input.wacEgpValue) || input.wacEgpValue < 0) {
     throw new RangeError()
   }
-  if (!Number.isSafeInteger(input.egpValueMinor) || input.egpValueMinor < 0) {
+  if (!Number.isSafeInteger(input.egpValue) || input.egpValue < 0) {
     throw new RangeError()
   }
 

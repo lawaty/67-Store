@@ -7,6 +7,7 @@ import { getContainer } from "@/api/container"
 import { isAdminRequest } from "@/api/auth"
 import { createAchievement, listAchievements } from "@/api/admin"
 import { failure, json } from "@/api/http"
+import { publishLiveChange } from "@/shared/live-events"
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : ""
@@ -51,6 +52,7 @@ export async function POST(request: Request): Promise<Response> {
       },
       randomUUID,
     )
+    publishLiveChange("achievements")
     return json(created)
   } catch (error) {
     if (error instanceof RangeError) return failure("invalid", 400)

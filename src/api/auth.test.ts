@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest"
 import { signSession } from "@/accounts"
 import { adminToken } from "@/backoffice"
 import { sessionFromRequest, isAdminRequest } from "./auth"
+import { issueSession } from "./auth-account"
 
 describe("auth", () => {
   beforeEach(() => {
@@ -92,5 +93,12 @@ describe("auth", () => {
     })
     const isAdmin = isAdminRequest(request)
     expect(isAdmin).toBe(false)
+  })
+
+  it("issueSession includes clientId in auth result", () => {
+    const result = issueSession({ accountId: "a1", clientId: "c1" }, "secret", 1000)
+    expect(result.clientId).toBe("c1")
+    expect(result.maxAge).toBeGreaterThan(0)
+    expect(typeof result.token).toBe("string")
   })
 })

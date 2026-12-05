@@ -1,14 +1,14 @@
 import { describe, expect, test } from "vitest"
 import { SettingsRepository } from "@/shared/settings-repository"
 import {
-  COIN_INDEX_CAP_BPS_KEY,
+  COIN_INDEX_CAP_PERCENT_KEY,
   COIN_INDEX_LAST_RUN_KEY,
   COIN_INDEX_MICRO_KEY,
   COIN_INDEX_UPDATED_AT_KEY,
   coinIndexCapped,
-  coinIndexLastMoveBps,
+  coinIndexLastMovePercent,
   readCoinIndex,
-  readCoinValueMinor,
+  readCoinValue,
   writeCoinIndexCap,
   writeCoinIndexRun,
   type CoinIndexState,
@@ -41,8 +41,8 @@ describe("coin-index-settings", () => {
     const settings = createInMemorySettingsRepository()
     expect(await readCoinIndex(settings)).toEqual({
       indexMicro: 1_000_000,
-      coinValueMinor: 1,
-      capBps: 500,
+      coinValue: 1,
+      capPercent: 500,
       updatedAt: null,
       lastRun: null,
     })
@@ -52,22 +52,22 @@ describe("coin-index-settings", () => {
     const lastRun = {
       fromIndexMicro: 1_000_000,
       toIndexMicro: 1_025_000,
-      meanRatioBps: 10_250,
+      meanRatioPercent: 10_250,
       capped: false,
       products: 12,
       at: "2026-11-06T12:00:00.000Z",
     }
     const settings = createInMemorySettingsRepository({
       [COIN_INDEX_MICRO_KEY]: "1025000",
-      [COIN_INDEX_CAP_BPS_KEY]: "300",
+      [COIN_INDEX_CAP_PERCENT_KEY]: "300",
       [COIN_INDEX_UPDATED_AT_KEY]: "2026-11-06T12:00:00.000Z",
       [COIN_INDEX_LAST_RUN_KEY]: JSON.stringify(lastRun),
     })
 
     expect(await readCoinIndex(settings)).toEqual({
       indexMicro: 1_025_000,
-      coinValueMinor: 1,
-      capBps: 300,
+      coinValue: 1,
+      capPercent: 300,
       updatedAt: "2026-11-06T12:00:00.000Z",
       lastRun,
     })
@@ -76,42 +76,42 @@ describe("coin-index-settings", () => {
   test("readCoinIndex falls back for invalid stored values", async () => {
     const settings = createInMemorySettingsRepository({
       [COIN_INDEX_MICRO_KEY]: "-1",
-      [COIN_INDEX_CAP_BPS_KEY]: "10001",
+      [COIN_INDEX_CAP_PERCENT_KEY]: "10001",
       [COIN_INDEX_UPDATED_AT_KEY]: "not-a-date",
       [COIN_INDEX_LAST_RUN_KEY]: "{bad",
     })
 
     expect(await readCoinIndex(settings)).toEqual({
       indexMicro: 1_000_000,
-      coinValueMinor: 1,
-      capBps: 500,
+      coinValue: 1,
+      capPercent: 500,
       updatedAt: null,
       lastRun: null,
     })
   })
 
-  describe("coinIndexLastMoveBps / coinIndexCapped", () => {
+  describe("coinIndexLastMovePercent / coinIndexCapped", () => {
     const base: CoinIndexState = {
       indexMicro: 1_000_000,
-      coinValueMinor: 100,
-      capBps: 500,
+      coinValue: 100,
+      capPercent: 500,
       updatedAt: null,
       lastRun: null,
     }
 
     test("returns null and false when lastRun is null", () => {
-      expect(coinIndexLastMoveBps(base)).toBeNull()
+      expect(coinIndexLastMovePercent(base)).toBeNull()
       expect(coinIndexCapped(base)).toBe(false)
     })
 
     test("returns null when fromIndexMicro is 0", () => {
       expect(
-        coinIndexLastMoveBps({
+        coinIndexLastMovePercent({
           ...base,
           lastRun: {
             fromIndexMicro: 0,
             toIndexMicro: 1_000_000,
-            meanRatioBps: 0,
+            meanRatioPercent: 0,
             capped: false,
             products: 1,
             at: "2026-11-06T12:00:00.000Z",
@@ -120,14 +120,14 @@ describe("coin-index-settings", () => {
       ).toBeNull()
     })
 
-    test("returns positive bps for an upward move", () => {
+    test("returns positive percent for an upward move", () => {
       expect(
-        coinIndexLastMoveBps({
+        coinIndexLastMovePercent({
           ...base,
           lastRun: {
             fromIndexMicro: 1_000_000,
             toIndexMicro: 1_025_000,
-            meanRatioBps: 10_250,
+            meanRatioPercent: 10_250,
             capped: false,
             products: 12,
             at: "2026-11-06T12:00:00.000Z",
@@ -136,14 +136,14 @@ describe("coin-index-settings", () => {
       ).toBe(250)
     })
 
-    test("returns negative bps for a downward move", () => {
+    test("returns negative percent for a downward move", () => {
       expect(
-        coinIndexLastMoveBps({
+        coinIndexLastMovePercent({
           ...base,
           lastRun: {
             fromIndexMicro: 1_000_000,
             toIndexMicro: 975_000,
-            meanRatioBps: 9_750,
+            meanRatioPercent: 9_750,
             capped: false,
             products: 12,
             at: "2026-11-06T12:00:00.000Z",
@@ -158,22 +158,22 @@ describe("coin-index-settings", () => {
         lastRun: {
           fromIndexMicro: 1_000_000,
           toIndexMicro: 1_050_000,
-          meanRatioBps: 10_500,
+          meanRatioPercent: 10_500,
           capped: true,
           products: 3,
           at: "2026-11-06T12:00:00.000Z",
         },
       }
       expect(coinIndexCapped(state)).toBe(true)
-      expect(coinIndexLastMoveBps(state)).toBe(500)
+      expect(coinIndexLastMovePercent(state)).toBe(500)
     })
   })
 
-  test("readCoinValueMinor returns computed value", async () => {
+  test("readCoinValue returns computed value", async () => {
     const settings = createInMemorySettingsRepository({
       [COIN_INDEX_MICRO_KEY]: "1050000",
     })
-    expect(await readCoinValueMinor(settings)).toBe(1)
+    expect(await readCoinValue(settings)).toBe(1)
   })
 
   test("writeCoinIndexRun stores all keys", async () => {
@@ -181,7 +181,7 @@ describe("coin-index-settings", () => {
     const lastRun = {
       fromIndexMicro: 1_000_000,
       toIndexMicro: 1_050_000,
-      meanRatioBps: 12_000,
+      meanRatioPercent: 12_000,
       capped: true,
       products: 4,
       at: "2026-11-06T12:00:00.000Z",
@@ -189,13 +189,13 @@ describe("coin-index-settings", () => {
 
     await writeCoinIndexRun(settings, {
       indexMicro: 1_050_000,
-      capBps: 500,
+      capPercent: 500,
       updatedAt: "2026-11-06T12:00:00.000Z",
       lastRun,
     })
 
     expect(await settings.get(COIN_INDEX_MICRO_KEY)).toBe("1050000")
-    expect(await settings.get(COIN_INDEX_CAP_BPS_KEY)).toBe("500")
+    expect(await settings.get(COIN_INDEX_CAP_PERCENT_KEY)).toBe("500")
     expect(await settings.get(COIN_INDEX_UPDATED_AT_KEY)).toBe("2026-11-06T12:00:00.000Z")
     expect(await settings.get(COIN_INDEX_LAST_RUN_KEY)).toBe(JSON.stringify(lastRun))
   })
@@ -206,7 +206,7 @@ describe("coin-index-settings", () => {
     })
 
     await writeCoinIndexCap(settings, 250)
-    expect(await settings.get(COIN_INDEX_CAP_BPS_KEY)).toBe("250")
+    expect(await settings.get(COIN_INDEX_CAP_PERCENT_KEY)).toBe("250")
     expect(await settings.get(COIN_INDEX_MICRO_KEY)).toBe("1000000")
 
     await expect(writeCoinIndexCap(settings, -1)).rejects.toThrow(RangeError)
@@ -218,7 +218,7 @@ describe("coin-index-settings", () => {
     const lastRun = {
       fromIndexMicro: 1_000_000,
       toIndexMicro: 1_050_000,
-      meanRatioBps: 12_000,
+      meanRatioPercent: 12_000,
       capped: true,
       products: 4,
       at: "2026-11-06T12:00:00.000Z",
@@ -227,7 +227,7 @@ describe("coin-index-settings", () => {
     await expect(
       writeCoinIndexRun(settings, {
         indexMicro: 0,
-        capBps: 500,
+        capPercent: 500,
         updatedAt: "2026-11-06T12:00:00.000Z",
         lastRun,
       }),
@@ -236,7 +236,7 @@ describe("coin-index-settings", () => {
     await expect(
       writeCoinIndexRun(settings, {
         indexMicro: 1_050_000,
-        capBps: 500,
+        capPercent: 500,
         updatedAt: "bad-date",
         lastRun,
       }),
@@ -245,7 +245,7 @@ describe("coin-index-settings", () => {
     await expect(
       writeCoinIndexRun(settings, {
         indexMicro: 1_000_000,
-        capBps: 500,
+        capPercent: 500,
         updatedAt: "2026-11-06T12:00:00.000Z",
         lastRun,
       }),

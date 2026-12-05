@@ -6,6 +6,7 @@
 import { timingSafeEqual } from "node:crypto"
 import { getContainer } from "@/api/container"
 import { readEnv } from "@/env"
+import { publishLiveChange } from "@/shared/live-events"
 
 export async function POST(request: Request): Promise<Response> {
   const env = readEnv(process.env as Record<string, string | undefined>)
@@ -22,5 +23,6 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const result = await getContainer().expirePayments()
+  publishLiveChange("orders")
   return Response.json(result, { status: 200 })
 }

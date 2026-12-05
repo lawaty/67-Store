@@ -2,15 +2,15 @@
  * Synchronizes a fulfilling order with distributor status, consuming treasury
  * on completion or refunding on failure.
  */
-import { Order, apply } from "@/ordering"
+import { Order, apply, withReserveOverflow } from "@/ordering"
 import { OrderRepository } from "@/ordering"
 import { Distributor } from "../ports/distributor"
 import { FulfilmentError } from "../domain/fulfilment-error"
-import type { TreasuryService } from "@/treasury"
+import type { ProductReserveLedger, TreasuryService } from "@/treasury"
 import { usdtMilliFromUsdMinor } from "@/shared/usdt"
-import { applyActualCost, resolveCostToConsumeUsdtMilli } from "./cost-to-consume"
+import { applyActualCost, resolveCostToConsumeUsdtValue } from "./cost-to-consume"
 
-export function createSyncFulfilment(deps: { orders: OrderRepository; distributor: Distributor; treasury: Pick<TreasuryService, "consumeForOrder">; refund: (order: Order) => Promise<Order> }): (order: Order) => Promise<Order> {
+export function createSyncFulfilment(deps: { orders: OrderRepository; distributor: Distributor; treasury: Pick<TreasuryService, "consumeForOrder">; refund: (order: Order) => Promise<Order>; productReserveLedger?: Pick<ProductReserveLedger, "allocateOrderEarnings"> }): (order: Order) => Promise<Order> {
   return async (order: Order): Promise<Order> => {
     if (order.status !== "FULFILLING") {
       return order
@@ -20,16 +20,31 @@ export function createSyncFulfilment(deps: { orders: OrderRepository; distributo
     }
     const got = await deps.distributor.getOrder({ distributorOrderId: order.distributorOrderId!, game: order.product.game })
     if (got.status === "COMPLETED") {
-      const catalogueCostUsdtMilli = order.costMinor == null ? null : usdtMilliFromUsdMinor(order.costMinor)
-      const distributorPriceUsdtMilli = got.priceUsdtMilli ?? (got.priceMinor == null ? null : usdtMilliFromUsdMinor(got.priceMinor))
-      const costToConsume = resolveCostToConsumeUsdtMilli(distributorPriceUsdtMilli, catalogueCostUsdtMilli)
+      const catalogueCostUsdtValue = order.costValue == null ? null : order.costValue
+      const distributorPriceUsdtValue = got.priceUsdtValue ?? (got.priceValue == null ? null : usdtMilliFromUsdMinor(got.priceValue))
+      const costToConsume = resolveCostToConsumeUsdtValue(distributorPriceUsdtValue, catalogueCostUsdtValue)
       let actual = order
       if (costToConsume != null) {
         const consumption = await deps.treasury.consumeForOrder({
           orderId: order.id,
-          costUsdtMilli: costToConsume,
+          costUsdtValue: costToConsume,
         })
-        actual = applyActualCost(order, costToConsume, consumption.basisEgpMinor)
+        actual = applyActualCost(order, costToConsume, consumption.basisEgpValue)
+        if (deps.productReserveLedger) {
+          const reserveShareValue = order.reserveShareValue ?? order.guardSurchargeValue ?? 0
+          if (reserveShareValue !== 0) {
+            const allocation = await deps.productReserveLedger.allocateOrderEarnings({
+              orderId: actual.id,
+              productId: order.product.id,
+              currency: order.price.currency,
+              costValue: actual.costValue ?? order.product.cost.value,
+              reserveShareValue,
+            })
+            if (allocation !== null) {
+              actual = withReserveOverflow(actual, allocation.overflowValue)
+            }
+          }
+        }
       }
       const next = apply(actual, "DELIVERY_SUCCEEDED")
       await deps.orders.update(next)

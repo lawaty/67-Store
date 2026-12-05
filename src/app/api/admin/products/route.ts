@@ -4,10 +4,10 @@
  */
 import { getContainer } from "@/api/container"
 import { isAdminRequest } from "@/api/auth"
-import { listProducts } from "@/api/admin"
+import { listProductsForManagement } from "@/api/admin"
 import { failure, json } from "@/api/http"
 
 export async function GET(request: Request): Promise<Response> {
   if (!isAdminRequest(request)) return failure("unauthorized", 401)
-  return json(await listProducts(getContainer()))
+  return json(await listProductsForManagement(getContainer()))
 }

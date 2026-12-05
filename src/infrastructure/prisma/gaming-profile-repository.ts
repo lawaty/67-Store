@@ -15,6 +15,12 @@ export function createPrismaGamingProfileRepository(db: PrismaClient): GamingPro
       })
       return rows.map((row: any) => gamingProfile({ ...row, playerName: row.playerName ?? null }))
     },
+    findByClientAndPlayer: async (input: { clientId: string; game: string; userId: string; serverId: string }) => {
+      const row = await db.gamingProfile.findUnique({
+        where: { clientId_game_userId_serverId: { clientId: input.clientId, game: input.game, userId: input.userId, serverId: input.serverId } },
+      })
+      return row === null ? null : gamingProfile({ ...row, playerName: row.playerName ?? null })
+    },
     add: async (input: { id: string; clientId: string; accountId: string | null; userId: string; serverId: string; game: string; playerName?: string | null }) => {
       const row = await db.gamingProfile.upsert({
         where: { clientId_game_userId_serverId: { clientId: input.clientId, game: input.game, userId: input.userId, serverId: input.serverId } },

@@ -5,18 +5,15 @@
 
 import { adminGet } from "@/frontend/admin"
 import type { AdminDashboardDto } from "@/api/contracts"
-import { syncCatalogue } from "./actions"
-import { Icon } from "@/app/icons"
-import { SubmitButton } from "@/app/submit-button"
 import DashboardTrend from "./dashboard-trend"
 import { CoinIndexCapModal } from "./coin-index-cap-modal"
 import { formatIndex, formatMinor, formatUsdtMilli } from "@/frontend/format"
-import BridgeBar from "./viz/bridge-bar"
-import P2pPriceStrip from "./viz/p2p-price-strip"
+import BridgeBar from "@/frontend/viz/bridge-bar"
+import P2pPriceStrip from "@/frontend/viz/p2p-price-strip"
 import { P2pSettingsModal } from "./p2p-settings-modal"
-import PartitionBar from "./viz/partition-bar"
-import StatusChips from "./viz/status-chips"
-import type { VizTone } from "./viz/types"
+import PartitionBar from "@/frontend/viz/partition-bar"
+import StatusChips from "@/frontend/viz/status-chips"
+import type { VizTone } from "@/frontend/viz/types"
 
 export const dynamic = "force-dynamic"
 
@@ -29,11 +26,12 @@ function p2pSourceLabel(source: AdminDashboardDto["p2p"] extends infer T ? (T ex
 export default async function AdminPage() {
   const data = await adminGet<AdminDashboardDto>("/api/admin/dashboard")
 
-  const recorded = data.treasury.recordedUsdtMilli
-  const free = data.treasury.freeUsdtMilli
-  const available = data.treasury.availableUsdtMilli
-  const live = data.balance?.usdMilli ?? null
-  const wacEgpMinor = data.treasury.wacEgpMinor
+  const recorded = data.treasury.recordedUsdtValue
+  const free = data.treasury.freeUsdtValue
+  const available = data.treasury.availableUsdtValue
+  const availableOverTotal = data.treasury.availableOverTotalUsdtValue
+  const live = data.balance?.usdValue ?? null
+  const wacEgpValue = data.treasury.wacEgpValue
 
   const statusItems: { label: string; tone: VizTone; detail?: string }[] = []
   if (data.balanceError) {
@@ -44,6 +42,9 @@ export default async function AdminPage() {
   }
   if (available < 0) {
     statusItems.push({ label: "عجز في المسجل", tone: "danger", detail: formatUsdtMilli(available) })
+  }
+  if (availableOverTotal > 0) {
+    statusItems.push({ label: "المتاح أعلى من إجمالي الخزينة", tone: "danger", detail: formatUsdtMilli(availableOverTotal) })
   }
   if (data.treasury.coinIndexCapped) {
     statusItems.push({ label: "المؤشر مثبت عند الحد", tone: "gold" })
@@ -58,22 +59,18 @@ export default async function AdminPage() {
   return (
     <main>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div>
-            <h1 className="display-2">لوحة التحكم</h1>
-            <p className="lede mt-2 text-sm sm:text-base">ملخص الخزينة والأداء والتوقعات.</p>
-          </div>
+        <div>
+          <h1 className="display-2">لوحة التحكم</h1>
+          <p className="lede mt-2 text-sm sm:text-base">ملخص الخزينة والأداء والتوقعات.</p>
         </div>
-        <form action={syncCatalogue}>
-          <SubmitButton className="btn btn-primary">
-            <Icon name="bolt" size={15} /> مزامنة الكتالوج
-          </SubmitButton>
-        </form>
       </header>
 
       {data.balanceError ? <p className="alert mt-4">ما قدرناش نقرأ رصيد الخزينة</p> : null}
       {!data.balanceError && data.showWarning ? (
         <p className="alert mt-4">الرصيد غير كافٍ لتنفيذ الطلبات — أضف رصيدًا لدى الخزينة.</p>
+      ) : null}
+      {!data.balanceError && availableOverTotal > 0 ? (
+        <p className="alert mt-4">المتاح أعلى من إجمالي الخزينة بمقدار {formatUsdtMilli(availableOverTotal)} — راجع تمويل الخزينة أو إيداعًا خارج الموقع.</p>
       ) : null}
 
       <section className="section" aria-label="الملاءة والتكلفة">
@@ -93,10 +90,10 @@ export default async function AdminPage() {
                 <p className="card-desc">من المسجل إلى الرصيد المباشر</p>
                 <div className="mt-2">
                   <BridgeBar
-                    total={{ label: "إجمالي الخزينة", minor: live }}
+                    total={{ label: "إجمالي الخزينة", value: live }}
                     parts={[
-                      { label: "مسجل", minor: recorded, tone: "jade" },
-                      { label: "حر (غير مسجل)", minor: free, tone: "ember" },
+                      { label: "مسجل", value: recorded, tone: "jade" },
+                      { label: "حر (غير مسجل)", value: free, tone: "ember" },
                     ]}
                     format={formatUsdtMilli}
                   />
@@ -106,10 +103,10 @@ export default async function AdminPage() {
                 <p className="card-title">توزيع USDT المسجل</p>
                 <div className="mt-2">
                   <PartitionBar
-                    total={{ label: "المسجل", minor: recorded }}
+                    total={{ label: "المسجل", value: recorded }}
                     parts={[
-                      { label: "محجوز", minor: data.treasury.reservedUsdtMilli, tone: "sky" },
-                      { label: "متاح", minor: available, tone: available < 0 ? "danger" : "jade" },
+                      { label: "محجوز", value: data.treasury.reservedUsdtValue, tone: "sky" },
+                      { label: "متاح", value: available, tone: available < 0 ? "danger" : "jade" },
                     ]}
                     showTotal={false}
                     emptyLabel="مفيش USDT مسجل بعد"
@@ -117,10 +114,10 @@ export default async function AdminPage() {
                   />
                 </div>
               </div>
-            <div className="mt-4 flex flex-wrap items-baseline gap-2 border-t border-line/60 pt-4">
-              <span className="text-sm font-bold text-ink">WAC</span>
+              <div className="mt-4 flex flex-wrap items-baseline gap-2 border-t border-line/60 pt-4">
+                <span className="text-xs font-semibold text-muted">WAC</span>
                 <span className="num text-sm font-bold text-ink" dir="ltr">
-                  {wacEgpMinor > 0 ? formatMinor(wacEgpMinor, "EGP") + " ج.م" : "—"}
+                  {wacEgpValue > 0 ? formatMinor(wacEgpValue, "EGP") + " ج.م" : "—"}
                 </span>
                 <span className="card-desc">متوسط تكلفة USDT المسجل</span>
               </div>
@@ -142,7 +139,7 @@ export default async function AdminPage() {
                 <div className="mt-2">
                   <P2pPriceStrip
                     range={data.p2p?.range ?? null}
-                    currentEgpPerUsdtMinor={data.p2p?.egpPerUsdtMinor ?? null}
+                    currentEgpPerUsdtValue={data.p2p?.egpPerUsdtValue ?? null}
                   />
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
@@ -166,24 +163,24 @@ export default async function AdminPage() {
                     <p className="card-kicker">العملات</p>
                     <h2 className="text-lg font-bold text-ink">اقتصاد العملة</h2>
                   </div>
-                  <CoinIndexCapModal coinIndexCapBps={data.treasury.coinIndexCapBps} />
+                  <CoinIndexCapModal coinIndexCapPercent={data.treasury.coinIndexCapPercent} />
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div className="flex flex-wrap items-baseline gap-2 border-b border-line/60 pb-2">
-                    <span className="text-sm font-bold text-muted">مؤشر العملة</span>
-                    <span className="num text-lg font-bold text-ink" dir="ltr">{formatIndex(data.treasury.coinIndex)}</span>
+                    <span className="text-xs font-semibold text-muted">مؤشر العملة</span>
+                    <span className="num text-sm font-bold text-ink" dir="ltr">{formatIndex(data.treasury.coinIndex)}</span>
                   </div>
                   <div className="flex flex-wrap items-baseline gap-2 border-b border-line/60 pb-2">
-                    <span className="text-sm font-bold text-muted">قيمة العملة</span>
-                    <span className="num text-lg font-bold text-ink" dir="ltr">{formatMinor(data.treasury.coinValueUsdMinor, "USD") + " USD"}</span>
+                    <span className="text-xs font-semibold text-muted">قيمة العملة</span>
+                    <span className="num text-sm font-bold text-ink" dir="ltr">{formatMinor(data.treasury.coinValueUsdValue, "USD") + " USD"}</span>
                   </div>
                   <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-sm font-bold text-muted">العملات المحجوزة</span>
-                    <span className="num text-lg font-bold text-ink" dir="ltr">{data.treasury.coinsOutstanding}</span>
+                    <span className="text-xs font-semibold text-muted">العملات المحجوزة</span>
+                    <span className="num text-sm font-bold text-ink" dir="ltr">{data.treasury.coinsOutstanding}</span>
                   </div>
                   <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-sm font-bold text-muted">العملات المتاحة</span>
-                    <span className="num text-lg font-bold text-ink" dir="ltr">{data.treasury.availableCoins}</span>
+                    <span className="text-xs font-semibold text-muted">العملات المتاحة</span>
+                    <span className="num text-sm font-bold text-ink" dir="ltr">{data.treasury.availableCoins}</span>
                   </div>
                 </div>
               </div>
@@ -198,7 +195,7 @@ export default async function AdminPage() {
         profit={data.summary.series}
         series={data.summary.series}
         clientProjections={data.clientProjections}
-        currentP2pMinor={data.p2p?.egpPerUsdtMinor ?? null}
+        currentP2pValue={data.p2p?.egpPerUsdtValue ?? null}
       />
     </main>
   )

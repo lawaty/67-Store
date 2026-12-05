@@ -8,7 +8,8 @@ import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { serverApi } from "@/frontend/server"
 import { ApiError } from "@/frontend/api"
-import { majorToMinor } from "@/shared/money"
+import { majorToValue } from "@/shared/money"
+import { publishLiveChange } from "@/shared/live-events"
 
 export async function recordDeposit(formData: FormData): Promise<void> {
   const clientId = String(formData.get("clientId") ?? "")
@@ -22,8 +23,8 @@ export async function recordDeposit(formData: FormData): Promise<void> {
     redirect("/management/coins?error=deposit")
   }
 
-  const amountMinor = majorToMinor(amount, currency as "EGP" | "USD")
-  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+  const amountValue = majorToValue(amount, currency as "EGP" | "USD")
+  if (!Number.isSafeInteger(amountValue) || amountValue <= 0) {
     redirect("/management/coins?error=deposit")
   }
 
@@ -31,7 +32,7 @@ export async function recordDeposit(formData: FormData): Promise<void> {
     const result = await (await serverApi()).post<{ ok: boolean }>("/api/admin/deposit", {
       clientId,
       currency,
-      amountMinor,
+      amountValue,
     })
     if (!result.ok) redirect("/management/coins?error=deposit")
   } catch (error) {
@@ -41,5 +42,7 @@ export async function recordDeposit(formData: FormData): Promise<void> {
   }
 
   revalidatePath("/management/coins")
+  publishLiveChange("coins")
+  publishLiveChange("treasury")
   redirect("/management/coins?ok=deposit")
 }

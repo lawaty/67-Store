@@ -10,7 +10,7 @@ The order as an aggregate: its fields, its lifecycle, and the financial attribut
 
 ## Order
 
-Aggregate root: one client, one product, one player, one sell price, one status. Owns its payment reference and its distributor order id.
+Aggregate root: one client, one product, one player, one sell price, one status, one source. Owns its distributor order id. An order may belong to a [checkout](../03-specs/10-cart.md); when it does, its payment reference belongs to the checkout's single payment. The order's own invariants, snapshot and fulfilment are unchanged.
 
 | Field | Meaning |
 | --- | --- |
@@ -18,19 +18,22 @@ Aggregate root: one client, one product, one player, one sell price, one status.
 | product | The catalogue denomination (`Product`). |
 | player | The player identity (`Player`: `userId`, `serverId`). |
 | sell price | One sell price for the order. |
-| status | The order lifecycle status. |
-| payment reference | The provider charge reference owned by the order. |
+| status | The order lifecycle status (`CREATED`, `AWAITING_PAYMENT`, `PAID`, `FULFILLING`, `DELIVERED`, `FAILED`, `EXPIRED`, `REFUNDED`). |
+| source | `STOREFRONT` (default) or `MANUAL`. |
+| payment reference | The provider charge reference for the order's payment; for an order in a checkout, the checkout's single payment. |
 | distributor order id | The distributor order id owned by the order. |
-| `priceMinor` | Sell price in USD minor units. |
-| `costMinor` | Distributor cost snapshot at creation, in USD minor units. Nullable for older rows. |
+| `priceValue` | Sell price in USD milli. |
+| `costValue` | Distributor cost snapshot at creation, in USD milli. Nullable for older rows. |
 | `coinsConsumed` | Coins consumed for the order. The order stores `coinsConsumed`; if another source names this field `coinsCharged`, `coinsConsumed` is the stored name. |
-| `markupBasisPoints` | Markup snapshot applied to the order (basis points). |
-| `discountMinor` | Discount amount in minor units. |
+| `markupPercent` | Markup snapshot applied to the order (hundredths of a percent). |
+| `discountValue` | Discount amount in milli. |
 | `promoCodeId` | The promo code applied to the order. |
 | `playerName` | Verified in-game name returned by the distributor. |
-| `wacEgpMinor` | WAC at the moment the order was placed, in EGP minor units. Nullable snapshot. |
-| `cogsEgpMinor` | `cost × WAC`, in EGP minor units. Nullable snapshot. |
-| `tradingMarginMinor` | Sell price minus distributor cost, in USD minor units. Nullable snapshot. |
+| `wacEgpValue` | WAC at the moment the order was placed, in EGP piasters. Nullable snapshot. |
+| `cogsEgpValue` | `cost × WAC`, in EGP piasters. Nullable snapshot. |
+| `tradingMarginValue` | Sell price minus distributor cost, in USD milli. Nullable snapshot. |
+
+A manual order is an ordinary order with source `MANUAL`, created by staff for a registered client at the catalogue price with the client's normal VIP markup, created unpaid in `AWAITING_PAYMENT`. It is paid from the client's wallet, appears in the client's profile, is fulfilled normally through the distributor, and refunds coins to the wallet if it fails.
 
 ## Lifecycle
 
@@ -53,16 +56,15 @@ Every order saves the values that must not drift afterwards:
 
 | Field | Meaning |
 | --- | --- |
-| `costMinor` | Distributor cost in USD minor units. |
-| `wacEgpMinor` | WAC at the moment the order was placed. |
-| `cogsEgpMinor` | `cost × WAC`, in EGP minor units. |
-| `tradingMarginMinor` | Sell price minus distributor cost, in USD minor units. |
-| `coinValueMinor` | USD cents (USD minor units) per coin at placement. |
+| `costValue` | Distributor cost in USD milli. |
+| `wacEgpValue` | WAC at the moment the order was placed, in EGP piasters. |
+| `cogsEgpValue` | `cost × WAC`, in EGP piasters. |
+| `tradingMarginValue` | Sell price minus distributor cost, in USD milli. |
+| `coinValue` | USD cents per coin at placement. |
 | `priceCoins` | Derived from the USD sell price and the order's coin value; not stored. |
 | `currencyReceived` | Recorded on the deposit that issued the coins; an order does not attribute coins to one deposit. |
 
-The order's sell price stays in USD minor units, as it is today; coins are
-derived from it.
+The order's sell price stays in USD milli; coins are derived from it.
 
 ## Invariants
 

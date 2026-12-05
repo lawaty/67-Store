@@ -5,6 +5,7 @@
 import { getContainer } from "@/api/container"
 import { readEnv } from "@/env"
 import { verifyWebhookSignature } from "@/integration/g2bulk/webhook-signature"
+import { publishLiveChange } from "@/shared/live-events"
 
 export async function POST(request: Request): Promise<Response> {
   const body = await request.text()
@@ -51,6 +52,9 @@ export async function POST(request: Request): Promise<Response> {
   // and the distributor retries; the unique WebhookEvent.eventId constraint
   // still prevents duplicate audit rows.
   await container.webhookEvents.record("g2bulk", eventId, payload)
+
+  publishLiveChange("orders")
+  publishLiveChange("treasury")
 
   return new Response("ok")
 }

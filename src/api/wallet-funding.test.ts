@@ -4,16 +4,17 @@ import { quoteWalletFunding, startWalletFunding } from "./wallet-funding"
 
 function fakeContainer(overrides: Partial<Container> = {}): Container {
   return {
+    sellPrices: { listByProduct: async () => [], get: async () => null, replaceAll: async () => {}, deleteForProduct: async () => {} },
     quoteDeposit: vi.fn(async () => ({
       ok: true as const,
       quote: {
         currency: "EGP" as const,
-        amountMinor: 10000,
-        rateMinor: 50,
+        amountValue: 10000,
+        rateValue: 50,
         coins: 200,
-        wacEgpMinor: 4800,
-        egpValueMinor: 10000,
-        coinValueMinor: 10,
+        wacEgpValue: 4800,
+        egpValue: 10000,
+        coinValue: 10,
       },
     })),
     startWalletFunding: vi.fn(async () => ({
@@ -31,40 +32,40 @@ describe("quoteWalletFunding", () => {
       ok: true as const,
       quote: {
         currency: currency as "EGP" | "USD",
-        amountMinor: 10000,
-        rateMinor: 50,
+        amountValue: 10000,
+        rateValue: 50,
         coins: 200,
-        wacEgpMinor: 4800,
-        egpValueMinor: 10000,
-        coinValueMinor: 10,
+        wacEgpValue: 4800,
+        egpValue: 10000,
+        coinValue: 10,
       },
     }))
     const container = fakeContainer({ quoteDeposit: quoteDeposit as never })
 
-    const result = await quoteWalletFunding(container, { currency, amountMinor: 10000 })
+    const result = await quoteWalletFunding(container, { currency, amountValue: 10000 })
 
     expect(result).toEqual({
       ok: true,
-      quote: { currency, amountMinor: 10000, rateMinor: 50, coins: 200, egpValueMinor: 10000 },
+      quote: { currency, amountValue: 10000, rateValue: 50, coins: 200, egpValue: 10000 },
     })
-    expect(quoteDeposit).toHaveBeenCalledWith({ currency, amountMinor: 10000 })
+    expect(quoteDeposit).toHaveBeenCalledWith({ currency, amountValue: 10000 })
   })
 
   it.each(["SAR", "AED", "JOD"])("rejects %s as amount", async (currency) => {
     const quoteDeposit = vi.fn(async () => ({ ok: true as const, quote: {} as never }))
     const container = fakeContainer({ quoteDeposit: quoteDeposit as never })
 
-    const result = await quoteWalletFunding(container, { currency, amountMinor: 10000 })
+    const result = await quoteWalletFunding(container, { currency, amountValue: 10000 })
 
     expect(result).toEqual({ ok: false, error: "amount" })
     expect(quoteDeposit).not.toHaveBeenCalled()
   })
 
-  it.each([0, -100, 100.5, "10000", null, undefined])("rejects invalid amount %s", async (amountMinor) => {
+  it.each([0, -100, 100.5, "10000", null, undefined])("rejects invalid amount %s", async (amountValue) => {
     const quoteDeposit = vi.fn(async () => ({ ok: true as const, quote: {} as never }))
     const container = fakeContainer({ quoteDeposit: quoteDeposit as never })
 
-    const result = await quoteWalletFunding(container, { currency: "EGP", amountMinor })
+    const result = await quoteWalletFunding(container, { currency: "EGP", amountValue })
 
     expect(result).toEqual({ ok: false, error: "amount" })
     expect(quoteDeposit).not.toHaveBeenCalled()
@@ -74,10 +75,10 @@ describe("quoteWalletFunding", () => {
     const quoteDeposit = vi.fn(async () => ({ ok: false as const, error: "coverage" as const }))
     const container = fakeContainer({ quoteDeposit: quoteDeposit as never })
 
-    const result = await quoteWalletFunding(container, { currency: "EGP", amountMinor: 10000 })
+    const result = await quoteWalletFunding(container, { currency: "EGP", amountValue: 10000 })
 
     expect(result).toEqual({ ok: false, error: "coverage" })
-    expect(quoteDeposit).toHaveBeenCalledWith({ currency: "EGP", amountMinor: 10000 })
+    expect(quoteDeposit).toHaveBeenCalledWith({ currency: "EGP", amountValue: 10000 })
   })
 })
 
@@ -90,27 +91,27 @@ describe("startWalletFunding", () => {
     }))
     const container = fakeContainer({ startWalletFunding: startWallet as never })
 
-    const result = await startWalletFunding(container, { clientId: "c1", currency, amountMinor: 10000 })
+    const result = await startWalletFunding(container, { clientId: "c1", currency, amountValue: 10000 })
 
     expect(result).toEqual({ ok: true, redirectUrl: "/checkout/fake/fake_paymob_fund_f1" })
-    expect(startWallet).toHaveBeenCalledWith({ clientId: "c1", currency, amountMinor: 10000 })
+    expect(startWallet).toHaveBeenCalledWith({ clientId: "c1", currency, amountValue: 10000 })
   })
 
   it.each(["SAR", "AED", "JOD"])("rejects %s as amount", async (currency) => {
     const startWallet = vi.fn(async () => ({ ok: true as const, funding: {} as never, redirectUrl: "/x" }))
     const container = fakeContainer({ startWalletFunding: startWallet as never })
 
-    const result = await startWalletFunding(container, { clientId: "c1", currency, amountMinor: 10000 })
+    const result = await startWalletFunding(container, { clientId: "c1", currency, amountValue: 10000 })
 
     expect(result).toEqual({ ok: false, error: "amount" })
     expect(startWallet).not.toHaveBeenCalled()
   })
 
-  it.each([0, -100, 100.5, "10000", null, undefined])("rejects invalid amount %s", async (amountMinor) => {
+  it.each([0, -100, 100.5, "10000", null, undefined])("rejects invalid amount %s", async (amountValue) => {
     const startWallet = vi.fn(async () => ({ ok: true as const, funding: {} as never, redirectUrl: "/x" }))
     const container = fakeContainer({ startWalletFunding: startWallet as never })
 
-    const result = await startWalletFunding(container, { clientId: "c1", currency: "EGP", amountMinor })
+    const result = await startWalletFunding(container, { clientId: "c1", currency: "EGP", amountValue })
 
     expect(result).toEqual({ ok: false, error: "amount" })
     expect(startWallet).not.toHaveBeenCalled()
@@ -120,7 +121,7 @@ describe("startWalletFunding", () => {
     const startWallet = vi.fn(async () => ({ ok: true as const, funding: {} as never, redirectUrl: "/x" }))
     const container = fakeContainer({ startWalletFunding: startWallet as never })
 
-    const result = await startWalletFunding(container, { clientId: "", currency: "EGP", amountMinor: 10000 })
+    const result = await startWalletFunding(container, { clientId: "", currency: "EGP", amountValue: 10000 })
 
     expect(result).toEqual({ ok: false, error: "amount" })
     expect(startWallet).not.toHaveBeenCalled()
@@ -130,9 +131,9 @@ describe("startWalletFunding", () => {
     const startWallet = vi.fn(async () => ({ ok: false as const, error: "rate" as const }))
     const container = fakeContainer({ startWalletFunding: startWallet as never })
 
-    const result = await startWalletFunding(container, { clientId: "c1", currency: "EGP", amountMinor: 10000 })
+    const result = await startWalletFunding(container, { clientId: "c1", currency: "EGP", amountValue: 10000 })
 
     expect(result).toEqual({ ok: false, error: "rate" })
-    expect(startWallet).toHaveBeenCalledWith({ clientId: "c1", currency: "EGP", amountMinor: 10000 })
+    expect(startWallet).toHaveBeenCalledWith({ clientId: "c1", currency: "EGP", amountValue: 10000 })
   })
 })

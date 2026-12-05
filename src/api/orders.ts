@@ -6,8 +6,8 @@ import type { Container } from "@/container"
 import type { Order } from "@/ordering"
 import { apply, attachPayment } from "@/ordering"
 import { payment } from "@/payments"
-import { coinsForUsdMinor, readCoinValueMinor, readEgpRate, toEgp } from "@/treasury"
-import { money } from "@/shared/money"
+import { coinsForUsdValue, readCoinValue, readEgpRate } from "@/treasury"
+import { money, toEgp } from "@/shared/money"
 import type { OrderDto, ResumePaymentMethod, ResumePaymentResultDto } from "./contracts"
 import type { RequestSession } from "./auth"
 
@@ -26,8 +26,8 @@ export async function readOrder(c: Container, token: string): Promise<OrderDto |
 
 export function presentOrder(order: Order, rate: number, promoCode: string | null): OrderDto {
   const discountEgp =
-    order.discountMinor !== undefined && order.discountMinor !== null && order.discountMinor > 0
-      ? toEgp(money(order.discountMinor, order.price.currency), rate)
+    order.discountValue !== undefined && order.discountValue !== null && order.discountValue > 0
+      ? toEgp(money(order.discountValue, order.price.currency), rate)
       : null
 
   return {
@@ -79,8 +79,8 @@ export async function resumeOrderPayment(
     }
 
     const reference = "coins:" + order.id
-    const coinValueMinor = await readCoinValueMinor(c.settings)
-    const cost = coinsForUsdMinor(order.price.minor, coinValueMinor)
+    const coinValue = await readCoinValue(c.settings)
+    const cost = coinsForUsdValue(order.price.value, coinValue)
 
     const debited = await c.wallets.debit(deps.session.clientId, cost, "order:" + order.id, reference)
     if (!debited) return { ok: false, error: "coins" }

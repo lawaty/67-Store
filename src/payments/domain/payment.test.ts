@@ -3,7 +3,7 @@ import { money } from "@/shared/money"
 import { payment } from "./payment"
 
 describe("payment", () => {
-  it("builds a payment with every field", () => {
+  it("builds an order payment with every field", () => {
     const p = payment({
       id: "p1",
       orderId: "o1",
@@ -14,10 +14,24 @@ describe("payment", () => {
     })
     expect(p.id).toBe("p1")
     expect(p.orderId).toBe("o1")
+    expect(p.checkoutId).toBeUndefined()
     expect(p.provider).toBe("PAYMOB")
     expect(p.providerReference).toBe("ref1")
     expect(p.amount).toEqual(money(1000, "USD"))
     expect(p.status).toBe("PENDING")
+  })
+
+  it("builds a checkout payment", () => {
+    const p = payment({
+      id: "p1",
+      checkoutId: "chk1",
+      provider: "PAYMOB",
+      providerReference: "ref1",
+      amount: money(1000, "USD"),
+      status: "PENDING",
+    })
+    expect(p.orderId).toBeUndefined()
+    expect(p.checkoutId).toBe("chk1")
   })
 
   it("trims the three strings", () => {
@@ -34,7 +48,7 @@ describe("payment", () => {
     expect(p.providerReference).toBe("ref1")
   })
 
-  it("throws RangeError for a blank id, orderId and providerReference", () => {
+  it("throws RangeError for a blank id, orderId, checkoutId and providerReference", () => {
     expect(() =>
       payment({
         id: "   ",
@@ -60,9 +74,44 @@ describe("payment", () => {
     expect(() =>
       payment({
         id: "p1",
+        checkoutId: "   ",
+        provider: "PAYMOB",
+        providerReference: "ref1",
+        amount: money(1, "USD"),
+        status: "PENDING",
+      })
+    ).toThrow(RangeError)
+
+    expect(() =>
+      payment({
+        id: "p1",
         orderId: "o1",
         provider: "PAYMOB",
         providerReference: "   ",
+        amount: money(1, "USD"),
+        status: "PENDING",
+      })
+    ).toThrow(RangeError)
+  })
+
+  it("throws when both or neither owner is set", () => {
+    expect(() =>
+      payment({
+        id: "p1",
+        orderId: "o1",
+        checkoutId: "chk1",
+        provider: "PAYMOB",
+        providerReference: "ref1",
+        amount: money(1, "USD"),
+        status: "PENDING",
+      })
+    ).toThrow(RangeError)
+
+    expect(() =>
+      payment({
+        id: "p1",
+        provider: "PAYMOB",
+        providerReference: "ref1",
         amount: money(1, "USD"),
         status: "PENDING",
       })

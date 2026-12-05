@@ -7,7 +7,7 @@ import { notFound } from "next/navigation"
 import { getAccount } from "@/frontend/account"
 import { serverApi } from "@/frontend/server"
 import { ApiError } from "@/frontend/api"
-import { majorToMinor } from "@/shared/money"
+import { majorToValue } from "@/shared/money"
 import { Icon } from "@/app/icons"
 import { Coin } from "@/app/coin"
 import { SubmitButton } from "@/app/submit-button"
@@ -20,10 +20,10 @@ export const dynamic = "force-dynamic"
 
 type Quote = {
   readonly currency: string
-  readonly amountMinor: number
-  readonly rateMinor: number
+  readonly amountValue: number
+  readonly rateValue: number
   readonly coins: number
-  readonly egpValueMinor: number
+  readonly egpValue: number
 }
 
 function errorMessage(locale: Locale, code: string): string {
@@ -56,12 +56,12 @@ export default async function FundPage({
   if (params.error !== undefined) {
     error = errorMessage(locale, params.error)
   } else if (amount !== "") {
-    let minor: number | null = null
+    let value: number | null = null
     try {
       const major = Number(amount)
       if (!Number.isFinite(major) || major <= 0) throw new RangeError()
-      minor = majorToMinor(major, currency)
-      if (!Number.isSafeInteger(minor) || minor <= 0) throw new RangeError()
+      value = majorToValue(major, currency)
+      if (!Number.isSafeInteger(value) || value <= 0) throw new RangeError()
     } catch (err) {
       if (err instanceof RangeError) {
         error = errorMessage(locale, "amount")
@@ -69,10 +69,10 @@ export default async function FundPage({
         throw err
       }
     }
-    if (minor !== null && error === null) {
+    if (value !== null && error === null) {
       try {
         quote = await (await serverApi()).get<Quote>(
-          `/api/account/fund?currency=${currency}&amountMinor=${minor}`,
+          `/api/account/fund?currency=${currency}&amountValue=${value}`,
         )
       } catch (err) {
         if (err instanceof ApiError) {
@@ -128,13 +128,13 @@ export default async function FundPage({
               <div className="flex items-center justify-between gap-4">
                 <dt className="card-kicker">{t(locale, "account.fundAmount")}</dt>
                 <dd className="amount" dir="ltr">
-                  {(quote.amountMinor / 100).toFixed(2)} {quote.currency}
+                  {(quote.amountValue / 100).toFixed(2)} {quote.currency}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4">
                 <dt className="card-kicker">{t(locale, "account.fundRate")}</dt>
                 <dd className="amount" dir="ltr">
-                  {(quote.rateMinor / 100).toFixed(2)} {quote.currency}
+                  {(quote.rateValue / 100).toFixed(2)} {quote.currency}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4">
@@ -150,7 +150,7 @@ export default async function FundPage({
 
             <form action={startFunding} className="mt-4">
               <input type="hidden" name="currency" value={quote.currency} />
-              <input type="hidden" name="amountMinor" value={String(quote.amountMinor)} />
+              <input type="hidden" name="amountValue" value={String(quote.amountValue)} />
               <SubmitButton className="btn btn-primary btn-block min-h-12">
                 {t(locale, "account.fundPayNow")}
               </SubmitButton>

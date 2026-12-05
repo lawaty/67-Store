@@ -1,10 +1,11 @@
 /**
  * Prisma adapter for `DepositRepository`: records deposits and computes the
- * coin WAC, summing EGP minor units and coins in one aggregate query.
+ * coin WAC, summing EGP value units and coins in one aggregate query.
  */
 import type { PrismaClient } from "@prisma/client"
 import { DepositRepository } from "@/treasury"
 import { deposit } from "@/treasury"
+import { isoMinorFromMilli, milliFromIsoMinor, type CurrencyCode } from "@/shared/money"
 
 function assertPositiveSafeInteger(n: number): void {
   if (!Number.isSafeInteger(n) || n <= 0) {
@@ -19,37 +20,41 @@ function assertNonNegativeSafeInteger(n: number): void {
 }
 
 export function createPrismaDepositRepository(db: PrismaClient): DepositRepository {
+  const toDomain = (row: any) => {
+    const currency = row.currency as CurrencyCode
+    return deposit({
+      id: row.id,
+      clientId: row.clientId,
+      currency,
+      amountValue: milliFromIsoMinor(row.amountValue, currency),
+      rateValue: milliFromIsoMinor(row.rateValue, currency),
+      coins: row.coins,
+      wacEgpValue: row.wacEgpValue,
+      egpValue: row.egpValue,
+      createdAt: row.createdAt.toISOString(),
+    })
+  }
+
   return {
     append: async (d) => {
+      const currency = d.currency as CurrencyCode
       await db.deposit.create({
         data: {
           id: d.id,
           clientId: d.clientId,
           currency: d.currency,
-          amountMinor: d.amountMinor,
-          rateMinor: d.rateMinor,
+          amountValue: isoMinorFromMilli(d.amountValue, currency),
+          rateValue: isoMinorFromMilli(d.rateValue, currency),
           coins: d.coins,
-          wacEgpMinor: d.wacEgpMinor,
-          egpValueMinor: d.egpValueMinor,
+          wacEgpValue: d.wacEgpValue,
+          egpValue: d.egpValue,
           createdAt: new Date(d.createdAt),
         },
       })
     },
     list: async () => {
       const rows = await db.deposit.findMany({ orderBy: { createdAt: "asc" } })
-      return rows.map((row) =>
-        deposit({
-          id: row.id,
-          clientId: row.clientId,
-          currency: row.currency as any,
-          amountMinor: row.amountMinor,
-          rateMinor: row.rateMinor,
-          coins: row.coins,
-          wacEgpMinor: row.wacEgpMinor,
-          egpValueMinor: row.egpValueMinor,
-          createdAt: row.createdAt.toISOString(),
-        })
-      )
+      return rows.map(toDomain)
     },
     listByClient: async (clientId: string, limit: number) => {
       assertPositiveSafeInteger(limit)
@@ -58,61 +63,25 @@ export function createPrismaDepositRepository(db: PrismaClient): DepositReposito
         orderBy: { createdAt: "asc" },
         take: limit,
       })
-      return rows.map((row) =>
-        deposit({
-          id: row.id,
-          clientId: row.clientId,
-          currency: row.currency as any,
-          amountMinor: row.amountMinor,
-          rateMinor: row.rateMinor,
-          coins: row.coins,
-          wacEgpMinor: row.wacEgpMinor,
-          egpValueMinor: row.egpValueMinor,
-          createdAt: row.createdAt.toISOString(),
-        })
-      )
+      return rows.map(toDomain)
     },
     listRecent: async (limit: number) => {
       assertPositiveSafeInteger(limit)
       const rows = await db.deposit.findMany({ orderBy: { createdAt: "desc" }, take: limit })
-      return rows.map((row) =>
-        deposit({
-          id: row.id,
-          clientId: row.clientId,
-          currency: row.currency as any,
-          amountMinor: row.amountMinor,
-          rateMinor: row.rateMinor,
-          coins: row.coins,
-          wacEgpMinor: row.wacEgpMinor,
-          egpValueMinor: row.egpValueMinor,
-          createdAt: row.createdAt.toISOString(),
-        })
-      )
+      return rows.map(toDomain)
     },
     listSince: async (since: string) => {
       const rows = await db.deposit.findMany({
         where: { createdAt: { gte: new Date(since) } },
         orderBy: { createdAt: "asc" },
       })
-      return rows.map((row) =>
-        deposit({
-          id: row.id,
-          clientId: row.clientId,
-          currency: row.currency as any,
-          amountMinor: row.amountMinor,
-          rateMinor: row.rateMinor,
-          coins: row.coins,
-          wacEgpMinor: row.wacEgpMinor,
-          egpValueMinor: row.egpValueMinor,
-          createdAt: row.createdAt.toISOString(),
-        })
-      )
+      return rows.map(toDomain)
     },
-    coinWacEgpMinor: async () => {
+    coinWacEgpValue: async () => {
       const agg = await db.deposit.aggregate({
-        _sum: { egpValueMinor: true, coins: true },
+        _sum: { egpValue: true, coins: true },
       })
-      const egpSum = agg._sum.egpValueMinor
+      const egpSum = agg._sum.egpValue
       const coinsSum = agg._sum.coins
       if (egpSum === null || egpSum === undefined || coinsSum === null || coinsSum === undefined) {
         return 0

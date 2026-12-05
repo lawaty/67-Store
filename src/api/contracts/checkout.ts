@@ -17,6 +17,8 @@ export type CheckoutError =
   | "unavailable"
   | "payment"
   | "terms"
+  | "unpriced"
+  | "level-price"
 
 export type CheckoutResultDto =
   | { readonly ok: true; readonly redirectUrl: string }

@@ -11,7 +11,7 @@ export type PaymobFetch = (url: string, init: { method: string; headers: Record<
 export type PaymobConfig = { baseUrl: string; secretKey: string; publicKey: string }
 
 export type CreateIntentionInput = {
-  amountMinor: number
+  amountValue: number
   currency: string
   reference: string
   returnUrl: string
@@ -74,10 +74,10 @@ export function createPaymobClient(options: PaymobConfig & { fetch?: PaymobFetch
           "Authorization": `Token ${options.secretKey}`,
         },
         body: JSON.stringify({
-          amount: input.amountMinor,
+          amount: input.amountValue,
           currency: input.currency,
           payment_methods: input.paymentMethods,
-          items: [{ name: "Digital top-up", amount: input.amountMinor, quantity: 1 }],
+          items: [{ name: "Digital top-up", amount: input.amountValue, quantity: 1 }],
           billing_data: {
             first_name: "NA",
             last_name: "NA",

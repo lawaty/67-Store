@@ -15,7 +15,7 @@ const accountFixture = {
       token: "ordertoken1",
       status: "PAID",
       productName: "86 Diamonds",
-      price: { minor: 500, currency: "EGP" },
+      price: { value: 500, currency: "EGP" },
       createdAt: "2026-10-03T00:00:00Z",
       userId: "111",
       serverId: "2222",
@@ -26,7 +26,7 @@ const accountFixture = {
       token: "ordertoken2",
       status: "CREATED",
       productName: "172 Diamonds",
-      price: { minor: 900, currency: "EGP" },
+      price: { value: 900, currency: "EGP" },
       createdAt: null,
       userId: "333",
       serverId: "4444",
@@ -55,20 +55,20 @@ const accountFixture = {
   ],
   levels: {
     volume30d: 400,
-    current: { key: "silver", title: "Silver", icon: "sparkles", color: "sky", coins: 200, basisPoints: 300 },
-    next: { key: "gold", title: "Gold", icon: "sparkles", color: "gold", coins: 600, basisPoints: 200 },
+    current: { key: "silver", title: "Silver", icon: "sparkles", color: "sky", coins: 200, percent: 300 },
+    next: { key: "gold", title: "Gold", icon: "sparkles", color: "gold", coins: 600, percent: 200 },
     toNext: 200,
     percent: 50,
-    effectiveMarginBasisPoints: 300,
+    effectiveMarginPercent: 300,
     levels: [
-      { key: "silver", title: "Silver", icon: "sparkles", color: "sky", coins: 200, basisPoints: 300 },
-      { key: "gold", title: "Gold", icon: "sparkles", color: "gold", coins: 600, basisPoints: 200 },
+      { key: "silver", title: "Silver", icon: "sparkles", color: "sky", coins: 200, percent: 300 },
+      { key: "gold", title: "Gold", icon: "sparkles", color: "gold", coins: 600, percent: 200 },
     ],
     earnedBadges: [
       { levelKey: "silver", title: "Silver", icon: "sparkles", color: "sky", coins: 200, earnedAt: "2026-08-01T00:00:00Z" },
     ],
   },
-  identity: { username: "player", email: "player@example.com" },
+  identity: { username: "player", email: "player@example.com", avatar: null },
   achievements: [],
   fundingAvailable: true,
 } satisfies AccountDto
@@ -88,34 +88,27 @@ afterEach(() => {
 })
 
 describe("AccountSummary", () => {
-  it("renders overview with stats and quick actions", () => {
+  it("renders overview with retargeted stats and no quick actions", () => {
     render(<AccountSummary account={accountFixture} locale="en" />)
 
     expect(screen.getByText("Overview")).toBeTruthy()
-    expect(screen.getByText("Quick actions")).toBeTruthy()
+    expect(screen.queryByText("Quick actions")).toBeNull()
+    expect(screen.queryByRole("button", { name: /Fund wallet/i })).toBeNull()
 
     const links = screen.getAllByRole("link")
     const hrefs = links.map((link) => link.getAttribute("href"))
     expect(hrefs).toContain("/account?tab=wallet")
-    expect(hrefs).toContain("/account?tab=orders")
-    expect(hrefs).toContain("/account?tab=levels")
-    expect(hrefs).toContain("/account?tab=profiles")
+    expect(hrefs).toContain("/account#orders")
+    expect(hrefs).toContain("/account/profiles")
+    expect(hrefs).not.toContain("/account?tab=orders")
+    expect(hrefs).not.toContain("/account?tab=levels")
+    expect(hrefs).not.toContain("/account?tab=profiles")
 
     expect(screen.getByText("250")).toBeTruthy()
     expect(screen.getByText("Silver")).toBeTruthy()
-    expect(screen.getByRole("button", { name: /Fund wallet/i })).toBeTruthy()
-    expect(hrefs).not.toContain("/account/fund")
-    expect(hrefs).toContain("/account/profiles")
+    expect(screen.getByText("Silver").closest("a")).toBeNull()
     expect(screen.getAllByText("Default player").length).toBeGreaterThan(0)
     expect(document.querySelector(".player-card")).toBeTruthy()
-  })
-
-  it("hides fund link when fundingAvailable is false", () => {
-    render(<AccountSummary account={{ ...accountFixture, fundingAvailable: false }} locale="en" />)
-    expect(screen.queryByRole("button", { name: /Fund wallet/i })).toBeNull()
-    const links = screen.getAllByRole("link")
-    const hrefs = links.map((link) => link.getAttribute("href"))
-    expect(hrefs).not.toContain("/account/fund")
   })
 
   it("does not show default player when there are no profiles", () => {

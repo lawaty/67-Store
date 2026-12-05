@@ -3,7 +3,7 @@ import { SettingsRepository } from "@/shared/settings-repository"
 import {
   PRICE_GUARD_ENABLED_KEY,
   PRICE_GUARD_TOLERANCE_KEY,
-  DEFAULT_GUARD_TOLERANCE_BPS,
+  DEFAULT_GUARD_TOLERANCE_PERCENT,
   isPriceGuardEnabled,
   readPriceGuardTolerance,
 } from "./guard-settings"
@@ -50,7 +50,7 @@ describe("guard-settings", () => {
 
   test("readPriceGuardTolerance defaults to 200 when unset", async () => {
     const settings = createInMemorySettingsRepository()
-    expect(await readPriceGuardTolerance(settings)).toBe(DEFAULT_GUARD_TOLERANCE_BPS)
+    expect(await readPriceGuardTolerance(settings)).toBe(DEFAULT_GUARD_TOLERANCE_PERCENT)
   })
 
   test("readPriceGuardTolerance returns stored valid value", async () => {
@@ -61,7 +61,7 @@ describe("guard-settings", () => {
   test("readPriceGuardTolerance falls back on invalid values", async () => {
     for (const v of ["abc", "1.5", "0", "-5", "9007199254740992", "Infinity", "NaN"]) {
       const settings = createInMemorySettingsRepository({ [PRICE_GUARD_TOLERANCE_KEY]: v })
-      expect(await readPriceGuardTolerance(settings)).toBe(DEFAULT_GUARD_TOLERANCE_BPS)
+      expect(await readPriceGuardTolerance(settings)).toBe(DEFAULT_GUARD_TOLERANCE_PERCENT)
     }
   })
 })

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   MIN_OFFER_TRADABLE_USDT,
   parseTradableQuantity,
-  parsePriceToMinor,
+  parsePriceToMilli,
   extractTradeMethodNames,
   hasPaymentMethod,
   isEligibleAd,
@@ -49,23 +49,25 @@ describe("binance-p2p eligibility", () => {
     })
   })
 
-  describe("parsePriceToMinor", () => {
-    it("parses valid decimal strings to minor units", () => {
-      expect(parsePriceToMinor("48.75")).toBe(4875)
-      expect(parsePriceToMinor("48.7")).toBe(4870)
-      expect(parsePriceToMinor("48")).toBe(4800)
-      expect(parsePriceToMinor("0.50")).toBe(50)
+  describe("parsePriceToMilli", () => {
+    it("parses valid decimal strings to milli units (up to 3 fractional digits)", () => {
+      expect(parsePriceToMilli("48.75")).toBe(48750)
+      expect(parsePriceToMilli("48.7")).toBe(48700)
+      expect(parsePriceToMilli("48")).toBe(48000)
+      expect(parsePriceToMilli("0.50")).toBe(500)
+      expect(parsePriceToMilli("54.10")).toBe(54100)
+      expect(parsePriceToMilli("48.123")).toBe(48123)
     })
-    it("rejects bad formats, zero, negative, spaces, leading zeros, >2 decimals", () => {
-      expect(parsePriceToMinor("0")).toBeNull()
-      expect(parsePriceToMinor("0.00")).toBeNull()
-      expect(parsePriceToMinor("-1")).toBeNull()
-      expect(parsePriceToMinor("abc")).toBeNull()
-      expect(parsePriceToMinor("48.123")).toBeNull()
-      expect(parsePriceToMinor(" 48.75")).toBeNull()
-      expect(parsePriceToMinor("0123")).toBeNull()
-      expect(parsePriceToMinor(48.75)).toBeNull()
-      expect(parsePriceToMinor(null)).toBeNull()
+    it("rejects bad formats, zero, negative, spaces, leading zeros, >3 decimals", () => {
+      expect(parsePriceToMilli("0")).toBeNull()
+      expect(parsePriceToMilli("0.00")).toBeNull()
+      expect(parsePriceToMilli("-1")).toBeNull()
+      expect(parsePriceToMilli("abc")).toBeNull()
+      expect(parsePriceToMilli("48.1234")).toBeNull()
+      expect(parsePriceToMilli(" 48.75")).toBeNull()
+      expect(parsePriceToMilli("0123")).toBeNull()
+      expect(parsePriceToMilli(48.75)).toBeNull()
+      expect(parsePriceToMilli(null)).toBeNull()
     })
   })
 

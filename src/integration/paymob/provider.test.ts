@@ -37,13 +37,13 @@ describe("paymob-provider", () => {
     })
 
     const result = await provider.charge({
-      orderId: "o1",
-      amount: money(1500, "EGP"),
+      reference: "o1",
+      amount: money(15000, "EGP"),
       returnUrl: "/order/t1",
     })
 
     expect(calls).toHaveLength(1)
-    expect(calls[0].amountMinor).toBe(1500)
+    expect(calls[0].amountValue).toBe(1500)
     expect(calls[0].currency).toBe("EGP")
     expect(calls[0].reference).toBe("ref-123")
     expect(calls[0].paymentMethods).toEqual([123, 456])
@@ -59,7 +59,7 @@ describe("paymob-provider", () => {
       paymentMethods: async () => [123],
     })
 
-    await provider.charge({ orderId: "o1", amount: money(100, "EGP"), returnUrl: "/order/tok" })
+    await provider.charge({ reference: "o1", amount: money(100, "EGP"), returnUrl: "/order/tok" })
 
     expect(calls[0].notificationUrl).toBe("https://app.test/api/webhooks/paymob")
     expect(calls[0].returnUrl).toBe("https://app.test/order/tok")
@@ -74,7 +74,7 @@ describe("paymob-provider", () => {
       paymentMethods: async () => [123],
     })
 
-    await provider.charge({ orderId: "o1", amount: money(100, "EGP"), returnUrl: "/order/tok" })
+    await provider.charge({ reference: "o1", amount: money(100, "EGP"), returnUrl: "/order/tok" })
 
     expect(calls[0].notificationUrl).toBe("https://app.test/api/webhooks/paymob")
     expect(calls[0].returnUrl).toBe("https://app.test/order/tok")
@@ -89,7 +89,7 @@ describe("paymob-provider", () => {
       paymentMethods: async () => [123],
     })
 
-    await provider.charge({ orderId: "o1", amount: money(100, "EGP"), returnUrl: "https://other.test/cb" })
+    await provider.charge({ reference: "o1", amount: money(100, "EGP"), returnUrl: "https://other.test/cb" })
 
     expect(calls[0].returnUrl).toBe("https://other.test/cb")
   })
@@ -104,7 +104,7 @@ describe("paymob-provider", () => {
     })
 
     await expect(
-      provider.charge({ orderId: "o1", amount: money(100, "USD"), returnUrl: "/order/tok" })
+      provider.charge({ reference: "o1", amount: money(100, "USD"), returnUrl: "/order/tok" })
     ).rejects.toBeInstanceOf(PaymentError)
   })
 
@@ -118,7 +118,7 @@ describe("paymob-provider", () => {
     })
 
     await expect(
-      provider.charge({ orderId: "o1", amount: money(100, "EGP"), returnUrl: "/order/tok" })
+      provider.charge({ reference: "o1", amount: money(100, "EGP"), returnUrl: "/order/tok" })
     ).rejects.toBeInstanceOf(PaymentError)
     expect(calls).toHaveLength(0)
     expect(client.createIntention).not.toHaveBeenCalled()
@@ -134,7 +134,7 @@ describe("paymob-provider", () => {
     })
 
     await expect(
-      provider.charge({ orderId: "o1", amount: money(100, "EGP"), returnUrl: "/order/tok" })
+      provider.charge({ reference: "o1", amount: money(100, "EGP"), returnUrl: "/order/tok" })
     ).rejects.toThrow(new PaymentError("No Paymob payment method is enabled"))
     expect(calls).toHaveLength(0)
   })
@@ -161,7 +161,7 @@ describe("paymob-provider", () => {
       paymentMethods: async () => [123],
     })
 
-    const result = await provider.charge({ orderId: "o1", amount: money(100, "EGP"), returnUrl: "/order/tok" })
+    const result = await provider.charge({ reference: "o1", amount: money(100, "EGP"), returnUrl: "/order/tok" })
 
     expect(result.redirectUrl).toBe("https://paymob.test/checkout/abc")
   })

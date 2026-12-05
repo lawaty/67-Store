@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
+import { publishLiveChange } from "@/shared/live-events"
 import { serverApi } from "@/frontend/server"
 import { ApiError } from "@/frontend/api"
 
@@ -25,6 +26,7 @@ export async function saveGateways(formData: FormData): Promise<void> {
     redirect("/management/settings?error=gateways")
   }
 
+  publishLiveChange("settings")
   revalidatePath("/management/settings")
   redirect("/management/settings?ok=gateways")
 }

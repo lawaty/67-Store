@@ -9,13 +9,13 @@ import { ApiError } from "@/frontend/api"
 
 export async function startFunding(formData: FormData): Promise<void> {
   const currency = String(formData.get("currency") ?? "")
-  const amountMinor = Number(String(formData.get("amountMinor") ?? ""))
+  const amountValue = Number(String(formData.get("amountValue") ?? ""))
 
   let redirectUrl: string
   try {
     const result = await (await serverApi()).post<{ redirectUrl: string }>("/api/account/fund", {
       currency,
-      amountMinor,
+      amountValue,
     })
     redirectUrl = result.redirectUrl
   } catch (error) {
@@ -23,7 +23,7 @@ export async function startFunding(formData: FormData): Promise<void> {
       if (error.status === 401) {
         redirectUrl = "/account/login"
       } else {
-        redirectUrl = `/account/fund?error=${error.code}&currency=${currency}&amount=${amountMinor / 100}`
+        redirectUrl = `/account/fund?error=${error.code}&currency=${currency}&amount=${amountValue / 100}`
       }
     } else {
       throw error

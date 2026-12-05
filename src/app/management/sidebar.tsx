@@ -10,17 +10,34 @@ import { ThemeToggle } from "@/app/theme-toggle"
 import { SidebarStats } from "./sidebar-stats"
 import { brand } from "@/shared/brand"
 
-const links = [
-  { href: "/management", label: "لوحة التحكم", icon: "dashboard" as const },
-  { href: "/management/treasury", label: "عمليات الخزينة", icon: "coins" as const },
-  { href: "/management/coins", label: "عمليات شراء العملات", icon: "coins" as const },
-  { href: "/management/levels", label: "مستويات VIP", icon: "gem" as const },
-  { href: "/management/users", label: "المستخدمين", icon: "users" as const },
-  { href: "/management/orders", label: "الطلبات", icon: "receipt" as const },
-  { href: "/management/products", label: "المنتجات", icon: "package" as const },
-  { href: "/management/promos", label: "كوبونات الخصم", icon: "tag" as const },
-  { href: "/management/achievements", label: "الإنجازات", icon: "star" as const },
-  { href: "/management/settings", label: "الإعدادات", icon: "settings" as const },
+const groups = [
+    {
+      title: "المالية",
+      links: [
+        { href: "/management", label: "لوحة التحكم", icon: "dashboard" as const },
+        { href: "/management/treasury", label: "عمليات الخزينة", icon: "coins" as const },
+        { href: "/management/orders", label: "الطلبات", icon: "receipt" as const },
+        { href: "/management/coins", label: "عمليات شراء العملات", icon: "coins" as const },
+        { href: "/management/products", label: "المنتجات", icon: "package" as const },
+        { href: "/management/pricing-rules", label: "قواعد التسعير", icon: "settings" as const },
+        { href: "/management/promos", label: "كوبونات الخصم", icon: "tag" as const },
+      ],
+    },
+  {
+    title: "المستخدمون",
+    links: [
+      { href: "/management/users", label: "المستخدمين", icon: "users" as const },
+      { href: "/management/levels", label: "مستويات VIP", icon: "gem" as const },
+      { href: "/management/achievements", label: "الإنجازات", icon: "star" as const },
+    ],
+  },
+  {
+    title: "النظام",
+    links: [
+      { href: "/management/workers", label: "العاملون", icon: "bolt" as const },
+      { href: "/management/settings", label: "الإعدادات", icon: "settings" as const },
+    ],
+  },
 ]
 
 export function Sidebar() {
@@ -36,25 +53,30 @@ export function Sidebar() {
 
       <SidebarStats />
 
-      <p className="px-3 pb-2 font-mono text-xs uppercase tracking-normal text-muted">القائمة</p>
-
-      {links.map((link) => {
-        const active =
-          link.href === "/management"
-            ? pathname === "/management"
-            : pathname === link.href || pathname.startsWith(link.href + "/")
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={active ? "active" : undefined}
-            aria-current={active ? "page" : undefined}
-          >
-            <Icon name={link.icon} size={16} />
-            <span>{link.label}</span>
-          </Link>
-        )
-      })}
+      {groups.map((group) => (
+        <section key={group.title} className="mg-nav-group" aria-label={group.title}>
+          <h3 className="mg-nav-group-title">{group.title}</h3>
+          <div className="flex flex-col gap-0.5">
+            {group.links.map((link) => {
+              const active =
+                link.href === "/management"
+                  ? pathname === "/management"
+                  : pathname === link.href || pathname.startsWith(link.href + "/")
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={active ? "active" : undefined}
+                  aria-current={active ? "page" : undefined}
+                >
+                  <Icon name={link.icon} size={16} />
+                  <span>{link.label}</span>
+                </Link>
+              )
+            })}
+          </div>
+        </section>
+      ))}
 
       <div className="mt-auto flex items-center gap-2 border-t border-line pt-3">
         <Link href="/">

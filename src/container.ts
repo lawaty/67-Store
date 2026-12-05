@@ -7,8 +7,7 @@ import { randomUUID } from "node:crypto"
 import { Env } from "./env"
 import { createPaymobClient } from "./integration/paymob/client"
 import { createPaymobProvider } from "./integration/paymob/provider"
-import { ProductRepository } from "@/catalogue"
-import { Product } from "@/catalogue"
+import { CostHistoryReader, ProductRepository, type Product } from "@/catalogue"
 import { ClientRepository } from "@/accounts"
 import { AccountRepository } from "@/accounts"
 import { OrderRepository } from "@/ordering"
@@ -18,11 +17,16 @@ import { LevelAchievementRepository } from "@/ordering"
 import { PaymentRepository } from "@/payments"
 import { WebhookEventRepository } from "@/payments"
 import { SettingsRepository } from "@/shared/settings-repository"
+import { createSettingsProductPricingRepository } from "./infrastructure/prisma/product-pricing-repository"
+import { ProductPricingRepository } from "@/ordering"
 import { AlertRepository } from "@/alerts"
 
 import { GamingProfileRepository } from "@/accounts"
 import { WalletRepository } from "@/wallet"
 import { DepositRepository } from "@/treasury"
+import type { CartRepository } from "@/cart/ports/cart-repository"
+import { createMergeGuestCart } from "@/cart/application/merge-guest-cart"
+import type { CheckoutRepository } from "@/checkout/ports/checkout-repository"
 import { createPrismaProductRepository } from "./infrastructure/prisma/product-repository"
 import { createPrismaClientRepository } from "./infrastructure/prisma/client-repository"
 import { createPrismaAccountRepository } from "./infrastructure/prisma/account-repository"
@@ -37,36 +41,59 @@ import { createPrismaSettingsRepository } from "./infrastructure/prisma/settings
 import { createPrismaGamingProfileRepository } from "./infrastructure/prisma/gaming-profile-repository"
 import { createPrismaWalletRepository } from "./infrastructure/prisma/wallet-repository"
 import { createPrismaDepositRepository } from "./infrastructure/prisma/deposit-repository"
+import { createPrismaCartRepository } from "./infrastructure/prisma/cart-repository"
+import { createPrismaCheckoutRepository } from "./infrastructure/prisma/checkout-repository"
 import { createPrismaAlertRepository } from "./infrastructure/prisma/alert-repository"
 import { createPrismaCoinSupplyRepository } from "./infrastructure/prisma/coin-supply-repository"
 import { createPrismaTreasuryRepositories, createPrismaTreasuryUnitOfWork } from "./infrastructure/prisma/treasury-repository"
 import { createPrismaTreasuryReportRepository } from "./infrastructure/prisma/treasury-report-repository"
+import { createPrismaProductReserveRepository } from "./infrastructure/prisma/product-reserve-repository"
+import { createPrismaProductActivityRepository } from "./infrastructure/prisma/product-activity-repository"
+import { createPrismaSellPriceRepository } from "./infrastructure/prisma/sell-price-repository"
 import { CoinSupplyRepository } from "@/wallet"
-import { FundingRepository } from "@/treasury"
-import { ReconciliationRepository } from "@/treasury"
-import { TreasuryReportRepository } from "@/treasury"
-import { ConsumptionRepository } from "@/treasury"
-import { createTreasuryService } from "@/treasury"
-import { createRecordDeposit } from "@/treasury"
-import { createQuoteDeposit } from "@/treasury"
-import { WalletFundingRepository } from "@/treasury"
+import {
+  ConsumptionRepository,
+  createQuoteDeposit,
+  createRecordDeposit,
+  createStartWalletFunding,
+  createSettleWalletFunding,
+  createTreasuryService,
+  FundingRepository,
+  headroomUsdtValue,
+  readCoinValue,
+  TreasuryReportRepository,
+  WalletFundingRepository,
+} from "@/treasury"
+import {
+  createProductReserveLedger,
+  type ProductReserveLedger,
+  type ProductReserveRepository,
+} from "@/treasury"
+import type { ProductActivityRepository } from "@/catalogue"
+import type { SellPriceRepository } from "@/ordering"
 import { createPrismaWalletFundingRepository } from "./infrastructure/prisma/wallet-funding-repository"
-import { createStartWalletFunding, createSettleWalletFunding } from "@/treasury"
 
 import { isPriceGuardEnabled, readPriceGuardTolerance } from "@/catalogue"
-import { readCoinValueMinor } from "@/treasury"
 import { PromoRepository } from "@/promos"
 import { createPrismaPromoRepository } from "./infrastructure/prisma/promo-repository"
 import { createG2Bulk } from "./integration/g2bulk/client"
 import { createG2BulkCatalogue } from "./integration/g2bulk/catalogue-source"
 import { createCatalogueSync } from "@/catalogue"
+import { CATALOGUE_GAMES, createCatalogueSample } from "@/catalogue"
+import { createPrismaTrackingRepository } from "./infrastructure/prisma/tracking-repository"
+import { createTrackingService, type TrackingService } from "@/tracking"
 import { createCoinIndexer } from "@/treasury"
 import { createPriceCheck } from "@/catalogue"
 import type { PriceCheckResult } from "@/catalogue"
 import { createPlaceOrder } from "@/ordering"
+import { createRequestOrderPayment } from "@/ordering"
 import { createStartPayment } from "@/payments"
+import { createStartCheckoutPayment } from "@/payments"
+import { createConfirmCheckoutPayment } from "@/checkout"
 import { createConfirmPayment } from "@/payments"
 import { createExpirePayments } from "@/payments"
+import { createPayWithCoins } from "@/payments"
+import { createPayCheckoutWithCoins } from "@/payments"
 import { createFakeProvider } from "@/payments"
 import { createFakeDistributor } from "@/fulfilment"
 import { CatalogueSource } from "@/catalogue"
@@ -81,9 +108,15 @@ import { createBinanceP2p } from "./integration/binance-p2p/client"
 import { createP2pRateReader } from "@/treasury"
 import { readRuntimeFlag } from "./shared/runtime-flag"
 import { readGatewaySettings, type GatewaySettings } from "@/payments"
+import { createPollOrders } from "@/jobs"
+import { runCatalogueSync } from "@/catalogue"
+import { createPrismaWorkerRepository } from "./infrastructure/prisma/worker-repository"
+import { createTick, createWorkerRegistry, type TickResult, type WorkerRepository } from "@/workers"
+import { publishLiveChange } from "@/shared/live-events"
 
 export type Container = {
   readonly products: ProductRepository
+  readonly costHistory: CostHistoryReader
   readonly clients: ClientRepository
   readonly accounts: AccountRepository
   readonly orders: OrderRepository
@@ -93,23 +126,37 @@ export type Container = {
   readonly payments: PaymentRepository
   readonly webhookEvents: WebhookEventRepository
   readonly settings: SettingsRepository
+  readonly productPricing: ProductPricingRepository
+  readonly sellPrices: SellPriceRepository
+  readonly productReserves: ProductReserveRepository
+  readonly productActivity: ProductActivityRepository
   readonly gamingProfiles: GamingProfileRepository
+  readonly carts: CartRepository
+  readonly checkouts: CheckoutRepository
+  readonly mergeGuestCart: ReturnType<typeof createMergeGuestCart>
   readonly wallets: WalletRepository
   readonly deposits: DepositRepository
   readonly alerts: AlertRepository
   readonly coinSupply: CoinSupplyRepository
   readonly fundings: FundingRepository
   readonly consumptions: ConsumptionRepository
-  readonly reconciliations: ReconciliationRepository
   readonly orderReport: TreasuryReportRepository
   readonly promos: PromoRepository
   readonly treasury: ReturnType<typeof createTreasuryService>
+  readonly productReserveLedger: ProductReserveLedger
   readonly syncCatalogue: (game: string) => Promise<{ synced: number; deactivated: number }>
+  readonly sampleCatalogue: () => Promise<{ game: string; sampled: number; skipped: boolean }[]>
+  readonly tracking: TrackingService
   readonly checkPrice: (product: Product) => Promise<PriceCheckResult>
   readonly placeOrder: ReturnType<typeof createPlaceOrder>
+  readonly requestOrderPayment: ReturnType<typeof createRequestOrderPayment>
   readonly startPayment: ReturnType<typeof createStartPayment>
+  readonly startCheckoutPayment: ReturnType<typeof createStartCheckoutPayment>
+  readonly payCheckoutWithCoins: ReturnType<typeof createPayCheckoutWithCoins>
+  readonly confirmCheckoutPayment: ReturnType<typeof createConfirmCheckoutPayment>
   readonly confirmPayment: ReturnType<typeof createConfirmPayment>
   readonly expirePayments: ReturnType<typeof createExpirePayments>
+  readonly payWithCoins: ReturnType<typeof createPayWithCoins>
   readonly fulfilOrder: ReturnType<typeof createFulfilOrder>
   readonly syncFulfilment: ReturnType<typeof createSyncFulfilment>
   readonly refundOrder: ReturnType<typeof createRefundOrder>
@@ -121,6 +168,15 @@ export type Container = {
   readonly startWalletFunding: ReturnType<typeof createStartWalletFunding>
   readonly settleWalletFunding: ReturnType<typeof createSettleWalletFunding>
   readonly p2pRate: ReturnType<typeof createP2pRateReader>
+  readonly workers: WorkerRepository
+  readonly tick: () => Promise<TickResult>
+  readonly withCheckoutTransaction: <T>(fn: (tx: {
+    orders: OrderRepository
+    promos: PromoRepository
+    checkouts: CheckoutRepository
+    payments: PaymentRepository
+    placeOrder: ReturnType<typeof createPlaceOrder>
+  }) => Promise<T>) => Promise<T>
   readonly fakePaymentsEnabled: () => Promise<boolean>
   readonly fakeFulfilmentEnabled: () => boolean
   // Fake rails exist for development only; a real provider mode must not expose them.
@@ -141,7 +197,14 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
   const payments = createPrismaPaymentRepository(db)
   const webhookEvents = createPrismaWebhookEventRepository(db)
   const settings = createPrismaSettingsRepository(db)
+  const productPricing = createSettingsProductPricingRepository(settings)
+  const sellPrices = createPrismaSellPriceRepository(db)
+  const productReserves = createPrismaProductReserveRepository(db)
+  const productActivity = createPrismaProductActivityRepository(db)
   const gamingProfiles = createPrismaGamingProfileRepository(db)
+  const carts = createPrismaCartRepository(db)
+  const checkouts = createPrismaCheckoutRepository(db)
+  const mergeGuestCart = createMergeGuestCart({ carts })
   const wallets = createPrismaWalletRepository(db)
   const deposits = createPrismaDepositRepository(db)
   const walletFundings = createPrismaWalletFundingRepository(db)
@@ -151,6 +214,18 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
   const treasuryRepos = createPrismaTreasuryRepositories(db)
   const treasuryUnitOfWork = createPrismaTreasuryUnitOfWork(db)
   const treasury = createTreasuryService({ ...treasuryRepos, newId: clock, now, runInTransaction: treasuryUnitOfWork.runInTransaction })
+  const coinBackingUsdtValue = async () => (await coinSupply.totalCoins()) * (await readCoinValue(settings))
+  const productReserveLedger = createProductReserveLedger({
+    reserve: productReserves,
+    newId: clock,
+    now,
+    liquidityHeadroom: async () => {
+      const snapshot = await treasury.snapshot()
+      const coinBacking = await coinBackingUsdtValue()
+      const reserved = await productReserves.totalBalance()
+      return headroomUsdtValue(snapshot.usdtValue, coinBacking, reserved)
+    },
+  })
   const orderReport = createPrismaTreasuryReportRepository(db)
   // Two independent fakes. Everything else (catalogue, balance, player checks,
   // treasury, funding gates) uses the real adapters.
@@ -176,18 +251,27 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
   })
   const catalogueSource: CatalogueSource = async (game) => liveCatalogueSource(game)
 
+  const tracking = createTrackingService({ repository: createPrismaTrackingRepository(db) })
   const binanceP2p = createBinanceP2p({ now })
-  const p2pRate = createP2pRateReader({ provider: binanceP2p, settings, now })
+  const p2pRate = createP2pRateReader({ provider: binanceP2p, settings, tracking, now })
 
   const updateCoinIndex = createCoinIndexer({ history: products, settings })
   const syncCatalogue = createCatalogueSync({
     products,
+    productActivity,
     fetchCatalogue: catalogueSource,
     afterHistory: async () => {
       await updateCoinIndex()
     },
   })
-  const placeOrder = createPlaceOrder({ orders, newId: clock, newToken: clock, promos, now, wac: async () => (await treasury.snapshot()).wacEgpMinor })
+  const sampleCatalogueForGames = createCatalogueSample({
+    fetchCatalogue: catalogueSource,
+    tracking,
+    now: () => new Date(),
+  })
+  const sampleCatalogue = () => sampleCatalogueForGames(CATALOGUE_GAMES)
+  const placeOrder = createPlaceOrder({ orders, newId: clock, newToken: clock, promos, now, wac: async () => (await treasury.snapshot()).wacEgpValue })
+  const requestOrderPayment = createRequestOrderPayment({ orders })
   const fakeProviders: Record<PaymentProviderName, PaymentProvider> = {
     PAYMOB: createFakeProvider("PAYMOB"),
     CRYPTO: createFakeProvider("CRYPTO"),
@@ -277,15 +361,15 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
   }
 
   const startPayment = createStartPayment({ providers, payments, newId: clock })
-  // Serializes payment starts for the same order within this server process, so
-  // two concurrent starts cannot both pass the "no pending payment" check and
-  // create two provider charges. Multi-instance deployments would still need a
-  // database-level lock; this closes the realistic double-submit case.
+  const startCheckoutPayment = createStartCheckoutPayment({ providers, payments, newId: clock })
+  // Serializes payment starts for the same order/checkout within this server
+  // process, so two concurrent starts cannot both pass the "no pending payment"
+  // check and create two provider charges. Multi-instance deployments would
+  // still need a database-level lock; this closes the realistic double-submit case.
   const pendingStarts = new Map<string, Promise<unknown>>()
-  const startPaymentQueued: ReturnType<typeof createStartPayment> = (input) => {
-    const key = input.order.id
+  const queueStart = <T,>(key: string, fn: () => Promise<T>): Promise<T> => {
     const previous = pendingStarts.get(key) ?? Promise.resolve()
-    const run = previous.catch(() => undefined).then(() => startPayment(input))
+    const run = previous.catch(() => undefined).then(fn)
     const settled = run.then(
       () => undefined,
       () => undefined,
@@ -296,19 +380,31 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
     })
     return run
   }
+  const startPaymentQueued: ReturnType<typeof createStartPayment> = (input) =>
+    queueStart(`order:${input.order.id}`, () => startPayment(input))
+  const startCheckoutPaymentQueued: ReturnType<typeof createStartCheckoutPayment> = (input) =>
+    queueStart(`checkout:${input.checkout.id}`, () => startCheckoutPayment(input))
   const confirmPayment = createConfirmPayment({ payments, orders })
   const expirePayments = createExpirePayments({ payments, now: () => new Date() })
+  const payWithCoins = createPayWithCoins({ orders, wallets, payments, newId: clock })
   const refundOrder = createRefundOrder({ orders, wallets, now })
   const retryFailedRefunds = createRetryFailedRefunds({ orders, refund: refundOrder })
-  const fulfilOrderBase = createFulfilOrder({ orders, distributor, treasury, refund: refundOrder })
+  const fulfilOrderBase = createFulfilOrder({ orders, distributor, treasury, refund: refundOrder, productReserveLedger })
   const fulfilOrder: ReturnType<typeof createFulfilOrder> = async (input) => {
     const g = await gatewaySettings()
     if (!g.fulfilmentEnabled) return input
     return fulfilOrderBase(input)
   }
-  const syncFulfilment = createSyncFulfilment({ orders, distributor, treasury, refund: refundOrder })
+  const syncFulfilment = createSyncFulfilment({ orders, distributor, treasury, refund: refundOrder, productReserveLedger })
 
-  const recordedUsdt = async (): Promise<number> => (await treasury.snapshot()).usdtMilli
+  const recordedUsdt = async (): Promise<number> => (await treasury.snapshot()).usdtValue
+  const liveUsdtValue = async (): Promise<number | null> => {
+    try {
+      return (await liveDistributor.getBalance()).balanceValue
+    } catch {
+      return null
+    }
+  }
 
   const recordDeposit = createRecordDeposit({
     deposits,
@@ -316,8 +412,9 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
     wallets,
     coinSupply,
     recordedUsdt,
+    liveUsdtValue,
     settings,
-    coinValueMinor: () => readCoinValueMinor(settings),
+    coinValue: () => readCoinValue(settings),
     newId: clock,
     now,
   })
@@ -326,8 +423,9 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
     treasury,
     coinSupply,
     recordedUsdt,
+    liveUsdtValue,
     settings,
-    coinValueMinor: () => readCoinValueMinor(settings),
+    coinValue: () => readCoinValue(settings),
   })
 
   const startWalletFunding = createStartWalletFunding({
@@ -348,10 +446,102 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
   const checkPrice = async (product: Product): Promise<PriceCheckResult> => {
     return createPriceCheck({
       fetchCatalogue: catalogueSource,
-      toleranceBasisPoints: await readPriceGuardTolerance(settings),
+      tolerancePercent: await readPriceGuardTolerance(settings),
       enabled: await isPriceGuardEnabled(settings),
       alerts,
     })(product)
+  }
+
+  const withCheckoutTransaction: Container["withCheckoutTransaction"] = async (fn) =>
+    db.$transaction(async (tx) => {
+      const txOrders = createPrismaOrderRepository(tx)
+      const txPromos = createPrismaPromoRepository(tx, { transaction: true })
+      const txCheckouts = createPrismaCheckoutRepository(tx, { transaction: true })
+      const txPayments = createPrismaPaymentRepository(tx)
+      const txPlaceOrder = createPlaceOrder({
+        orders: txOrders,
+        newId: clock,
+        newToken: clock,
+        promos: txPromos,
+        now,
+        wac: async () => (await treasury.snapshot()).wacEgpValue,
+      })
+      return fn({ orders: txOrders, promos: txPromos, checkouts: txCheckouts, payments: txPayments, placeOrder: txPlaceOrder })
+    })
+
+  const confirmCheckoutPayment = createConfirmCheckoutPayment({
+    runInTransaction: withCheckoutTransaction,
+    now: () => new Date(now()),
+  })
+
+  const payCheckoutWithCoins = createPayCheckoutWithCoins({
+    runInTransaction: async (fn) =>
+      db.$transaction(async (tx) => {
+        const txCheckouts = createPrismaCheckoutRepository(tx, { transaction: true })
+        const txOrders = createPrismaOrderRepository(tx)
+        const txPayments = createPrismaPaymentRepository(tx)
+        const txWallets = createPrismaWalletRepository(tx)
+        return fn({ checkouts: txCheckouts, orders: txOrders, payments: txPayments, wallets: txWallets })
+      }),
+    newId: clock,
+    now: () => new Date(now()),
+  })
+
+  const workers = createPrismaWorkerRepository(db)
+  const registry = createWorkerRegistry({
+    poll: async () => {
+      const poll = createPollOrders({ orders, syncFulfilment })
+      const pollResult = await poll()
+      const refundRetries = await retryFailedRefunds()
+      return { ...pollResult, refundRetries }
+    },
+    sync: () => runCatalogueSync({ sync: syncCatalogue, history: products, force: false }),
+    p2p: async () => {
+      const rate = await p2pRate.read()
+      return {
+        ok: rate !== null,
+        fetchedAt: rate?.fetchedAt ?? null,
+        source: rate?.source ?? null,
+        stale: rate?.stale ?? null,
+        egpPerUsdtValue: rate?.egpPerUsdtValue ?? null,
+      }
+    },
+    expirePayments: () => expirePayments(),
+    sampleCatalogue: () => sampleCatalogue(),
+  })
+  const baseTick = createTick({ workers, registry, now: () => new Date() })
+  const TRACKING_PRUNE_INTERVAL_MS = 60 * 60 * 1000
+  let lastTrackingPruneMs = 0
+  const tick = async (): Promise<TickResult> => {
+    const result = await baseTick()
+    if (result.locked) {
+      return result
+    }
+    const pruneNowMs = Date.now()
+    if (pruneNowMs - lastTrackingPruneMs >= TRACKING_PRUNE_INTERVAL_MS) {
+      try {
+        await tracking.pruneExpired(new Date(pruneNowMs))
+        lastTrackingPruneMs = pruneNowMs
+      } catch (error) {
+        console.error("tracking prune failed", error)
+      }
+    }
+    if (result.ran.length === 0) {
+      return result
+    }
+    publishLiveChange("workers")
+    for (const entry of result.ran) {
+      if (entry.status !== "ok") continue
+      if (entry.key === "p2p") {
+        publishLiveChange("p2p")
+        publishLiveChange("treasury")
+      }
+      if (entry.key === "poll") publishLiveChange("orders")
+      if (entry.key === "sync") publishLiveChange("products")
+      if (entry.key === "expire-payments") publishLiveChange("orders")
+      if (entry.key === "catalogue-sample") publishLiveChange("products")
+    }
+    return result
   }
 
   // Fake rails and an empty g2bulk key mean live cannot start a payment/fulfilment.
@@ -359,6 +549,7 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
 
   return {
     products,
+    costHistory: products,
     clients,
     accounts,
     orders,
@@ -368,23 +559,37 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
     payments,
     webhookEvents,
     settings,
+    productPricing,
+    sellPrices,
+    productReserves,
+    productActivity,
     gamingProfiles,
+    carts,
+    checkouts,
+    mergeGuestCart,
     wallets,
     deposits,
     alerts,
     coinSupply,
     fundings: treasuryRepos.fundings,
     consumptions: treasuryRepos.consumptions,
-    reconciliations: treasuryRepos.reconciliations,
     orderReport,
     promos,
     treasury,
+    productReserveLedger,
     syncCatalogue,
+    sampleCatalogue,
+    tracking,
     checkPrice,
     placeOrder,
+    requestOrderPayment,
     startPayment: startPaymentQueued,
+    startCheckoutPayment: startCheckoutPaymentQueued,
+    payCheckoutWithCoins,
+    confirmCheckoutPayment,
     confirmPayment,
     expirePayments,
+    payWithCoins,
     fulfilOrder,
     syncFulfilment,
     refundOrder,
@@ -396,6 +601,9 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
     startWalletFunding,
     settleWalletFunding,
     p2pRate,
+    workers,
+    tick,
+    withCheckoutTransaction,
     fakePaymentsEnabled,
     fakeFulfilmentEnabled: fakeFulfilment,
     fakeRailsEnabled,

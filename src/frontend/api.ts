@@ -16,6 +16,8 @@ export class ApiError extends Error {
 export type ApiClient = {
   get<T>(path: string): Promise<T>
   post<T>(path: string, body?: unknown): Promise<T>
+  put<T>(path: string, body?: unknown): Promise<T>
+  patch<T>(path: string, body?: unknown): Promise<T>
   delete<T>(path: string): Promise<T>
 }
 
@@ -32,6 +34,8 @@ export function createApiClient(options: { origin: string; cookie: string; fetch
   return {
     get: (path) => request(path),
     post: (path, body) => request(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) }),
+    put: (path, body) => request(path, { method: "PUT", body: body === undefined ? undefined : JSON.stringify(body) }),
+    patch: (path, body) => request(path, { method: "PATCH", body: body === undefined ? undefined : JSON.stringify(body) }),
     delete: (path) => request(path, { method: "DELETE" }),
   }
 }

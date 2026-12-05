@@ -2,21 +2,21 @@
  * Prisma adapter for `PaymentRepository`: saves payments and resolves or
  * updates status by provider-scoped reference.
  */
-import { PrismaClient } from "@prisma/client"
+import { Prisma, PrismaClient } from "@prisma/client"
 import { Payment } from "@/payments"
 import { PaymentRepository } from "@/payments"
 import { PaymentExpiryRepository } from "@/payments"
-import { money } from "../../shared/money"
-import { CurrencyCode } from "../../shared/money"
+import { money, CurrencyCode, isoMinorFromMilli, milliFromIsoMinor } from "../../shared/money"
 
 async function rowToPayment(row: any): Promise<Payment> {
   const { payment } = await import("@/payments")
   return payment({
     id: row.id,
-    orderId: row.orderId,
+    ...(row.orderId !== null ? { orderId: row.orderId } : {}),
+    ...(row.checkoutId !== null ? { checkoutId: row.checkoutId } : {}),
     provider: row.provider as any,
     providerReference: row.providerReference,
-    amount: money(row.amountMinor, row.currency as CurrencyCode),
+    amount: money(milliFromIsoMinor(row.amountValue, row.currency as CurrencyCode), row.currency as CurrencyCode),
     status: row.status as any,
   })
 }
@@ -25,16 +25,17 @@ function isUniqueViolation(e: unknown): boolean {
   return typeof e === "object" && e !== null && (e as { code?: string }).code === "P2002"
 }
 
-export function createPrismaPaymentRepository(db: PrismaClient): PaymentRepository & PaymentExpiryRepository {
+export function createPrismaPaymentRepository(db: PrismaClient | Prisma.TransactionClient): PaymentRepository & PaymentExpiryRepository {
   return {
     async save(p: Payment): Promise<void> {
       await db.payment.create({
         data: {
           id: p.id,
-          orderId: p.orderId,
+          orderId: p.orderId ?? null,
+          checkoutId: p.checkoutId ?? null,
           provider: p.provider as any,
           providerReference: p.providerReference,
-          amountMinor: p.amount.minor,
+          amountValue: isoMinorFromMilli(p.amount.value, p.amount.currency),
           currency: p.amount.currency,
           status: p.status as any,
         },
@@ -46,10 +47,11 @@ export function createPrismaPaymentRepository(db: PrismaClient): PaymentReposito
         await db.payment.create({
           data: {
             id: p.id,
-            orderId: p.orderId,
+            orderId: p.orderId ?? null,
+            checkoutId: p.checkoutId ?? null,
             provider: p.provider as any,
             providerReference: p.providerReference,
-            amountMinor: p.amount.minor,
+            amountValue: isoMinorFromMilli(p.amount.value, p.amount.currency),
             currency: p.amount.currency,
             status: p.status as any,
           },
@@ -58,7 +60,12 @@ export function createPrismaPaymentRepository(db: PrismaClient): PaymentReposito
       } catch (e) {
         if (isUniqueViolation(e)) {
           const existing = await db.payment.findUnique({ where: { providerReference: p.providerReference } })
-          if (existing !== null && existing.orderId === p.orderId && existing.provider === p.provider) {
+          if (
+            existing !== null &&
+            existing.orderId === (p.orderId ?? null) &&
+            existing.checkoutId === (p.checkoutId ?? null) &&
+            existing.provider === p.provider
+          ) {
             return false
           }
         }
@@ -84,6 +91,12 @@ export function createPrismaPaymentRepository(db: PrismaClient): PaymentReposito
         out.push(await rowToPayment(row))
       }
       return out
+    },
+
+    async findByCheckoutId(checkoutId: string): Promise<Payment | null> {
+      const row = await db.payment.findFirst({ where: { checkoutId }, orderBy: { createdAt: "desc" } })
+      if (row === null) return null
+      return rowToPayment(row)
     },
 
     async markStatus(provider, reference, status): Promise<void> {

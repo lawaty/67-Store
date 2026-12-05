@@ -11,7 +11,7 @@ import { Icon } from "@/app/icons"
 import { Toast } from "@/app/toast"
 import { getLocale } from "@/i18n/server"
 import { t } from "@/i18n/dictionary"
-import { displayCurrency } from "@/frontend/format"
+import { displayCurrency, formatMinor } from "@/frontend/format"
 import { CopyLink } from "./copy-link"
 import { LiveStatus } from "./live-status"
 import { resumePayment } from "./actions"
@@ -41,10 +41,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       throw error
     })
 
-  const usd = `${(order.price.minor / 100).toFixed(2)} ${displayCurrency(order.price.currency)}`
-  const egp = `${(order.egp.minor / 100).toFixed(2)} ${order.egp.currency}`
+  const usd = `${formatMinor(order.price.value, order.price.currency)} ${displayCurrency(order.price.currency)}`
+  const egp = `${formatMinor(order.egp.value, order.egp.currency)} ${order.egp.currency}`
   const currency = t(locale, "common.currency")
-  const discount = order.discountEgp === null ? "" : `${(order.discountEgp.minor / 100).toFixed(2)} ${currency}`
+  const discount = order.discountEgp === null ? "" : `${formatMinor(order.discountEgp.value, order.discountEgp.currency)} ${currency}`
   const monogram = (order.playerName ?? "").trim().charAt(0).toUpperCase() || "?"
   const current = rank[order.status]
   const stepState = (index: number) =>

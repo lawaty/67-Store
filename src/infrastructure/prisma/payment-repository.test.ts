@@ -10,7 +10,7 @@ function makePayment() {
     orderId: "order-1",
     provider: "PAYMOB",
     providerReference: "ref-1",
-    amount: money(1000, "USD"),
+    amount: money(10000, "USD"),
     status: "PENDING",
   })
 }
@@ -20,6 +20,7 @@ function makeDb() {
     payment: {
       create: vi.fn(),
       findUnique: vi.fn(),
+      findFirst: vi.fn(),
       findMany: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn(),
@@ -42,25 +43,27 @@ describe("createPrismaPaymentRepository.saveIfAbsent", () => {
       data: {
         id: p.id,
         orderId: p.orderId,
+        checkoutId: null,
         provider: p.provider,
         providerReference: p.providerReference,
-        amountMinor: p.amount.minor,
+        amountValue: 1000,
         currency: p.amount.currency,
         status: p.status,
       },
     })
   })
 
-  it("returns false on P2002 when existing row matches orderId and provider", async () => {
+  it("returns false on P2002 when existing row matches owner and provider", async () => {
     const db = makeDb()
     const p = makePayment()
     ;(db.payment.create as ReturnType<typeof vi.fn>).mockRejectedValue({ code: "P2002" })
     ;(db.payment.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
       id: "other-id",
       orderId: "order-1",
+      checkoutId: null,
       provider: "PAYMOB",
       providerReference: "ref-1",
-      amountMinor: 1000,
+      amountValue: 1000,
       currency: "USD",
       status: "PENDING",
     })
@@ -72,7 +75,7 @@ describe("createPrismaPaymentRepository.saveIfAbsent", () => {
     expect(db.payment.findUnique).toHaveBeenCalledWith({ where: { providerReference: p.providerReference } })
   })
 
-  it("rethrows on P2002 when existing row has different orderId or provider", async () => {
+  it("rethrows on P2002 when existing row has different owner or provider", async () => {
     const db = makeDb()
     const p = makePayment()
     const error = { code: "P2002" }
@@ -80,9 +83,10 @@ describe("createPrismaPaymentRepository.saveIfAbsent", () => {
     ;(db.payment.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
       id: "other-id",
       orderId: "order-2",
+      checkoutId: null,
       provider: "CRYPTO",
       providerReference: "ref-1",
-      amountMinor: 1000,
+      amountValue: 1000,
       currency: "USD",
       status: "PENDING",
     })
@@ -114,5 +118,32 @@ describe("createPrismaPaymentRepository.saveIfAbsent", () => {
       where: { status: "PENDING", createdAt: { lt: date } },
       data: { status: "EXPIRED" },
     })
+  })
+
+  it("findByCheckoutId returns the latest payment for the checkout", async () => {
+    const db = makeDb()
+    ;(db.payment.findFirst as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: "pay-1",
+      orderId: null,
+      checkoutId: "chk-1",
+      provider: "PAYMOB",
+      providerReference: "ref-1",
+      amountValue: 1000,
+      currency: "USD",
+      status: "PENDING",
+    })
+    const repo = createPrismaPaymentRepository(db)
+
+    await expect(repo.findByCheckoutId("chk-1")).resolves.toEqual(
+      payment({
+        id: "pay-1",
+        checkoutId: "chk-1",
+        provider: "PAYMOB",
+        providerReference: "ref-1",
+        amount: money(10000, "USD"),
+        status: "PENDING",
+      }),
+    )
+    expect(db.payment.findFirst).toHaveBeenCalledWith({ where: { checkoutId: "chk-1" }, orderBy: { createdAt: "desc" } })
   })
 })

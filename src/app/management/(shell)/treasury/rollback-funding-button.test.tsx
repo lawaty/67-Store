@@ -22,7 +22,7 @@ afterEach(() => {
 
 describe("RollbackFundingButton", () => {
   it("renders trigger with trash icon and تراجع label", () => {
-    const { container } = render(<RollbackFundingButton id="f1" usdtMilli={100000} />)
+    const { container } = render(<RollbackFundingButton id="f1" usdtValue={100000} />)
 
     const trigger = screen.getByRole("button", { name: "تراجع" })
     expect(trigger.className).toContain("btn btn-secondary")
@@ -32,7 +32,7 @@ describe("RollbackFundingButton", () => {
   })
 
   it("renders dialog title, formatted USDT amount and warning message", () => {
-    render(<RollbackFundingButton id="f1" usdtMilli={100000} />)
+    render(<RollbackFundingButton id="f1" usdtValue={100000} />)
 
     expect(document.body.textContent).toContain("تراجع عن التمويل")
     expect(document.body.textContent).toContain(formatUsdtMilli(100000))
@@ -41,7 +41,7 @@ describe("RollbackFundingButton", () => {
   })
 
   it("renders hidden id and a confirm form submit button", () => {
-    const { container } = render(<RollbackFundingButton id="f1" usdtMilli={100000} />)
+    const { container } = render(<RollbackFundingButton id="f1" usdtValue={100000} />)
 
     const hidden = container.querySelector<HTMLInputElement>('input[type="hidden"][name="id"]')
     expect(hidden).not.toBeNull()

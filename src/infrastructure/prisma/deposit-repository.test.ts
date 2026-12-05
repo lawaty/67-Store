@@ -3,7 +3,7 @@ import type { PrismaClient } from "@prisma/client"
 import { createPrismaDepositRepository } from "./deposit-repository"
 
 function fakeDb(aggregateResult: {
-  _sum: { egpValueMinor: number | null; coins: number | null }
+  _sum: { egpValue: number | null; coins: number | null }
 }) {
   return {
     deposit: {
@@ -12,37 +12,37 @@ function fakeDb(aggregateResult: {
   } as unknown as PrismaClient
 }
 
-describe("createPrismaDepositRepository.coinWacEgpMinor", () => {
-  it("returns the weighted average (sum egpValueMinor / sum coins)", async () => {
+describe("createPrismaDepositRepository.coinWacEgpValue", () => {
+  it("returns the weighted average (sum egpValue / sum coins)", async () => {
     const repo = createPrismaDepositRepository(
-      fakeDb({ _sum: { egpValueMinor: 1_000_000, coins: 200 } })
+      fakeDb({ _sum: { egpValue: 1_000_000, coins: 200 } })
     )
-    await expect(repo.coinWacEgpMinor()).resolves.toBe(5000)
+    await expect(repo.coinWacEgpValue()).resolves.toBe(5000)
   })
 
-  it("rounds half-up to the nearest EGP minor per coin", async () => {
+  it("rounds half-up to the nearest EGP value per coin", async () => {
     // 100 / 3 = 33.333... -> 33
     const down = createPrismaDepositRepository(
-      fakeDb({ _sum: { egpValueMinor: 100, coins: 3 } })
+      fakeDb({ _sum: { egpValue: 100, coins: 3 } })
     )
-    await expect(down.coinWacEgpMinor()).resolves.toBe(33)
+    await expect(down.coinWacEgpValue()).resolves.toBe(33)
 
     // 101 / 2 = 50.5 -> 51 (half-up)
     const up = createPrismaDepositRepository(
-      fakeDb({ _sum: { egpValueMinor: 101, coins: 2 } })
+      fakeDb({ _sum: { egpValue: 101, coins: 2 } })
     )
-    await expect(up.coinWacEgpMinor()).resolves.toBe(51)
+    await expect(up.coinWacEgpValue()).resolves.toBe(51)
   })
 
   it("returns 0 when there are no coins", async () => {
     const zeroCoins = createPrismaDepositRepository(
-      fakeDb({ _sum: { egpValueMinor: 1_000, coins: 0 } })
+      fakeDb({ _sum: { egpValue: 1_000, coins: 0 } })
     )
-    await expect(zeroCoins.coinWacEgpMinor()).resolves.toBe(0)
+    await expect(zeroCoins.coinWacEgpValue()).resolves.toBe(0)
 
     const nullSums = createPrismaDepositRepository(
-      fakeDb({ _sum: { egpValueMinor: null, coins: null } })
+      fakeDb({ _sum: { egpValue: null, coins: null } })
     )
-    await expect(nullSums.coinWacEgpMinor()).resolves.toBe(0)
+    await expect(nullSums.coinWacEgpValue()).resolves.toBe(0)
   })
 })

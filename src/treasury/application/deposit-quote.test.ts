@@ -20,112 +20,114 @@ function createSettings(initial: Record<string, string> = {}): SettingsRepositor
 
 function createQuote(overrides: {
   settings?: SettingsRepository
-  wacEgpMinor?: number
+  wacEgpValue?: number
   coinSupply?: CoinSupplyRepository
   recordedUsdt?: () => Promise<number>
-  coinValueMinor?: () => Promise<number>
+  coinValue?: () => Promise<number>
+  liveUsdtValue?: () => Promise<number | null>
 } = {}) {
   return createQuoteDeposit({
     treasury: {
       snapshot: async () => ({
-        usdtMilli: 0,
-        basisEgpMinor: 0,
-        wacEgpMinor: overrides.wacEgpMinor ?? 5000,
+        usdtValue: 0,
+        basisEgpValue: 0,
+        wacEgpValue: overrides.wacEgpValue ?? 5000,
       }),
     } as Pick<TreasuryService, "snapshot">,
     coinSupply: overrides.coinSupply ?? { totalCoins: async () => 0 },
     recordedUsdt: overrides.recordedUsdt ?? (async () => 10000),
+    liveUsdtValue: overrides.liveUsdtValue ?? (async () => null),
     settings: overrides.settings ?? createSettings(),
-    coinValueMinor: overrides.coinValueMinor ?? (async () => 100),
+    coinValue: overrides.coinValue ?? (async () => 100),
   })
 }
 
 describe("quoteDeposit", () => {
   it("EGP amount -> correct rate/coins/egpValue", async () => {
     const quote = createQuote()
-    const outcome = await quote({ currency: "EGP", amountMinor: 10000 })
+    const outcome = await quote({ currency: "EGP", amountValue: 10000 })
     expect(outcome).toEqual({
       ok: true,
       quote: {
         currency: "EGP",
-        amountMinor: 10000,
-        rateMinor: 5000,
+        amountValue: 10000,
+        rateValue: 5000,
         coins: 2,
-        wacEgpMinor: 5000,
-        egpValueMinor: 10000,
-        coinValueMinor: 100,
+        wacEgpValue: 5000,
+        egpValue: 10000,
+        coinValue: 100,
       },
     })
   })
 
   it("USD amount -> correct rate/coins and EGP book value from the manual rate", async () => {
     const quote = createQuote()
-    const outcome = await quote({ currency: "USD", amountMinor: 200 })
+    const outcome = await quote({ currency: "USD", amountValue: 200 })
     expect(outcome).toEqual({
       ok: true,
       quote: {
         currency: "USD",
-        amountMinor: 200,
-        rateMinor: 100,
+        amountValue: 200,
+        rateValue: 100,
         coins: 2,
-        wacEgpMinor: 5000,
-        egpValueMinor: 9700,
-        coinValueMinor: 100,
+        wacEgpValue: 5000,
+        egpValue: 9700,
+        coinValue: 100,
       },
     })
   })
 
   it("SAR deposit records EGP value from reserved coin USDT and EGP rate", async () => {
     const quote = createQuote({ settings: createSettings({ "rate:egp": "50" }) })
-    const outcome = await quote({ currency: "SAR", amountMinor: 375 })
+    const outcome = await quote({ currency: "SAR", amountValue: 375 })
     expect(outcome).toEqual({
       ok: true,
       quote: {
         currency: "SAR",
-        amountMinor: 375,
-        rateMinor: 375,
+        amountValue: 375,
+        rateValue: 375,
         coins: 1,
-        wacEgpMinor: 5000,
-        egpValueMinor: 5000,
-        coinValueMinor: 100,
+        wacEgpValue: 5000,
+        egpValue: 5000,
+        coinValue: 100,
       },
     })
   })
 
   it("remainder rounds down and can yield 0 coins -> amount", async () => {
     const quote = createQuote()
-    const outcome = await quote({ currency: "EGP", amountMinor: 1000 })
+    const outcome = await quote({ currency: "EGP", amountValue: 1000 })
     expect(outcome).toEqual({ ok: false, error: "amount" })
   })
 
   it("amount <= 0/non-integer -> amount", async () => {
     const quote = createQuote()
-    expect(await quote({ currency: "EGP", amountMinor: 0 })).toEqual({ ok: false, error: "amount" })
-    expect(await quote({ currency: "EGP", amountMinor: -100 })).toEqual({ ok: false, error: "amount" })
-    expect(await quote({ currency: "EGP", amountMinor: 100.5 })).toEqual({ ok: false, error: "amount" })
-    expect(await quote({ currency: "EGP", amountMinor: NaN })).toEqual({ ok: false, error: "amount" })
+    expect(await quote({ currency: "EGP", amountValue: 0 })).toEqual({ ok: false, error: "amount" })
+    expect(await quote({ currency: "EGP", amountValue: -100 })).toEqual({ ok: false, error: "amount" })
+    expect(await quote({ currency: "EGP", amountValue: 100.5 })).toEqual({ ok: false, error: "amount" })
+    expect(await quote({ currency: "EGP", amountValue: NaN })).toEqual({ ok: false, error: "amount" })
   })
 
   it("invalid currency -> amount", async () => {
     const quote = createQuote()
-    const outcome = await quote({ currency: "EUR" as any, amountMinor: 10000 })
+    const outcome = await quote({ currency: "EUR" as any, amountValue: 10000 })
     expect(outcome).toEqual({ ok: false, error: "amount" })
   })
 
   it("rate error", async () => {
-    // Force readDepositRate to throw RangeError by making wacEgpMinor NaN via treasury snapshot
-    const quote = createQuote({ wacEgpMinor: NaN as any })
-    const outcome = await quote({ currency: "EGP", amountMinor: 10000 })
+    // Force readDepositRate to throw RangeError by making wacEgpValue NaN via treasury snapshot
+    const quote = createQuote({ wacEgpValue: NaN as any })
+    const outcome = await quote({ currency: "EGP", amountValue: 10000 })
     expect(outcome).toEqual({ ok: false, error: "rate" })
   })
 
-  it("coinValueMinor RangeError -> rate", async () => {
+  it("coinValue RangeError -> rate", async () => {
     const quote = createQuote({
-      coinValueMinor: async () => {
+      coinValue: async () => {
         throw new RangeError()
       },
     })
-    const outcome = await quote({ currency: "EGP", amountMinor: 10000 })
+    const outcome = await quote({ currency: "EGP", amountValue: 10000 })
     expect(outcome).toEqual({ ok: false, error: "rate" })
   })
 
@@ -135,7 +137,7 @@ describe("quoteDeposit", () => {
         throw new Error("snapshot down")
       },
     })
-    const outcome = await quote({ currency: "EGP", amountMinor: 10000 })
+    const outcome = await quote({ currency: "EGP", amountValue: 10000 })
     expect(outcome).toEqual({ ok: false, error: "balance" })
   })
 
@@ -147,30 +149,53 @@ describe("quoteDeposit", () => {
         },
       },
     })
-    const outcome = await quote({ currency: "EGP", amountMinor: 10000 })
+    const outcome = await quote({ currency: "EGP", amountValue: 10000 })
     expect(outcome).toEqual({ ok: false, error: "balance" })
   })
 
   it("insufficient coverage -> coverage", async () => {
     const quote = createQuote({ recordedUsdt: async () => 0 })
-    const outcome = await quote({ currency: "EGP", amountMinor: 10000 })
+    const outcome = await quote({ currency: "EGP", amountValue: 10000 })
     expect(outcome).toEqual({ ok: false, error: "coverage" })
   })
 
   it("rejects a quote that exceeds available USDT even if live balance would fit", async () => {
     const quote = createQuote({ recordedUsdt: async () => 100 })
-    // 10000 EGP at 5000/coin => 2 coins = 200 USDT minor, available 100 => rejected
-    const outcome = await quote({ currency: "EGP", amountMinor: 10000 })
+    // 10000 EGP at 5000/coin => 2 coins = 200 USDT value, available 100 => rejected
+    const outcome = await quote({ currency: "EGP", amountValue: 10000 })
     expect(outcome).toEqual({ ok: false, error: "coverage" })
   })
 
   it("accepts a quote within available USDT", async () => {
     const quote = createQuote()
-    const outcome = await quote({ currency: "EGP", amountMinor: 10000 })
+    const outcome = await quote({ currency: "EGP", amountValue: 10000 })
     expect(outcome.ok).toBe(true)
     if (outcome.ok) {
       expect(outcome.quote.coins).toBe(2)
     }
+  })
+
+  it("rejects a quote when available exceeds the live total", async () => {
+    const quote = createQuote({ recordedUsdt: async () => 1000, liveUsdtValue: async () => 100 })
+    const outcome = await quote({ currency: "EGP", amountValue: 10000 })
+    expect(outcome).toEqual({ ok: false, error: "coverage" })
+  })
+
+  it("accepts a quote when the live total covers it", async () => {
+    const quote = createQuote({ recordedUsdt: async () => 10000, liveUsdtValue: async () => 10000 })
+    const outcome = await quote({ currency: "EGP", amountValue: 10000 })
+    expect(outcome.ok).toBe(true)
+  })
+
+  it("falls back to available when the live balance read fails", async () => {
+    const quote = createQuote({
+      recordedUsdt: async () => 10000,
+      liveUsdtValue: async () => {
+        throw new Error("live down")
+      },
+    })
+    const outcome = await quote({ currency: "EGP", amountValue: 10000 })
+    expect(outcome.ok).toBe(true)
   })
 })
 
@@ -178,23 +203,23 @@ describe("depositFromQuote", () => {
   it("produces the exact Deposit", () => {
     const quote: DepositQuote = {
       currency: "EGP",
-      amountMinor: 10000,
-      rateMinor: 5000,
+      amountValue: 10000,
+      rateValue: 5000,
       coins: 2,
-      wacEgpMinor: 5000,
-      egpValueMinor: 10000,
-      coinValueMinor: 100,
+      wacEgpValue: 5000,
+      egpValue: 10000,
+      coinValue: 100,
     }
     const d = depositFromQuote({ id: "d1", clientId: "c1", createdAt: "now", quote })
     expect(d).toEqual({
       id: "d1",
       clientId: "c1",
       currency: "EGP",
-      amountMinor: 10000,
-      rateMinor: 5000,
+      amountValue: 10000,
+      rateValue: 5000,
       coins: 2,
-      wacEgpMinor: 5000,
-      egpValueMinor: 10000,
+      wacEgpValue: 5000,
+      egpValue: 10000,
       createdAt: "now",
     })
   })
@@ -202,12 +227,12 @@ describe("depositFromQuote", () => {
   it("validates via the domain factory", () => {
     const quote: DepositQuote = {
       currency: "EGP",
-      amountMinor: 10000,
-      rateMinor: 5000,
+      amountValue: 10000,
+      rateValue: 5000,
       coins: 2,
-      wacEgpMinor: 5000,
-      egpValueMinor: 10000,
-      coinValueMinor: 100,
+      wacEgpValue: 5000,
+      egpValue: 10000,
+      coinValue: 100,
     }
     expect(() => depositFromQuote({ id: "", clientId: "c1", createdAt: "now", quote })).toThrow(RangeError)
     expect(() => depositFromQuote({ id: "d1", clientId: "  ", createdAt: "now", quote })).toThrow(RangeError)

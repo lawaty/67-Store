@@ -4,16 +4,53 @@
  */
 import { Client } from "@/accounts"
 import { Product } from "@/catalogue"
-import { Markup } from "../domain/pricing"
+import { type ProductPricing } from "../domain/product-pricing"
+import { Markup, type MarkupLayer } from "../domain/pricing"
 import { Player } from "../domain/player"
 import { Order, order } from "../domain/order"
 import { OrderRepository } from "../ports/order-repository"
-import { quote } from "../domain/quote"
 import { PromoRepository } from "@/promos"
-import { PromoCode, discountFor } from "@/promos"
-import { money } from "../../shared/money"
 import { usdtMilliFromUsdMinor } from "@/shared/usdt"
-import { cogsEgpMinor } from "@/treasury"
+import { cogsEgpValue } from "@/treasury"
+import { OrderSource } from "../domain/order-source"
+import { quoteOrder } from "./quote-order"
+
+export type ConfirmedSellPrice = {
+  readonly levelKey: string
+  readonly priceValue: number
+  readonly reserveValue: number
+  readonly profitValue: number
+  readonly currency: string
+}
+
+export type AllocatedPromo = {
+  readonly promoCodeId: string
+  readonly discountValue: number
+}
+
+export type PlaceOrderInput = {
+  client: Client
+  product: Product
+  player: Player
+  markup: Markup
+  coinValue: number
+  promoCode: string | null
+  allocatedPromo?: AllocatedPromo
+  profileId: string
+  playerName?: string | null
+  termsVersion?: string | null
+  termsAcceptedAt?: string | null
+  source?: OrderSource
+  pricing?: {
+    readonly layer: MarkupLayer
+    readonly formula: ProductPricing
+    readonly guardPercent: number
+    readonly maxEffectivePercent: number
+  } | null
+  confirmedSellPrice?: ConfirmedSellPrice | null
+  checkoutId?: string
+}
+
 export function createPlaceOrder(deps: {
   orders: OrderRepository
   newId: () => string
@@ -21,43 +58,24 @@ export function createPlaceOrder(deps: {
   promos: PromoRepository
   now: () => string
   wac: () => Promise<number>
-  }): (input: {
-    client: Client
-    product: Product
-    player: Player
-    markup: Markup
-    coinValueMinor: number
-    promoCode: string | null
-    profileId: string
-    playerName?: string | null
-    termsVersion?: string | null
-    termsAcceptedAt?: string | null
-  }) => Promise<{
+}): (input: PlaceOrderInput) => Promise<{
   order: Order
   promoError: "unknown" | "inactive" | "expired" | "exhausted" | null
 }> {
-  return async (input: {
-    client: Client
-    product: Product
-    player: Player
-    markup: Markup
-    coinValueMinor: number
-    promoCode: string | null
-    profileId: string
-    playerName?: string | null
-    termsVersion?: string | null
-    termsAcceptedAt?: string | null
-  }): Promise<{
+  return async (input: PlaceOrderInput): Promise<{
     order: Order
     promoError: "unknown" | "inactive" | "expired" | "exhausted" | null
   }> => {
-    const id = deps.newId()
-    const price = quote(input.product.cost, input.markup)
+    if (input.promoCode !== null && input.allocatedPromo !== undefined) {
+      throw new RangeError("promoCode cannot be combined with allocatedPromo")
+    }
 
-    let promo: PromoCode | null = null
+    const id = deps.newId()
+
+    let resolvedPromo: import("@/promos").PromoCode | null = null
     let promoError: "unknown" | "inactive" | "expired" | "exhausted" | null = null
 
-    if (input.promoCode !== null) {
+    if (input.allocatedPromo === undefined && input.promoCode !== null) {
       const result = await deps.promos.redeem({
         code: input.promoCode,
         orderId: id,
@@ -65,29 +83,42 @@ export function createPlaceOrder(deps: {
         now: deps.now(),
       })
       if (result.ok) {
-        promo = result.promo
+        resolvedPromo = result.promo
       } else {
         promoError = result.reason
       }
     }
 
-    let finalPrice = price
-    let discountMinor: number | undefined
-    let promoCodeId: string | null | undefined
+    const quoted = quoteOrder({
+      product: input.product,
+      markup: input.markup,
+      promo: resolvedPromo,
+      discountOverride:
+        input.allocatedPromo !== undefined
+          ? { value: input.allocatedPromo.discountValue, promoCodeId: input.allocatedPromo.promoCodeId }
+          : undefined,
+      pricing: input.pricing
+        ? {
+            layer: input.pricing.layer,
+            formula: input.pricing.formula,
+            guardPercent: input.pricing.guardPercent,
+            maxEffectivePercent: input.pricing.maxEffectivePercent,
+          }
+        : undefined,
+      confirmedSellPrice: input.confirmedSellPrice ?? null,
+    })
 
-    if (promo !== null) {
-      const discount = discountFor({ price, cost: input.product.cost, promo })
-      finalPrice = money(price.minor - discount.minor, price.currency)
-      discountMinor = discount.minor
-      promoCodeId = promo.id
-    }
-
-    const wacEgpMinor = await deps.wac()
-    const cogsEgpMinorValue = cogsEgpMinor(
-      usdtMilliFromUsdMinor(input.product.cost.minor),
-      wacEgpMinor,
+    const wacEgpValue = await deps.wac()
+    const cogsEgpAmount = cogsEgpValue(
+      usdtMilliFromUsdMinor(input.product.cost.value),
+      wacEgpValue,
     )
-    const tradingMarginMinor = finalPrice.minor - input.product.cost.minor
+    const confirmed = input.confirmedSellPrice ?? null
+    const tradingMarginValue = quoted.finalPrice.value - input.product.cost.value
+    const otherValue =
+      confirmed !== null
+        ? confirmed.priceValue - input.product.cost.value - confirmed.reserveValue - confirmed.profitValue
+        : null
 
     const o = order({
       id,
@@ -96,19 +127,27 @@ export function createPlaceOrder(deps: {
       client: input.client,
       product: input.product,
       player: input.player,
-      price: finalPrice,
-      costMinor: input.product.cost.minor,
-      costUsdtMilli: null,
-      discountMinor,
-      promoCodeId,
+      price: quoted.finalPrice,
+      costValue: input.product.cost.value,
+      costUsdtValue: null,
+      discountValue: quoted.discountValue,
+      promoCodeId: quoted.promoCodeId,
       playerName: input.playerName,
-      wacEgpMinor,
-      cogsEgpMinor: cogsEgpMinorValue,
-      tradingMarginMinor,
-      coinValueMinor: input.coinValueMinor,
-      markupBasisPoints: input.markup.basisPoints,
+      wacEgpValue,
+      cogsEgpValue: cogsEgpAmount,
+      tradingMarginValue,
+      coinValue: input.coinValue,
+      markupPercent: input.markup.percent,
       termsVersion: input.termsVersion,
       termsAcceptedAt: input.termsAcceptedAt,
+      source: input.source,
+      checkoutId: input.checkoutId,
+      pricingTrace: quoted.pricingTrace,
+      guardSurchargeValue: quoted.guardSurchargeValue,
+      sellPriceLevelKey: confirmed?.levelKey ?? null,
+      reserveShareValue: confirmed?.reserveValue ?? null,
+      profitShareValue: confirmed?.profitValue ?? null,
+      otherValue,
     })
     await deps.orders.save(o)
     return { order: o, promoError }

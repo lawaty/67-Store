@@ -26,9 +26,10 @@ flowchart TD
 
 ## Port and reader
 
-- Port/cached reader: `src/backoffice/p2p-rate.ts` defines `P2pRate` (`egpPerUsdtMinor`, `fetchedAt`, `source`, `stale`), `P2pQuoteProvider`, and `createP2pRateReader` with an in-process TTL cache that follows the configured sync interval (default 300 seconds / 5 minutes, minimum 300 seconds, maximum 10,800 seconds). A stored `300` is honored as 300.
-- The scheduled P2P job writes the persisted current market price to `rate:usdt:p2p:last` (`writeP2pLastKnown`) and appends `rate:usdt:p2p:history` on every successful Binance fetch. The dashboard top bar and sidebar read the persisted last-known via `readP2pLatestRate`; the dashboard chart uses history. `createP2pRateReader().read()` remains the job's fetch path and the bootstrap fallback when no persisted price exists.
-- On a fresh quote, the reader stores it in cache and auto-persists it as the last-known rate. On provider failure, it falls back to expired cache (stale) → manual settings key `rate:usdt:p2p` (settable via `/api/admin/settings`) → auto-persisted `rate:usdt:p2p:last` → unavailable. The dashboard renders an unavailable state on outage and never crashes.
+- Port/types: `src/treasury/ports/p2p-quote.ts` defines `P2pRate` (`egpPerUsdtValue`, `fetchedAt`, `source`, `stale`, optional per-method rates and `range`), `P2pQuote`, `P2pQuoteProvider.readQuote(options?)`, and `P2pRateError`. Rates and ranges are milli-EGP per 1 USDT.
+- Reader: `src/treasury/application/p2p-rate.ts` exports `createP2pRateReader({ provider, settings, tracking, now, ttlMs? })`. It keeps an in-process cache whose TTL follows the configured sync interval (default 300 seconds, minimum 300, maximum 10,800). A cache hit requires the same outlier sigma; a miss calls the provider.
+- On a fresh quote the reader updates the cache, writes the last-known price (`rate:usdt:p2p:last`), records a tracking sample, and returns a non-stale `binance-p2p` rate. On provider failure it falls back to the expired cache (stale `binance-p2p`) → the manual override `rate:usdt:p2p` (`settings:manual`) → the last-known `rate:usdt:p2p:last` (`settings:last-known`) → `null` (unavailable). The dashboard renders the unavailable state on outage and never crashes.
+- The scheduled job and dashboard read paths use `createP2pRateReader().read()`; the persisted dashboard read is `readP2pLatestRate(settings, nowIso)`, which returns the last-known rate and marks it stale when it is older than twice the sync interval.
 
 ## Binance P2P adapter
 
@@ -39,13 +40,13 @@ flowchart TD
 
 ## History and dashboard range
 
-Fresh quotes append to a 90-day hourly history keyed by UTC hour (`YYYY-MM-DDTHH:00:00.000Z`); the current hour is a point immediately when observed. At the default 3-hour sync interval the history appends at most 8 points per day. Observations in the same UTC hour accumulate into that hour's point: the hour's min/max widen and the cached observed-offers count with the price sum weight the hour's average. Legacy day-only points are still read and sort at the end of their day. The dashboard P2P card shows the range aggregated over the configured window in hours, default 24 hours. The observed-offers count is an internal cached value used to weight the average; it is not displayed.
+Fresh quotes append to the shared tracking table as a 90-day hourly history keyed by UTC hour (`YYYY-MM-DDTHH:00:00.000Z`); the current hour is a point immediately when observed. At the default 5-minute sync interval the reader fetches up to 12 times an hour, and those observations accumulate into that hour's single point, so the history holds at most 24 hourly points per day. Observations in the same UTC hour accumulate into that hour's point: the hour's min/max widen and the cached observed-offers count with the price sum weight the hour's average. The dashboard P2P card shows the range aggregated over the configured window in hours, default 24 hours. The observed-offers count is an internal cached value used to weight the average; it is not displayed.
 
 ## Settings keys
 
 - `rate:usdt:p2p`: manual override written via `/api/admin/settings`.
 - `rate:usdt:p2p:last`: auto-persisted after successful fetches by the reader.
-- `rate:usdt:p2p:window_hours`: dashboard aggregation window in hours (1-720, default 24); the legacy `rate:usdt:p2p:window_days` key is read as a fallback (days × 24) and deleted when the hours key is written.
+- `rate:usdt:p2p:window_hours`: dashboard aggregation window in hours (1-720, default 24); the `rate:usdt:p2p:window_days` key is read as a fallback (days × 24) and deleted when the hours key is written.
 - `rate:usdt:p2p:sync_interval_seconds`: reader sync interval, default 300 seconds (5 minutes), minimum 300 seconds, maximum 10,800 seconds. A stored `300` is honored as 300.
 
 ## Testing

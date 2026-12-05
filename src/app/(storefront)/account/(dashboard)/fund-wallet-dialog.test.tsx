@@ -36,10 +36,10 @@ describe("FundWalletDialog", () => {
       status: 200,
       json: async () => ({
         currency: "EGP",
-        amountMinor: 10000,
-        rateMinor: 5000,
+        amountValue: 10000,
+        rateValue: 5000,
         coins: 200,
-        egpValueMinor: 10000,
+        egpValue: 10000,
       }),
     })
     vi.stubGlobal("fetch", fetchMock)
@@ -51,7 +51,7 @@ describe("FundWalletDialog", () => {
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
-        expect.stringContaining("/api/account/fund?currency=EGP&amountMinor=10000"),
+        expect.stringContaining("/api/account/fund?currency=EGP&amountValue=10000"),
         expect.anything(),
       )
     })

@@ -43,40 +43,35 @@ export {
 }
 export const RECOMMENDED_P2P_SYNC_INTERVAL_SECONDS = 300
 
+export type P2pTrackingWindow = {
+  windowStart: Date
+  minValue: number
+  maxValue: number
+  avgValue: number
+  currentValue: number
+  sampleWeight: number
+  metadata: unknown
+}
+
+/** Rate fields kept as *Value for compatibility but values are milli-EGP per USDT. */
 export type P2pHistoryPoint = {
   readonly day: string
   readonly hour?: string
-  readonly egpPerUsdtMinor: number
-  readonly minEgpPerUsdtMinor?: number
-  readonly avgEgpPerUsdtMinor?: number
-  readonly maxEgpPerUsdtMinor?: number
+  readonly egpPerUsdtValue: number
+  readonly minEgpPerUsdtValue?: number
+  readonly avgEgpPerUsdtValue?: number
+  readonly maxEgpPerUsdtValue?: number
   readonly offerCount?: number
-  readonly priceSumMinor?: number
-  readonly stdDevEgpPerUsdtMinor?: number
+  readonly priceSumValue?: number
+  readonly stdDevEgpPerUsdtValue?: number
   readonly outlierCount?: number
   readonly lastObservedAt?: string
-}
-
-export function p2pHourKey(atIso: string): string | null {
-  if (typeof atIso !== "string") return null
-  const t = Date.parse(atIso)
-  if (Number.isNaN(t)) return null
-  const d = new Date(t)
-  const pad = (n: number) => String(n).padStart(2, "0")
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:00:00.000Z`
 }
 
 function isValidHourString(hour: unknown): hour is string {
   if (typeof hour !== "string") return false
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:00:00.000Z$/.test(hour)) return false
-  const t = Date.parse(hour)
-  if (Number.isNaN(t)) return false
-  // Hour must be 00-23 and match parsed components
-  const d = new Date(t)
-  if (d.getUTCHours() < 0 || d.getUTCHours() > 23) return false
-  if (d.getUTCMinutes() !== 0 || d.getUTCSeconds() !== 0 || d.getUTCMilliseconds() !== 0) return false
-  // Re-derive to ensure the string is the canonical bucket for its instant
-  return p2pHourKey(hour) === hour
+  return !Number.isNaN(Date.parse(hour))
 }
 
 function isPositiveSafeIntegerString(raw: string): boolean {
@@ -94,6 +89,7 @@ function isPositiveSafeIntegerString(raw: string): boolean {
   return true
 }
 
+
 export async function readP2pManualOverride(settings: SettingsRepository): Promise<number | null> {
   const raw = await settings.get(P2P_RATE_MANUAL_KEY)
   if (raw === null) {
@@ -106,12 +102,14 @@ export async function readP2pManualOverride(settings: SettingsRepository): Promi
   if (!isPositiveSafeIntegerString(trimmed)) {
     return null
   }
-  return Number(trimmed)
+  const n = Number(trimmed)
+  // Legacy stored values are ISO value (×10 to milli); new values are milli.
+  return n < 20000 ? n * 10 : n
 }
 
 export async function readP2pLastKnown(
   settings: SettingsRepository,
-): Promise<{ readonly minor: number; readonly at: string } | null> {
+): Promise<{ readonly value: number; readonly at: string } | null> {
   const raw = await settings.get(P2P_RATE_LAST_KEY)
   if (raw === null) {
     return null
@@ -129,44 +127,29 @@ export async function readP2pLastKnown(
     return null
   }
   const obj = parsed as Record<string, unknown>
-  if (!("minor" in obj) || !("at" in obj)) {
+  const value = obj.value
+  if (!("at" in obj)) {
     return null
   }
-  const minor = obj.minor
   const at = obj.at
-  if (typeof minor !== "number" || !Number.isInteger(minor)) {
+  if (typeof value !== "number" || !Number.isInteger(value)) {
     return null
   }
-  if (!Number.isSafeInteger(minor) || minor <= 0) {
+  if (!Number.isSafeInteger(value) || value <= 0) {
     return null
   }
   if (typeof at !== "string") {
     return null
   }
-  // basic ISO validation - try to parse
   const t = Date.parse(at)
   if (Number.isNaN(t)) {
     return null
   }
-  return { minor, at }
+  return { value, at }
 }
 
-export async function writeP2pLastKnown(settings: SettingsRepository, minor: number, at: string): Promise<void> {
-  await settings.set(P2P_RATE_LAST_KEY, JSON.stringify({ minor, at }))
-}
-
-function isValidDayString(day: string): boolean {
-  if (typeof day !== "string") {
-    return false
-  }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-    return false
-  }
-  const t = Date.parse(`${day}T00:00:00.000Z`)
-  if (Number.isNaN(t)) {
-    return false
-  }
-  return true
+export async function writeP2pLastKnown(settings: SettingsRepository, value: number, at: string): Promise<void> {
+  await settings.set(P2P_RATE_LAST_KEY, JSON.stringify({ value, at }))
 }
 
 function isPositiveSafeInteger(n: unknown): n is number {
@@ -187,6 +170,25 @@ function isPositiveSafeInteger(n: unknown): n is number {
 
 function isNonNegativeSafeInteger(n: unknown): n is number {
   return typeof n === "number" && Number.isInteger(n) && Number.isSafeInteger(n) && n >= 0
+}
+
+function asPositiveSafeInteger(n: unknown): number | null {
+  return isPositiveSafeInteger(n) ? n : null
+}
+
+function asNonNegativeSafeInteger(n: unknown): number | null {
+  return isNonNegativeSafeInteger(n) ? n : null
+}
+
+function isLegacyHistoryPoint(obj: Record<string, unknown>): boolean {
+  const rateFields = [obj.egpPerUsdtValue, obj.minEgpPerUsdtValue, obj.avgEgpPerUsdtValue, obj.maxEgpPerUsdtValue]
+  let max = 0
+  for (const value of rateFields) {
+    if (typeof value === "number" && Number.isFinite(value)) {
+      if (value > max) max = value
+    }
+  }
+  return max > 0 && max < 20000
 }
 
 export async function readP2pHistory(settings: SettingsRepository): Promise<readonly P2pHistoryPoint[]> {
@@ -212,56 +214,51 @@ export async function readP2pHistory(settings: SettingsRepository): Promise<read
       continue
     }
     const obj = item as Record<string, unknown>
-    if (!("day" in obj) || !("egpPerUsdtMinor" in obj)) {
+    if (!("day" in obj) || !("egpPerUsdtValue" in obj)) {
       continue
     }
     const day = obj.day
-    const egpPerUsdtMinor = obj.egpPerUsdtMinor
-    if (!isValidDayString(day as string)) {
+    const egpPerUsdtRaw = asPositiveSafeInteger(obj.egpPerUsdtValue)
+    if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00.000Z`))) {
       continue
     }
-    if (!isPositiveSafeInteger(egpPerUsdtMinor)) {
+    if (egpPerUsdtRaw === null) {
       continue
     }
+    const legacy = isLegacyHistoryPoint(obj)
+    const scale = legacy ? 10 : 1
     const point: {
       day: string
       hour?: string
-      egpPerUsdtMinor: number
-      minEgpPerUsdtMinor?: number
-      avgEgpPerUsdtMinor?: number
-      maxEgpPerUsdtMinor?: number
+      egpPerUsdtValue: number
+      minEgpPerUsdtValue?: number
+      avgEgpPerUsdtValue?: number
+      maxEgpPerUsdtValue?: number
       offerCount?: number
-      priceSumMinor?: number
-      stdDevEgpPerUsdtMinor?: number
+      priceSumValue?: number
+      stdDevEgpPerUsdtValue?: number
       outlierCount?: number
       lastObservedAt?: string
-    } = { day: day as string, egpPerUsdtMinor: egpPerUsdtMinor as number }
+    } = { day, egpPerUsdtValue: egpPerUsdtRaw * scale }
     if ("hour" in obj && obj.hour !== undefined && obj.hour !== null) {
       if (isValidHourString(obj.hour)) {
         point.hour = obj.hour
       }
     }
-    if (isPositiveSafeInteger(obj.minEgpPerUsdtMinor)) {
-      point.minEgpPerUsdtMinor = obj.minEgpPerUsdtMinor
-    }
-    if (isPositiveSafeInteger(obj.avgEgpPerUsdtMinor)) {
-      point.avgEgpPerUsdtMinor = obj.avgEgpPerUsdtMinor
-    }
-    if (isPositiveSafeInteger(obj.maxEgpPerUsdtMinor)) {
-      point.maxEgpPerUsdtMinor = obj.maxEgpPerUsdtMinor
-    }
-    if (isPositiveSafeInteger(obj.offerCount)) {
-      point.offerCount = obj.offerCount
-    }
-    if (isPositiveSafeInteger(obj.priceSumMinor)) {
-      point.priceSumMinor = obj.priceSumMinor
-    }
-    if (isNonNegativeSafeInteger(obj.stdDevEgpPerUsdtMinor)) {
-      point.stdDevEgpPerUsdtMinor = obj.stdDevEgpPerUsdtMinor
-    }
-    if (isNonNegativeSafeInteger(obj.outlierCount)) {
-      point.outlierCount = obj.outlierCount
-    }
+    const min = asPositiveSafeInteger(obj.minEgpPerUsdtValue)
+    if (min !== null) point.minEgpPerUsdtValue = min * scale
+    const avg = asPositiveSafeInteger(obj.avgEgpPerUsdtValue)
+    if (avg !== null) point.avgEgpPerUsdtValue = avg * scale
+    const max = asPositiveSafeInteger(obj.maxEgpPerUsdtValue)
+    if (max !== null) point.maxEgpPerUsdtValue = max * scale
+    const offerCount = asPositiveSafeInteger(obj.offerCount)
+    if (offerCount !== null) point.offerCount = offerCount
+    const priceSumValue = asPositiveSafeInteger(obj.priceSumValue)
+    if (priceSumValue !== null) point.priceSumValue = priceSumValue * scale
+    const stdDevEgpPerUsdtValue = asNonNegativeSafeInteger(obj.stdDevEgpPerUsdtValue)
+    if (stdDevEgpPerUsdtValue !== null) point.stdDevEgpPerUsdtValue = stdDevEgpPerUsdtValue * scale
+    const outlierCount = asNonNegativeSafeInteger(obj.outlierCount)
+    if (outlierCount !== null) point.outlierCount = outlierCount
     if (typeof obj.lastObservedAt === "string" && !Number.isNaN(Date.parse(obj.lastObservedAt))) {
       point.lastObservedAt = obj.lastObservedAt
     }
@@ -270,11 +267,7 @@ export async function readP2pHistory(settings: SettingsRepository): Promise<read
   return result
 }
 
-function getUtcDayMs(day: string): number {
-  return Date.parse(`${day}T00:00:00.000Z`)
-}
-
-function pointTimestampMs(p: P2pHistoryPoint): number {
+export function pointTimestampMs(p: P2pHistoryPoint): number {
   if (typeof p.lastObservedAt === "string" && !Number.isNaN(Date.parse(p.lastObservedAt))) {
     return Date.parse(p.lastObservedAt)
   }
@@ -282,225 +275,6 @@ function pointTimestampMs(p: P2pHistoryPoint): number {
     return Date.parse(p.hour)
   }
   return Date.parse(`${p.day}T23:59:59.999Z`)
-}
-
-export async function appendP2pHistory(
-  settings: SettingsRepository,
-  point: P2pHistoryPoint,
-  nowIso: string,
-): Promise<void> {
-  if (!isValidDayString(point.day)) {
-    return
-  }
-  if (!isPositiveSafeInteger(point.egpPerUsdtMinor)) {
-    return
-  }
-  if (typeof nowIso !== "string") {
-    return
-  }
-  const nowMs = Date.parse(nowIso)
-  if (Number.isNaN(nowMs)) {
-    return
-  }
-
-  // Validate optional incoming fields.
-  const incomingMin = isPositiveSafeInteger(point.minEgpPerUsdtMinor) ? point.minEgpPerUsdtMinor : undefined
-  const incomingAvg = isPositiveSafeInteger(point.avgEgpPerUsdtMinor) ? point.avgEgpPerUsdtMinor : undefined
-  const incomingMax = isPositiveSafeInteger(point.maxEgpPerUsdtMinor) ? point.maxEgpPerUsdtMinor : undefined
-  const incomingCount = isPositiveSafeInteger(point.offerCount) ? point.offerCount : undefined
-  const incomingSum = isPositiveSafeInteger(point.priceSumMinor) ? point.priceSumMinor : undefined
-  const incomingStdDev = isNonNegativeSafeInteger(point.stdDevEgpPerUsdtMinor) ? point.stdDevEgpPerUsdtMinor : undefined
-  const incomingOutlierCount = isNonNegativeSafeInteger(point.outlierCount) ? point.outlierCount : undefined
-  const incomingLastObservedAt =
-    typeof point.lastObservedAt === "string" && !Number.isNaN(Date.parse(point.lastObservedAt))
-      ? point.lastObservedAt
-      : undefined
-
-  const hasIncomingRange =
-    incomingMin !== undefined ||
-    incomingMax !== undefined ||
-    incomingAvg !== undefined ||
-    incomingCount !== undefined ||
-    incomingSum !== undefined ||
-    incomingStdDev !== undefined ||
-    incomingOutlierCount !== undefined
-
-  const incomingHour = isValidHourString(point.hour) ? point.hour : undefined
-  const bucketKey = incomingHour ?? point.day
-
-  const existing = await readP2pHistory(settings)
-
-  const map = new Map<string, P2pHistoryPoint>()
-  for (const p of existing) {
-    const key = isValidHourString(p.hour) ? p.hour : p.day
-    map.set(key, p)
-  }
-
-  const storedExisting = map.get(bucketKey)
-  // skip if incoming lastObservedAt is not newer than stored, but allow a
-  // ranged observation to upgrade a stored bare point at the same timestamp
-  if (
-    storedExisting !== undefined &&
-    incomingLastObservedAt !== undefined &&
-    typeof storedExisting.lastObservedAt === "string"
-  ) {
-    const incomingMs = Date.parse(incomingLastObservedAt)
-    const storedMs = Date.parse(storedExisting.lastObservedAt)
-    if (incomingMs < storedMs) {
-      return
-    }
-    if (incomingMs === storedMs) {
-      const storedHadRange =
-        storedExisting.minEgpPerUsdtMinor !== undefined ||
-        storedExisting.maxEgpPerUsdtMinor !== undefined ||
-        storedExisting.avgEgpPerUsdtMinor !== undefined ||
-        storedExisting.offerCount !== undefined ||
-        storedExisting.priceSumMinor !== undefined ||
-        storedExisting.stdDevEgpPerUsdtMinor !== undefined ||
-        storedExisting.outlierCount !== undefined
-      const allowUpgrade = !storedHadRange && hasIncomingRange
-      if (!allowUpgrade) {
-        return
-      }
-    }
-  }
-
-  const existingCount = storedExisting?.offerCount ?? 1
-  const existingSum =
-    storedExisting?.priceSumMinor ??
-    (storedExisting?.avgEgpPerUsdtMinor ?? storedExisting?.egpPerUsdtMinor ?? point.egpPerUsdtMinor) *
-      existingCount
-
-  let mergedMin: number | undefined
-  let mergedMax: number | undefined
-  let mergedCount: number | undefined
-  let mergedSum: number | undefined
-  let mergedAvg: number | undefined
-  let mergedOfferCount: number | undefined
-  let mergedPriceSum: number | undefined
-  let mergedStdDev: number | undefined
-  let mergedOutlierCount: number | undefined
-
-  if (hasIncomingRange) {
-    const eMin = storedExisting?.minEgpPerUsdtMinor
-    const iMin = incomingMin
-    if (eMin !== undefined && iMin !== undefined) {
-      mergedMin = Math.min(eMin, iMin)
-    } else if (iMin !== undefined) {
-      mergedMin = iMin
-    } else {
-      mergedMin = eMin
-    }
-
-    const eMax = storedExisting?.maxEgpPerUsdtMinor
-    const iMax = incomingMax
-    if (eMax !== undefined && iMax !== undefined) {
-      mergedMax = Math.max(eMax, iMax)
-    } else if (iMax !== undefined) {
-      mergedMax = iMax
-    } else {
-      mergedMax = eMax
-    }
-
-    const iCount = incomingCount ?? 1
-    const eCount = storedExisting !== undefined ? existingCount : 0
-    // If existing had no range, treat as one observation for count/sum purposes.
-    const existingHadRange =
-      storedExisting?.minEgpPerUsdtMinor !== undefined ||
-      storedExisting?.maxEgpPerUsdtMinor !== undefined ||
-      storedExisting?.avgEgpPerUsdtMinor !== undefined ||
-      storedExisting?.offerCount !== undefined ||
-      storedExisting?.priceSumMinor !== undefined ||
-      storedExisting?.stdDevEgpPerUsdtMinor !== undefined ||
-      storedExisting?.outlierCount !== undefined
-    const effectiveExistingCount = storedExisting !== undefined ? (existingHadRange ? existingCount : 1) : 0
-    const effectiveExistingSum = storedExisting !== undefined
-      ? (existingHadRange
-          ? existingSum
-          : (storedExisting.avgEgpPerUsdtMinor ?? storedExisting.egpPerUsdtMinor ?? point.egpPerUsdtMinor) * 1)
-      : 0
-    const iSum = incomingSum ?? (incomingAvg ?? point.egpPerUsdtMinor) * iCount
-    const existingAvg = effectiveExistingCount > 0 ? effectiveExistingSum / effectiveExistingCount : 0
-    const incomingAvgForMerge = iSum / iCount
-
-    mergedCount = effectiveExistingCount + iCount
-    mergedSum = effectiveExistingSum + iSum
-    if (mergedCount > 0) {
-      mergedAvg = Math.floor(mergedSum / mergedCount + 0.5)
-    }
-    mergedOfferCount = mergedCount
-    mergedPriceSum = mergedSum
-
-    const eOutliers = isNonNegativeSafeInteger(storedExisting?.outlierCount) ? storedExisting.outlierCount : 0
-    const iOutliers = incomingOutlierCount ?? 0
-    if (storedExisting?.outlierCount !== undefined || incomingOutlierCount !== undefined) {
-      mergedOutlierCount = eOutliers + iOutliers
-    }
-
-    const hasSigma = storedExisting?.stdDevEgpPerUsdtMinor !== undefined || incomingStdDev !== undefined
-    if (hasSigma && mergedCount > 0 && mergedAvg !== undefined) {
-      const eSigma = isNonNegativeSafeInteger(storedExisting?.stdDevEgpPerUsdtMinor) ? storedExisting.stdDevEgpPerUsdtMinor : 0
-      const iSigma = incomingStdDev ?? 0
-      const variance =
-        (effectiveExistingCount * (eSigma * eSigma + (existingAvg - mergedAvg) * (existingAvg - mergedAvg)) +
-          iCount * (iSigma * iSigma + (incomingAvgForMerge - mergedAvg) * (incomingAvgForMerge - mergedAvg))) /
-        mergedCount
-      mergedStdDev = Math.floor(Math.sqrt(variance) + 0.5)
-    }
-  } else {
-    // preserve existing range
-    mergedMin = storedExisting?.minEgpPerUsdtMinor
-    mergedMax = storedExisting?.maxEgpPerUsdtMinor
-    mergedAvg = storedExisting?.avgEgpPerUsdtMinor
-    mergedOfferCount = storedExisting?.offerCount
-    mergedPriceSum = storedExisting?.priceSumMinor
-    mergedStdDev = storedExisting?.stdDevEgpPerUsdtMinor
-    mergedOutlierCount = storedExisting?.outlierCount
-  }
-
-  const stored: {
-    day: string
-    hour?: string
-    egpPerUsdtMinor: number
-    minEgpPerUsdtMinor?: number
-    avgEgpPerUsdtMinor?: number
-    maxEgpPerUsdtMinor?: number
-    offerCount?: number
-    priceSumMinor?: number
-    stdDevEgpPerUsdtMinor?: number
-    outlierCount?: number
-    lastObservedAt?: string
-  } = { day: point.day, egpPerUsdtMinor: point.egpPerUsdtMinor }
-
-  const storedHour = incomingHour ?? (storedExisting !== undefined && isValidHourString(storedExisting.hour) ? storedExisting.hour : undefined)
-  if (storedHour !== undefined) stored.hour = storedHour
-
-  if (mergedMin !== undefined) stored.minEgpPerUsdtMinor = mergedMin
-  if (mergedAvg !== undefined) stored.avgEgpPerUsdtMinor = mergedAvg
-  if (mergedMax !== undefined) stored.maxEgpPerUsdtMinor = mergedMax
-  if (mergedOfferCount !== undefined) stored.offerCount = mergedOfferCount
-  if (mergedPriceSum !== undefined) stored.priceSumMinor = mergedPriceSum
-  if (mergedStdDev !== undefined) stored.stdDevEgpPerUsdtMinor = mergedStdDev
-  if (mergedOutlierCount !== undefined) stored.outlierCount = mergedOutlierCount
-  if (incomingLastObservedAt !== undefined) {
-    stored.lastObservedAt = incomingLastObservedAt
-  } else if (storedExisting?.lastObservedAt !== undefined) {
-    stored.lastObservedAt = storedExisting.lastObservedAt
-  }
-
-  map.set(bucketKey, stored)
-
-  const all = Array.from(map.values()).sort((a, b) => pointTimestampMs(a) - pointTimestampMs(b))
-
-  const cutoffMs = nowMs - 90 * 24 * 60 * 60 * 1000
-  const filtered = all.filter((p) => {
-    // Prune by timestamp; fall back to day cutoff for points whose timestamp
-    // resolution would otherwise keep a day point just inside the window.
-    // Legacy day points use end-of-day timestamp via pointTimestampMs.
-    return pointTimestampMs(p) >= cutoffMs
-  })
-
-  await settings.set(P2P_RATE_HISTORY_KEY, JSON.stringify(filtered))
 }
 
 // Settings helpers
@@ -641,27 +415,9 @@ export async function writeP2pSettings(
   await writeP2pOutlierSigma(settings, input.outlierSigma)
 }
 
-// Aliases
-export const saveP2pSettings = writeP2pSettings
-export const readP2pWindowRange = async (
-  settings: SettingsRepository,
-  windowHours: number,
-  nowIso: string = new Date().toISOString(),
-): Promise<import("@/treasury/ports/p2p-quote").P2pPriceRange | null> => {
-  const n =
-    Number.isSafeInteger(windowHours) && windowHours >= MIN_P2P_WINDOW_HOURS && windowHours <= MAX_P2P_WINDOW_HOURS
-      ? windowHours
-      : DEFAULT_P2P_WINDOW_HOURS
-  const nowMsParsed = Date.parse(nowIso)
-  const nowMs = Number.isNaN(nowMsParsed) ? Date.now() : nowMsParsed
-  const lowerMs = nowMs - n * 3600000
-  const upperMs = nowMs + 60_000
-  const history = await readP2pHistory(settings)
-  const slice = history.filter((p) => {
-    const ts = pointTimestampMs(p)
-    return ts >= lowerMs && ts <= upperMs
-  })
-
+export function aggregateP2pWindowRange(
+  points: readonly P2pHistoryPoint[],
+): import("@/treasury/ports/p2p-quote").P2pPriceRange | null {
   let min: number | undefined
   let max: number | undefined
   let count = 0
@@ -669,24 +425,40 @@ export const readP2pWindowRange = async (
   let outlierCount = 0
   let hasSigma = false
   const components: Array<{ n: number; avg: number; sigma: number }> = []
-  for (const p of slice) {
-    if (isPositiveSafeInteger(p.minEgpPerUsdtMinor)) {
-      min = min === undefined ? p.minEgpPerUsdtMinor : Math.min(min, p.minEgpPerUsdtMinor)
+  for (const p of points) {
+    const rateValues = [
+      p.minEgpPerUsdtValue,
+      p.maxEgpPerUsdtValue,
+      p.avgEgpPerUsdtValue,
+      p.egpPerUsdtValue,
+    ].filter(isPositiveSafeInteger)
+    const hasLegacy = rateValues.some((v) => v < 20000)
+    const hasMilli = rateValues.some((v) => v >= 20000)
+    if (hasLegacy && hasMilli) continue
+    const scale = hasLegacy ? 10 : 1
+
+    const minValue = isPositiveSafeInteger(p.minEgpPerUsdtValue) ? p.minEgpPerUsdtValue * scale : undefined
+    const maxValue = isPositiveSafeInteger(p.maxEgpPerUsdtValue) ? p.maxEgpPerUsdtValue * scale : undefined
+    const currentValue = isPositiveSafeInteger(p.egpPerUsdtValue) ? p.egpPerUsdtValue * scale : undefined
+    if (minValue !== undefined) {
+      min = min === undefined ? minValue : Math.min(min, minValue)
     }
-    if (isPositiveSafeInteger(p.maxEgpPerUsdtMinor)) {
-      max = max === undefined ? p.maxEgpPerUsdtMinor : Math.max(max, p.maxEgpPerUsdtMinor)
+    if (maxValue !== undefined) {
+      max = max === undefined ? maxValue : Math.max(max, maxValue)
     }
     const c = isPositiveSafeInteger(p.offerCount) ? p.offerCount : 1
-    const pointAvg = isPositiveSafeInteger(p.avgEgpPerUsdtMinor) ? p.avgEgpPerUsdtMinor : p.egpPerUsdtMinor
-    const s = isPositiveSafeInteger(p.priceSumMinor) ? p.priceSumMinor : pointAvg * c
+    const pointAvg = isPositiveSafeInteger(p.avgEgpPerUsdtValue)
+      ? p.avgEgpPerUsdtValue * scale
+      : (currentValue ?? p.egpPerUsdtValue)
+    const s = isPositiveSafeInteger(p.priceSumValue) ? p.priceSumValue * scale : pointAvg * c
     count += c
     sum += s
     outlierCount += isNonNegativeSafeInteger(p.outlierCount) ? p.outlierCount : 0
-    if (isNonNegativeSafeInteger(p.stdDevEgpPerUsdtMinor)) hasSigma = true
+    if (isNonNegativeSafeInteger(p.stdDevEgpPerUsdtValue)) hasSigma = true
     components.push({
       n: c,
       avg: pointAvg,
-      sigma: isNonNegativeSafeInteger(p.stdDevEgpPerUsdtMinor) ? p.stdDevEgpPerUsdtMinor : 0,
+      sigma: isNonNegativeSafeInteger(p.stdDevEgpPerUsdtValue) ? p.stdDevEgpPerUsdtValue * scale : 0,
     })
   }
 
@@ -695,21 +467,69 @@ export const readP2pWindowRange = async (
   }
   const avg = Math.floor(sum / count + 0.5)
   const overallMean = sum / count
-  let stdDevEgpPerUsdtMinor: number | undefined
+  let stdDevEgpPerUsdtValue: number | undefined
   if (hasSigma) {
     let varianceNum = 0
     for (const c of components) {
       varianceNum += c.n * (c.sigma * c.sigma + (c.avg - overallMean) * (c.avg - overallMean))
     }
-    stdDevEgpPerUsdtMinor = Math.floor(Math.sqrt(varianceNum / count) + 0.5)
+    stdDevEgpPerUsdtValue = Math.floor(Math.sqrt(varianceNum / count) + 0.5)
   }
   return {
-    minEgpPerUsdtMinor: min,
-    avgEgpPerUsdtMinor: avg,
-    maxEgpPerUsdtMinor: max,
+    minEgpPerUsdtValue: min,
+    avgEgpPerUsdtValue: avg,
+    maxEgpPerUsdtValue: max,
     adCount: count,
-    priceSumMinor: sum,
+    priceSumValue: sum,
     outlierCount,
-    ...(stdDevEgpPerUsdtMinor !== undefined ? { stdDevEgpPerUsdtMinor } : {}),
+    ...(stdDevEgpPerUsdtValue !== undefined ? { stdDevEgpPerUsdtValue } : {}),
   }
 }
+
+function metadataNumber(metadata: unknown, key: string): number | undefined {
+  if (typeof metadata !== "object" || metadata === null) return undefined
+  const value = (metadata as Record<string, unknown>)[key]
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined
+}
+
+export function p2pHistoryPointFromTrackingWindow(window: P2pTrackingWindow): P2pHistoryPoint {
+  const day = window.windowStart.toISOString().slice(0, 10)
+  const hour = window.windowStart.toISOString()
+  const offerCountRaw = metadataNumber(window.metadata, "offerCount")
+  const offerCount =
+    typeof offerCountRaw === "number" && Number.isInteger(offerCountRaw) && offerCountRaw > 0
+      ? offerCountRaw
+      : typeof window.sampleWeight === "number" && Number.isInteger(window.sampleWeight) && window.sampleWeight > 0
+        ? window.sampleWeight
+        : undefined
+  const priceSumRaw = metadataNumber(window.metadata, "priceSumValue")
+  const priceSumValue =
+    typeof priceSumRaw === "number" && Number.isInteger(priceSumRaw) && priceSumRaw > 0
+      ? priceSumRaw
+      : typeof offerCount === "number"
+        ? window.avgValue * offerCount
+        : undefined
+  const stdDevRaw = metadataNumber(window.metadata, "stdDevEgpPerUsdtValue")
+  const stdDevEgpPerUsdtValue =
+    typeof stdDevRaw === "number" && Number.isInteger(stdDevRaw) && stdDevRaw >= 0 ? stdDevRaw : undefined
+  const outlierRaw = metadataNumber(window.metadata, "outlierCount")
+  const outlierCount =
+    typeof outlierRaw === "number" && Number.isInteger(outlierRaw) && outlierRaw >= 0 ? outlierRaw : undefined
+
+  return {
+    day,
+    hour,
+    egpPerUsdtValue: window.currentValue,
+    minEgpPerUsdtValue: window.minValue,
+    avgEgpPerUsdtValue: window.avgValue,
+    maxEgpPerUsdtValue: window.maxValue,
+    ...(offerCount !== undefined ? { offerCount } : {}),
+    ...(priceSumValue !== undefined ? { priceSumValue } : {}),
+    ...(stdDevEgpPerUsdtValue !== undefined ? { stdDevEgpPerUsdtValue } : {}),
+    ...(outlierCount !== undefined ? { outlierCount } : {}),
+    lastObservedAt: hour,
+  }
+}
+
+// Aliases
+export const saveP2pSettings = writeP2pSettings

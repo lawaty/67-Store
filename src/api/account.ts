@@ -4,8 +4,9 @@
  */
 
 import type { Container } from "@/container"
-import type { AccountAchievementDto, AccountDto, AccountLevelDto, ProfileDto } from "./contracts"
+import type { AccountAchievementDto, AccountDto, AccountIdentityDto, AccountLevelDto, ProfileDto } from "./contracts"
 import { presentProfile } from "./storefront"
+import { createChangeUsername, createSetAvatar } from "@/accounts"
 import {
   player,
   readQualifyingVolume,
@@ -44,7 +45,7 @@ function toLevelDto(level: Level): AccountLevelDto {
     icon: level.icon,
     color: level.color,
     coins: level.coins,
-    basisPoints: level.basisPoints,
+    percent: level.percent,
   }
 }
 
@@ -117,7 +118,7 @@ export async function readAccount(c: Container, viewer: AccountViewer): Promise<
       earned: recorded.earnedAt !== null,
     })
   }
-  const effectiveMarginBasisPoints = await resolveClientMarkup(c.settings, "mlbb", {
+  const effectiveMarginPercent = await resolveClientMarkup(c.settings, "mlbb", {
     clientId: viewer.clientId,
     coinsConsumed: volume30d,
   })
@@ -126,7 +127,7 @@ export async function readAccount(c: Container, viewer: AccountViewer): Promise<
 
   return {
     fundingAvailable,
-    identity: { username: account.username, email: account.email },
+    identity: { username: account.username, email: account.email, avatar: account.avatar ?? null },
     achievements,
     orders: orders.map((order) => ({
       id: order.id,
@@ -161,7 +162,7 @@ export async function readAccount(c: Container, viewer: AccountViewer): Promise<
       next: progress.next === null ? null : toLevelDto(progress.next),
       toNext: progress.toNext,
       percent: progress.percent,
-      effectiveMarginBasisPoints,
+      effectiveMarginPercent,
       levels: levels.map(toLevelDto),
       earnedBadges: earnedBadges.map((b) => ({
         levelKey: b.levelKey,
@@ -234,4 +235,28 @@ export async function savePreference(
   serverId: string,
 ): Promise<void> {
   await c.accounts.setPreference(viewer.accountId, "player", `${userId}/${serverId}`)
+}
+
+export type UpdateAccountInput = {
+  readonly username?: string
+  readonly avatar?: string | null
+}
+
+export async function updateAccountIdentity(
+  c: Container,
+  viewer: AccountViewer,
+  input: UpdateAccountInput,
+): Promise<AccountIdentityDto | null> {
+  const account = await c.accounts.findById(viewer.accountId)
+  if (account === null) return null
+
+  let username = account.username
+  let avatar = account.avatar ?? null
+  if (input.username !== undefined) {
+    username = (await createChangeUsername({ accounts: c.accounts })({ accountId: viewer.accountId, username: input.username })).username
+  }
+  if (input.avatar !== undefined) {
+    avatar = (await createSetAvatar({ accounts: c.accounts })({ accountId: viewer.accountId, avatar: input.avatar })).avatar
+  }
+  return { username, email: account.email, avatar }
 }

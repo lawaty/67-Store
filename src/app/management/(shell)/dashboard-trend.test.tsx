@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from "react"
-import { cleanup, fireEvent, render } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 import DashboardTrend from "./dashboard-trend"
 
@@ -11,8 +11,8 @@ function sampleSeries() {
   return days.map((day, i) => ({
     day,
     ordersCount: i + 1,
-    revenueUsdMinor: (i + 1) * 1000,
-    marginUsdMinor: (i + 1) * 100,
+    revenueUsdValue: (i + 1) * 10000,
+    marginUsdValue: (i + 1) * 1000,
     coinsSold: (i + 1) * 2,
   }))
 }
@@ -23,21 +23,21 @@ function sampleProjections() {
       clientId: "client-12345678",
       email: "a@example.com",
       coinsConsumed30d: 50,
-      markupBasisPoints: 1200,
-      expectedMarkupBasisPoints7d: 1300,
-      expectedMarkupBasisPoints30d: 1400,
-      expectedProfit7Minor: 700,
-      expectedProfit30Minor: 3000,
+      markupPercent: 1200,
+      expectedMarkupPercent7d: 1300,
+      expectedMarkupPercent30d: 1400,
+      expectedProfit7Value: 7000,
+      expectedProfit30Value: 30000,
     },
     {
       clientId: "guest-87654321",
       email: null,
       coinsConsumed30d: 10,
-      markupBasisPoints: 900,
-      expectedMarkupBasisPoints7d: 950,
-      expectedMarkupBasisPoints30d: 1000,
-      expectedProfit7Minor: 100,
-      expectedProfit30Minor: 400,
+      markupPercent: 900,
+      expectedMarkupPercent7d: 950,
+      expectedMarkupPercent30d: 1000,
+      expectedProfit7Value: 1000,
+      expectedProfit30Value: 4000,
     },
   ]
 }
@@ -49,7 +49,7 @@ describe("DashboardTrend", () => {
       <DashboardTrend
         p2p={[]}
         wac={[]}
-        profit={series.map((s) => ({ day: s.day, marginUsdMinor: s.marginUsdMinor }))}
+        profit={series.map((s) => ({ day: s.day, marginUsdValue: s.marginUsdValue }))}
         series={series}
         clientProjections={[]}
       />,
@@ -66,7 +66,7 @@ describe("DashboardTrend", () => {
       <DashboardTrend
         p2p={[]}
         wac={[]}
-        profit={series.map((s) => ({ day: s.day, marginUsdMinor: s.marginUsdMinor }))}
+        profit={series.map((s) => ({ day: s.day, marginUsdValue: s.marginUsdValue }))}
         series={series}
         clientProjections={[]}
       />,
@@ -105,7 +105,7 @@ describe("DashboardTrend", () => {
       <DashboardTrend
         p2p={[]}
         wac={[]}
-        profit={series.map((s) => ({ day: s.day, marginUsdMinor: s.marginUsdMinor }))}
+        profit={series.map((s) => ({ day: s.day, marginUsdValue: s.marginUsdValue }))}
         series={series}
         clientProjections={[]}
         windowOffsetDays={10}
@@ -129,7 +129,7 @@ describe("DashboardTrend", () => {
       <DashboardTrend
         p2p={[]}
         wac={[]}
-        profit={series.map((s) => ({ day: s.day, marginUsdMinor: s.marginUsdMinor }))}
+        profit={series.map((s) => ({ day: s.day, marginUsdValue: s.marginUsdValue }))}
         series={series}
         clientProjections={[]}
         windowOffsetDays={10}
@@ -172,15 +172,15 @@ describe("DashboardTrend", () => {
     const series = Array.from({ length: 20 }, (_, i) => ({
       day: `2026-04-${String(i + 1).padStart(2, "0")}`,
       ordersCount: 1,
-      revenueUsdMinor: 100,
-      marginUsdMinor: 10,
+      revenueUsdValue: 1000,
+      marginUsdValue: 100,
       coinsSold: 1,
     }))
     const { container } = render(
       <DashboardTrend
         p2p={[]}
         wac={[]}
-        profit={series.map((s) => ({ day: s.day, marginUsdMinor: s.marginUsdMinor }))}
+        profit={series.map((s) => ({ day: s.day, marginUsdValue: s.marginUsdValue }))}
         series={series}
         clientProjections={[]}
         windowOffsetDays={10}
@@ -199,7 +199,7 @@ describe("DashboardTrend", () => {
       <DashboardTrend
         p2p={[]}
         wac={[]}
-        profit={series.map((s) => ({ day: s.day, marginUsdMinor: s.marginUsdMinor }))}
+        profit={series.map((s) => ({ day: s.day, marginUsdValue: s.marginUsdValue }))}
         series={series}
         clientProjections={sampleProjections()}
       />,
@@ -216,7 +216,7 @@ describe("DashboardTrend", () => {
       <DashboardTrend
         p2p={[]}
         wac={[]}
-        profit={series.map((s) => ({ day: s.day, marginUsdMinor: s.marginUsdMinor }))}
+        profit={series.map((s) => ({ day: s.day, marginUsdValue: s.marginUsdValue }))}
         series={series}
         clientProjections={[]}
       />,
@@ -249,13 +249,13 @@ describe("DashboardTrend", () => {
         p2p={series.map((s) => ({
           day: s.day,
           hour: `${s.day}T00:00:00.000Z`,
-          egpPerUsdtMinor: 5100,
-          minEgpPerUsdtMinor: 5000,
-          avgEgpPerUsdtMinor: 5100,
-          maxEgpPerUsdtMinor: 5200,
+          egpPerUsdtValue: 51000,
+          minEgpPerUsdtValue: 50000,
+          avgEgpPerUsdtValue: 51000,
+          maxEgpPerUsdtValue: 52000,
         }))}
-        wac={series.map((s) => ({ day: s.day, wacEgpMinor: 4800 }))}
-        profit={series.map((s) => ({ day: s.day, marginUsdMinor: s.marginUsdMinor }))}
+        wac={series.map((s) => ({ day: s.day, wacEgpValue: 48000 }))}
+        profit={series.map((s) => ({ day: s.day, marginUsdValue: s.marginUsdValue }))}
         series={series}
         clientProjections={[]}
       />,
@@ -299,7 +299,7 @@ describe("DashboardTrend", () => {
       <DashboardTrend
         p2p={[]}
         wac={[]}
-        profit={series.map((s) => ({ day: s.day, marginUsdMinor: s.marginUsdMinor }))}
+        profit={series.map((s) => ({ day: s.day, marginUsdValue: s.marginUsdValue }))}
         series={series}
         clientProjections={[]}
       />,
@@ -311,5 +311,55 @@ describe("DashboardTrend", () => {
       (a) => a.getAttribute("href") === "/management/levels" && a.textContent?.trim() === "مستويات VIP",
     )
     expect(links).toHaveLength(1)
+  })
+})
+
+describe("DashboardTrend projections table", () => {
+  it("renders mobile cards", () => {
+    const series = sampleSeries()
+    const { container } = render(
+      <DashboardTrend
+        p2p={[]}
+        wac={[]}
+        profit={series.map((s) => ({ day: s.day, marginUsdValue: s.marginUsdValue }))}
+        series={series}
+        clientProjections={sampleProjections()}
+      />,
+    )
+    expect(container.querySelector(".table-cards")).toBeTruthy()
+    expect(container.querySelector(".table-desktop")).toBeTruthy()
+    expect(container.querySelector(".table-cards")!.textContent).toContain("a@example.com")
+  })
+
+  it("filters projections by search", () => {
+    const series = sampleSeries()
+    const { container } = render(
+      <DashboardTrend
+        p2p={[]}
+        wac={[]}
+        profit={series.map((s) => ({ day: s.day, marginUsdValue: s.marginUsdValue }))}
+        series={series}
+        clientProjections={sampleProjections()}
+      />,
+    )
+    const input = screen.getByPlaceholderText("بحث…") as HTMLInputElement
+    fireEvent.change(input, { target: { value: "a@example.com" } })
+    const tbody = document.querySelector("tbody")!
+    expect(tbody.textContent).toContain("a@example.com")
+    expect(tbody.textContent).not.toContain("عميل ضيف")
+  })
+
+  it("renders empty state", () => {
+    const series = sampleSeries()
+    const { container } = render(
+      <DashboardTrend
+        p2p={[]}
+        wac={[]}
+        profit={series.map((s) => ({ day: s.day, marginUsdValue: s.marginUsdValue }))}
+        series={series}
+        clientProjections={[]}
+      />,
+    )
+    expect(container.textContent).toContain("مفيش عملاء عندهم نشاط لسه.")
   })
 })

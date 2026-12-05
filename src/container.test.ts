@@ -1,4 +1,4 @@
-import { beforeEach, describe, it, expect } from "vitest"
+import { beforeEach, describe, it, expect, vi } from "vitest"
 import { PrismaClient } from "@prisma/client"
 import { createContainer } from "./container"
 import { readEnv } from "./env"
@@ -20,18 +20,18 @@ function createMemoryDb(initialSettings: Record<string, string> = {}) {
   const settingsStore = new Map<string, string>(Object.entries(initialSettings))
   const productStore = new Map<
     string,
-    { id: string; game: string; distributorId: string; name: string; costMinor: number; currency: string; active: boolean; syncedAt: Date }
+    { id: string; game: string; distributorId: string; name: string; costValue: number; currency: string; active: boolean; syncedAt: Date }
   >()
-  const costHistory: Array<{ productId: string; costMinor: number; currency: string; recordedAt: Date }> = []
-  const fundingStore: Array<{ id: string; egpPaidMinor: number; usdtMilli: number; createdAt: Date }> = []
-  const consumptionStore: Array<{ id: string; orderId: string; usdtMilli: number; basisEgpMinor: number; wacEgpMinor: number; createdAt: Date }> = []
-  const reconciliationStore: Array<{ id: string; expectedUsdtMinor: number; supplierUsdtMinor: number; gapUsdtMinor: number; status: string; createdAt: Date }> = []
+  const costHistory: Array<{ productId: string; costValue: number; currency: string; recordedAt: Date }> = []
+  const fundingStore: Array<{ id: string; egpPaidValue: number; usdtValue: number; createdAt: Date }> = []
+  const consumptionStore: Array<{ id: string; orderId: string; usdtValue: number; basisEgpValue: number; wacEgpValue: number; createdAt: Date }> = []
   const walletStore = new Map<string, { id: string; clientId: string; coinBalance: number }>()
-  const paymentStore = new Map<string, { id: string; orderId: string; provider: string; providerReference: string; amountMinor: number; currency: string; status: string }>()
+  const paymentStore = new Map<string, { id: string; orderId: string | null; checkoutId: string | null; provider: string; providerReference: string; amountValue: number; currency: string; status: string }>()
   const walletFundingStore = new Map<string, any>()
   const walletEntryStore: Array<{ id: string; walletId: string; amount: number; reason: string; createdAt: Date }> = []
   const depositStore: Array<any> = []
   const alertStore: Array<any> = []
+  const orderStore: any[] = []
   let walletSeq = 0
   let entrySeq = 0
 
@@ -67,8 +67,8 @@ function createMemoryDb(initialSettings: Record<string, string> = {}) {
           if (a.distributorId !== b.distributorId) return a.distributorId < b.distributorId ? -1 : 1
           return a.name < b.name ? -1 : a.name > b.name ? 1 : 0
         })
-      } else if (args?.orderBy?.costMinor === "asc") {
-        rows.sort((a, b) => a.costMinor - b.costMinor)
+      } else if (args?.orderBy?.costValue === "asc") {
+        rows.sort((a, b) => a.costValue - b.costValue)
       }
       return rows
     },
@@ -90,7 +90,7 @@ function createMemoryDb(initialSettings: Record<string, string> = {}) {
   }
 
   const productCostHistory = {
-    createMany: async (args: { data: Array<{ productId: string; costMinor: number; currency: string }> }) => {
+    createMany: async (args: { data: Array<{ productId: string; costValue: number; currency: string }> }) => {
       for (const r of args.data) costHistory.push({ ...r, recordedAt: new Date() })
       return { count: args.data.length }
     },
@@ -110,8 +110,8 @@ function createMemoryDb(initialSettings: Record<string, string> = {}) {
     },
     aggregate: async () => ({
       _sum: {
-        usdtMilli: fundingStore.reduce((s, r) => s + r.usdtMilli, 0),
-        egpPaidMinor: fundingStore.reduce((s, r) => s + r.egpPaidMinor, 0),
+        usdtValue: fundingStore.reduce((s, r) => s + r.usdtValue, 0),
+        egpPaidValue: fundingStore.reduce((s, r) => s + r.egpPaidValue, 0),
       },
     }),
     findMany: async () => fundingStore.map((r) => ({ ...r })),
@@ -141,8 +141,8 @@ function createMemoryDb(initialSettings: Record<string, string> = {}) {
       }
       return {
         _sum: {
-          usdtMilli: rows.reduce((s, r) => s + r.usdtMilli, 0),
-          basisEgpMinor: rows.reduce((s, r) => s + r.basisEgpMinor, 0),
+          usdtValue: rows.reduce((s, r) => s + r.usdtValue, 0),
+          basisEgpValue: rows.reduce((s, r) => s + r.basisEgpValue, 0),
         },
       }
     },
@@ -232,6 +232,7 @@ function createMemoryDb(initialSettings: Record<string, string> = {}) {
     findMany: async (args: any) => {
       let rows = Array.from(paymentStore.values()).map((r) => ({ ...r }))
       if (args?.where?.orderId !== undefined) rows = rows.filter((r) => r.orderId === args.where.orderId)
+      if (args?.where?.checkoutId !== undefined) rows = rows.filter((r) => r.checkoutId === args.where.checkoutId)
       return rows
     },
     update: async (args: any) => {
@@ -254,23 +255,14 @@ function createMemoryDb(initialSettings: Record<string, string> = {}) {
       return rows
     },
     aggregate: async () => {
-      if (depositStore.length === 0) return { _sum: { egpValueMinor: null, coins: null } }
+      if (depositStore.length === 0) return { _sum: { egpValue: null, coins: null } }
       return {
         _sum: {
-          egpValueMinor: depositStore.reduce((s, r) => s + r.egpValueMinor, 0),
+          egpValue: depositStore.reduce((s, r) => s + r.egpValue, 0),
           coins: depositStore.reduce((s, r) => s + r.coins, 0),
         },
       }
     },
-  }
-
-  const reconciliation = {
-    create: async (args: { data: any }) => {
-      reconciliationStore.push({ ...args.data })
-      return { ...args.data }
-    },
-    findFirst: async () =>
-      reconciliationStore.length > 0 ? { ...reconciliationStore[reconciliationStore.length - 1] } : null,
   }
 
   const alert = {
@@ -291,6 +283,13 @@ function createMemoryDb(initialSettings: Record<string, string> = {}) {
     },
   }
 
+  const txOrderCreates: any[] = []
+  const txTransactions: any[] = []
+  let globalOrderCreates = 0
+  const trackingWindow = {
+    deleteMany: vi.fn(async () => ({ count: 0 })),
+  }
+
   const core: any = {
     setting,
     product,
@@ -301,16 +300,58 @@ function createMemoryDb(initialSettings: Record<string, string> = {}) {
     walletFunding,
     payment,
     deposit,
-    reconciliation,
     alert,
     walletEntry,
+    worker: { findMany: async () => [] },
+    workerRun: { findMany: async () => [] },
+    workerLog: { create: async () => ({}) },
+    workerLease: {
+      updateMany: async () => ({ count: 1 }),
+      findUnique: async () => null,
+      create: async () => ({}),
+    },
+    trackingSeries: {
+      findMany: async () => [
+        { key: "p2p:usdt", kind: "market", windowSeconds: 3600, retentionSeconds: 7776000, enabled: true },
+        { key: "product-cost", kind: "product", windowSeconds: 21600, retentionSeconds: 7776000, enabled: true },
+      ],
+    },
+    trackingWindow,
+    order: {
+      create: async (args: any) => {
+        globalOrderCreates++
+        orderStore.push(args.data)
+        return args.data
+      },
+    },
     $queryRawUnsafe: async () => [],
     $transaction: async (arg: any) => {
       if (Array.isArray(arg)) {
         await Promise.all(arg)
         return undefined
       }
-      if (typeof arg === "function") return arg(core)
+      if (typeof arg === "function") {
+        const tx = new Proxy(
+          {
+            ...core,
+            order: {
+              create: async (args: any) => {
+                txOrderCreates.push(args)
+                return args.data
+              },
+            },
+          },
+          {
+            get: (target: any, prop: string | symbol) => {
+              if (typeof prop !== "string") return target[prop as any]
+              if (prop in target) return target[prop]
+              return async () => ({})
+            },
+          },
+        )
+        txTransactions.push(tx)
+        return arg(tx)
+      }
       throw new Error("unsupported $transaction argument")
     },
   }
@@ -323,28 +364,109 @@ function createMemoryDb(initialSettings: Record<string, string> = {}) {
     },
   }) as unknown as PrismaClient
 
-  return { db, settingsStore, productStore, walletFundingStore, paymentStore }
+  return { db, settingsStore, productStore, walletFundingStore, paymentStore, orderStore, txOrderCreates, txTransactions, trackingWindow, getGlobalOrderCreates: () => globalOrderCreates }
 }
 
 describe("createContainer", () => {
+  it("withCheckoutTransaction runs callback inside db.$transaction and placeOrder saves through the transaction client", async () => {
+    const { db, orderStore, txOrderCreates, txTransactions, getGlobalOrderCreates } = createMemoryDb({
+      "pricing:markup-percent": "2000",
+    })
+    const container = createContainer(readEnv({ G2BULK_API_KEY: "k" }), db, () => "id-1", () => "2026-01-01T00:00:00.000Z")
+
+    const item = product({
+      id: "mlbb:86",
+      distributorId: "86",
+      name: "86",
+      cost: money(100000, "USD"),
+      game: "mlbb",
+    })
+
+    const result = await container.withCheckoutTransaction(async (tx) => {
+      expect(tx.orders).toBeDefined()
+      expect(tx.promos).toBeDefined()
+      expect(tx.checkouts).toBeDefined()
+      expect(tx.placeOrder).toBeDefined()
+      return tx.placeOrder({
+        client: client("c1"),
+        product: item,
+        player: player("1", "2"),
+        markup: { percent: 2000 },
+        coinValue: 1,
+        promoCode: null,
+        profileId: "p1",
+      })
+    })
+
+    expect(txTransactions).toHaveLength(1)
+    expect(result.order.id).toBe("id-1")
+    expect(txOrderCreates).toHaveLength(1)
+    expect(txOrderCreates[0].data.id).toBe("id-1")
+    expect(getGlobalOrderCreates()).toBe(0)
+    expect(orderStore).toHaveLength(0)
+  })
+
   it("returns an object with every key in the Container type, each defined", () => {
     const stubDb = new Proxy({}, {
       get: () => () => ({}),
     }) as unknown as PrismaClient
     const container = createContainer(readEnv({ G2BULK_API_KEY: "k" }), stubDb)
     expect(container.products).toBeDefined()
+    expect(container.costHistory).toBeDefined()
     expect(container.clients).toBeDefined()
+    expect(container.accounts).toBeDefined()
     expect(container.orders).toBeDefined()
+    expect(container.achievements).toBeDefined()
+    expect(container.activity).toBeDefined()
+    expect(container.levelAchievements).toBeDefined()
     expect(container.payments).toBeDefined()
     expect(container.webhookEvents).toBeDefined()
     expect(container.settings).toBeDefined()
+    expect(container.productPricing).toBeDefined()
+    expect(container.sellPrices).toBeDefined()
+    expect(container.gamingProfiles).toBeDefined()
+    expect(container.carts).toBeDefined()
+    expect(container.checkouts).toBeDefined()
+    expect(container.mergeGuestCart).toBeDefined()
+    expect(container.withCheckoutTransaction).toBeDefined()
+    expect(container.wallets).toBeDefined()
+    expect(container.deposits).toBeDefined()
+    expect(container.alerts).toBeDefined()
+    expect(container.coinSupply).toBeDefined()
+    expect(container.fundings).toBeDefined()
+    expect(container.consumptions).toBeDefined()
+    expect(container.orderReport).toBeDefined()
+    expect(container.promos).toBeDefined()
+    expect(container.treasury).toBeDefined()
+    expect(container.productReserveLedger).toBeDefined()
     expect(container.syncCatalogue).toBeDefined()
+    expect(container.sampleCatalogue).toBeDefined()
+    expect(container.tracking).toBeDefined()
+    expect(container.checkPrice).toBeDefined()
     expect(container.placeOrder).toBeDefined()
+    expect(container.requestOrderPayment).toBeDefined()
     expect(container.startPayment).toBeDefined()
-    expect(container.paymentProviderAvailable).toBeDefined()
+    expect(container.startCheckoutPayment).toBeDefined()
     expect(container.confirmPayment).toBeDefined()
+    expect(container.expirePayments).toBeDefined()
+    expect(container.payWithCoins).toBeDefined()
     expect(container.fulfilOrder).toBeDefined()
     expect(container.syncFulfilment).toBeDefined()
+    expect(container.refundOrder).toBeDefined()
+    expect(container.retryFailedRefunds).toBeDefined()
+    expect(container.distributor).toBeDefined()
+    expect(container.recordDeposit).toBeDefined()
+    expect(container.quoteDeposit).toBeDefined()
+    expect(container.walletFundings).toBeDefined()
+    expect(container.startWalletFunding).toBeDefined()
+    expect(container.settleWalletFunding).toBeDefined()
+    expect(container.p2pRate).toBeDefined()
+    expect(container.fakePaymentsEnabled).toBeDefined()
+    expect(container.fakeFulfilmentEnabled).toBeDefined()
+    expect(container.fakeRailsEnabled).toBeDefined()
+    expect(container.paymentProviderAvailable).toBeDefined()
+    expect(container.gatewaySettings).toBeDefined()
+    expect(container.liveReady).toBeDefined()
   })
 
   it("calling createContainer twice with the same stub and a counting clock returns distinct placeOrder wrappers (function identity differs)", () => {
@@ -378,8 +500,8 @@ describe("createContainer", () => {
     }) as unknown as PrismaClient
     const container = createContainer(readEnv({ G2BULK_API_KEY: "k" }), stubDb)
     const funding = await container.treasury.recordFunding({
-      egpPaidMinor: 100,
-      usdtMilli: 1000,
+      egpPaidValue: 100,
+      usdtValue: 1000,
     })
     expect(Number.isNaN(new Date(funding.createdAt).getTime())).toBe(false)
     // and it must not be a UUID-shaped value
@@ -424,7 +546,7 @@ describe("createContainer payment mode dispatch", () => {
     const item = product({
       id: "mlbb:fake-86",
       distributorId: "fake-86",
-      name: "86 جوهرة",
+      name: "86",
       cost: money(99, "USD"),
       game: "mlbb",
     })
@@ -437,7 +559,7 @@ describe("createContainer payment mode dispatch", () => {
       player: player("1", "2"),
       price: money(12000, "USD"),
       status: "AWAITING_PAYMENT",
-      markupBasisPoints: 2000,
+      markupPercent: 2000,
     })
   }
 
@@ -500,12 +622,23 @@ describe("createContainer payment mode dispatch", () => {
   })
 })
 
+describe("createContainer tick retention", () => {
+  it("prunes tracking windows for every series on the tick", async () => {
+    const { db, trackingWindow } = createMemoryDb()
+    const container = createContainer(readEnv({ G2BULK_API_KEY: "k" }), db)
+
+    await container.tick()
+
+    expect(trackingWindow.deleteMany).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe("createContainer wallet funding coverage", () => {
   it("startWalletFunding with an empty treasury fails coverage", async () => {
     const { db } = createMemoryDb()
     const container = createContainer(readEnv({ G2BULK_API_KEY: "k" }), db)
     await expect(
-      container.startWalletFunding({ clientId: "c1", currency: "EGP", amountMinor: 10000 }),
+      container.startWalletFunding({ clientId: "c1", currency: "EGP", amountValue: 10000 }),
     ).resolves.toEqual({ ok: false, error: "coverage" })
   })
 })
@@ -612,7 +745,7 @@ describe("createContainer paymob live provider", () => {
       player: player("1", "2"),
       price: money(12000, "USD"),
       status: "AWAITING_PAYMENT",
-      markupBasisPoints: 2000,
+      markupPercent: 2000,
     })
     await expect(container.paymentProviderAvailable("PAYMOB")).resolves.toBe(true)
     const result = await container.startPayment({
@@ -683,7 +816,7 @@ describe("createContainer paymob live provider", () => {
       player: player("1", "2"),
       price: money(12000, "USD"),
       status: "PAID",
-      markupBasisPoints: 2000,
+      markupPercent: 2000,
       paymentReference: "ref",
     })
     const result = await container.fulfilOrder(paid)

@@ -35,12 +35,12 @@ beforeEach(() => {
     ok: true,
     quote: {
       currency: "EGP",
-      amountMinor: 10000,
-      rateMinor: 50,
+      amountValue: 10000,
+      rateValue: 50,
       coins: 200,
-      wacEgpMinor: 4800,
-      egpValueMinor: 10000,
-      coinValueMinor: 10,
+      wacEgpValue: 4800,
+      egpValue: 10000,
+      coinValue: 10,
     },
   })
   startWalletFundingMock.mockResolvedValue({
@@ -54,7 +54,7 @@ describe("GET /api/account/fund", () => {
   it("rejects requests without a session", async () => {
     sessionFromRequestMock.mockReturnValue(null)
 
-    const response = await getFund("?currency=EGP&amountMinor=10000")
+    const response = await getFund("?currency=EGP&amountValue=10000")
 
     expect(response.status).toBe(401)
     await expect(response.json()).resolves.toEqual({ error: "unauthorized" })
@@ -62,7 +62,7 @@ describe("GET /api/account/fund", () => {
   })
 
   it("rejects an unsupported currency", async () => {
-    const response = await getFund("?currency=SAR&amountMinor=10000")
+    const response = await getFund("?currency=SAR&amountValue=10000")
 
     expect(response.status).toBe(400)
     await expect(response.json()).resolves.toEqual({ error: "amount" })
@@ -70,7 +70,7 @@ describe("GET /api/account/fund", () => {
   })
 
   it("rejects an invalid amount", async () => {
-    const response = await getFund("?currency=EGP&amountMinor=0")
+    const response = await getFund("?currency=EGP&amountValue=0")
 
     expect(response.status).toBe(400)
     await expect(response.json()).resolves.toEqual({ error: "amount" })
@@ -78,17 +78,17 @@ describe("GET /api/account/fund", () => {
   })
 
   it("returns only the projected quote fields", async () => {
-    const response = await getFund("?currency=EGP&amountMinor=10000")
+    const response = await getFund("?currency=EGP&amountValue=10000")
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
       currency: "EGP",
-      amountMinor: 10000,
-      rateMinor: 50,
+      amountValue: 10000,
+      rateValue: 50,
       coins: 200,
-      egpValueMinor: 10000,
+      egpValue: 10000,
     })
-    expect(quoteDepositMock).toHaveBeenCalledWith({ currency: "EGP", amountMinor: 10000 })
+    expect(quoteDepositMock).toHaveBeenCalledWith({ currency: "EGP", amountValue: 10000 })
   })
 })
 
@@ -96,7 +96,7 @@ describe("POST /api/account/fund", () => {
   it("rejects requests without a session", async () => {
     sessionFromRequestMock.mockReturnValue(null)
 
-    const response = await postFund({ currency: "EGP", amountMinor: 10000 })
+    const response = await postFund({ currency: "EGP", amountValue: 10000 })
 
     expect(response.status).toBe(401)
     await expect(response.json()).resolves.toEqual({ error: "unauthorized" })
@@ -118,7 +118,7 @@ describe("POST /api/account/fund", () => {
   })
 
   it("starts a funding and returns the redirect", async () => {
-    const response = await postFund({ currency: "EGP", amountMinor: 10000 })
+    const response = await postFund({ currency: "EGP", amountValue: 10000 })
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
@@ -128,7 +128,7 @@ describe("POST /api/account/fund", () => {
     expect(startWalletFundingMock).toHaveBeenCalledWith({
       clientId: "c1",
       currency: "EGP",
-      amountMinor: 10000,
+      amountValue: 10000,
     })
   })
 })

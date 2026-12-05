@@ -3,7 +3,7 @@ import type { SettingsRepository } from "@/shared/settings-repository"
 import type { CostHistoryReader, ProductCostChange } from "@/catalogue"
 import { createCoinIndexer } from "./coin-indexer"
 import {
-  COIN_INDEX_CAP_BPS_KEY,
+  COIN_INDEX_CAP_PERCENT_KEY,
   COIN_INDEX_LAST_RUN_KEY,
   COIN_INDEX_MICRO_KEY,
   COIN_INDEX_UPDATED_AT_KEY,
@@ -59,7 +59,7 @@ describe("coin-indexer", () => {
     expect(state.lastRun).toEqual({
       fromIndexMicro: 1_000_000,
       toIndexMicro: 1_000_000,
-      meanRatioBps: 10_000,
+      meanRatioPercent: 10_000,
       capped: false,
       products: 0,
       at: "2026-11-06T10:00:00.000Z",
@@ -73,11 +73,11 @@ describe("coin-indexer", () => {
   test("applies +10% move from last indexed costs", async () => {
     const settings = createInMemorySettings({
       [COIN_INDEX_MICRO_KEY]: "1000000",
-      [COIN_INDEX_CAP_BPS_KEY]: "500",
+      [COIN_INDEX_CAP_PERCENT_KEY]: "500",
       [COIN_INDEX_UPDATED_AT_KEY]: "2026-11-05T00:00:00.000Z",
     })
     const history = createFakeHistory({
-      changes: [{ productId: "g:1", previousCostMinor: 100, currentCostMinor: 110 }],
+      changes: [{ productId: "g:1", previousCostValue: 100, currentCostValue: 110 }],
       latest: "2026-11-06T00:00:00.000Z",
     })
 
@@ -89,21 +89,21 @@ describe("coin-indexer", () => {
     expect(state.lastRun).toMatchObject({
       fromIndexMicro: 1_000_000,
       toIndexMicro: 1_050_000,
-      meanRatioBps: 11_000,
+      meanRatioPercent: 11_000,
       capped: true,
       products: 1,
       at: "2026-11-06T00:00:00.000Z",
     })
   })
 
-  test("caps move at 5% (500 bps)", async () => {
+  test("caps move at 5% (500 percent)", async () => {
     const settings = createInMemorySettings({
       [COIN_INDEX_MICRO_KEY]: "1000000",
-      [COIN_INDEX_CAP_BPS_KEY]: "500",
+      [COIN_INDEX_CAP_PERCENT_KEY]: "500",
       [COIN_INDEX_UPDATED_AT_KEY]: "2026-11-05T00:00:00.000Z",
     })
     const history = createFakeHistory({
-      changes: [{ productId: "g:1", previousCostMinor: 100, currentCostMinor: 120 }],
+      changes: [{ productId: "g:1", previousCostValue: 100, currentCostValue: 120 }],
       latest: "2026-11-06T00:00:00.000Z",
     })
 
@@ -111,18 +111,18 @@ describe("coin-indexer", () => {
 
     expect(await readCoinIndex(settings)).toMatchObject({
       indexMicro: 1_050_000,
-      lastRun: { meanRatioBps: 12_000, capped: true, products: 1 },
+      lastRun: { meanRatioPercent: 12_000, capped: true, products: 1 },
     })
   })
 
   test("no-change ratio keeps index stable and still records baseline timestamp", async () => {
     const settings = createInMemorySettings({
       [COIN_INDEX_MICRO_KEY]: "1025000",
-      [COIN_INDEX_CAP_BPS_KEY]: "500",
+      [COIN_INDEX_CAP_PERCENT_KEY]: "500",
       [COIN_INDEX_UPDATED_AT_KEY]: "2026-11-05T00:00:00.000Z",
     })
     const history = createFakeHistory({
-      changes: [{ productId: "g:1", previousCostMinor: 100, currentCostMinor: 100 }],
+      changes: [{ productId: "g:1", previousCostValue: 100, currentCostValue: 100 }],
       latest: "2026-11-06T00:00:00.000Z",
     })
 
@@ -131,14 +131,14 @@ describe("coin-indexer", () => {
     expect(await readCoinIndex(settings)).toMatchObject({
       indexMicro: 1_025_000,
       updatedAt: "2026-11-06T00:00:00.000Z",
-      lastRun: { meanRatioBps: 10_000, capped: false, products: 1 },
+      lastRun: { meanRatioPercent: 10_000, capped: false, products: 1 },
     })
   })
 
   test("new product with no prior row is skipped (no ratios) and baseline timestamp is persisted", async () => {
     const settings = createInMemorySettings({
       [COIN_INDEX_MICRO_KEY]: "1000000",
-      [COIN_INDEX_CAP_BPS_KEY]: "500",
+      [COIN_INDEX_CAP_PERCENT_KEY]: "500",
       [COIN_INDEX_UPDATED_AT_KEY]: "2026-11-05T00:00:00.000Z",
     })
     // Reader excludes products with no previous row; simulate that by returning none.
@@ -149,7 +149,7 @@ describe("coin-indexer", () => {
     expect(await readCoinIndex(settings)).toMatchObject({
       indexMicro: 1_000_000,
       updatedAt: "2026-11-06T00:00:00.000Z",
-      lastRun: { meanRatioBps: 10_000, capped: false, products: 0 },
+      lastRun: { meanRatioPercent: 10_000, capped: false, products: 0 },
     })
     expect(await settings.get(COIN_INDEX_LAST_RUN_KEY)).toContain('"products":0')
   })

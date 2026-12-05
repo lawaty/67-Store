@@ -1,15 +1,14 @@
 /**
  * Assembles the storefront read model for a viewer and audience.
- * Loads products, pricing inputs, profiles, and defaults, then presents priced product DTOs.
+ * Loads products, pricing inputs, profiles, and defaults, then presents priced
+ * product DTOs with confirmed per-level sell prices.
  */
 import type { Container } from "@/container"
-import { productAvailability, readStorefrontDefaultMethod, type Product, type StorefrontMethod } from '@/catalogue'
-import { usdMinorFloorFromUsdtMilli } from "@/shared/usdt"
-import type { Markup } from "@/ordering"
-import { priceProduct } from "./pricing"
-import { readQualifyingVolume, resolveClientMarkup } from "@/ordering"
-import { readAvailableUsdtMilli, readCoinIndex, readCoinValueMinor, readEgpRate } from "@/treasury"
-
+import { productAvailability, readStorefrontDefaultMethod, type Product, type StorefrontMethod } from "@/catalogue"
+import { money, toWholeEgpCeil, type CurrencyCode } from "@/shared/money"
+import { sellPriceAmounts } from "@/shared/sell-price"
+import { coinsForLegacyUsd, egpRateFromWac, readAvailableUsdtValue, readCoinIndex, readCoinValue } from "@/treasury"
+import { readQualifyingVolume, readVipLevels, resolveLevelKey, type ProductSellPrice } from "@/ordering"
 import type { ProfileDto, StorefrontDto, StorefrontGatewaysDto, StorefrontProductDto } from "./contracts"
 
 export type Viewer = {
@@ -17,16 +16,138 @@ export type Viewer = {
   readonly clientId: string | null
 }
 
+async function currentViewer(): Promise<Viewer> {
+  const { cookies } = await import("next/headers")
+  const { sessionFromRequest } = await import("./auth")
+  const cookieStore = await cookies()
+  const cookieHeader = cookieStore.toString()
+  const session = await sessionFromRequest(new Request("http://localhost", { headers: { cookie: cookieHeader } }))
+  return session === null ? { accountId: null, clientId: null } : { accountId: session.accountId, clientId: session.clientId }
+}
+
 export type Audience = "default" | "client"
 
-export async function readStorefront(c: Container, viewer: Viewer, audience: Audience, now: Date = new Date()): Promise<StorefrontDto> {
-  const clientId = audience === "client" ? viewer.clientId : null
-  const coinsConsumed = await readQualifyingVolume(c.activity, clientId, now)
+export type DisplayPrice = {
+  readonly levelKey: string
+  readonly priceValue: number
+  readonly currency: "USD"
+  readonly price: { readonly value: number; readonly currency: "USD" }
+  readonly egp: { readonly value: number; readonly currency: "EGP" }
+  readonly coins: number
+}
 
-  const [products, basisPoints, rate, coinIndex, defaultMethod, gatewaySettings] = await Promise.all([
+function lowestConfirmedLevelKey(levels: readonly { readonly key: string; readonly coins: number }[]): string {
+  return levels.reduce((lowest, level) => (level.coins < lowest.coins ? level : lowest), levels[0]).key
+}
+
+function derivedPriceValue(costValue: number, row: ProductSellPrice): number {
+  return sellPriceAmounts({
+    costValue,
+    currency: row.currency as CurrencyCode,
+    reservePercent: row.reservePercent,
+    profitPercent: row.profitPercent,
+  }).priceValue
+}
+
+function pickConfirmedRow(rows: readonly ProductSellPrice[], levelKey: string, costValue: number): ProductSellPrice {
+  const row = rows.find((r) => r.levelKey === levelKey)
+  if (row) return row
+  if (rows.length === 1) return rows[0]
+  // Fallback: lowest derived price to avoid leaking legacy/computed values.
+  return rows.reduce((best, r) => (derivedPriceValue(costValue, r) < derivedPriceValue(costValue, best) ? r : best), rows[0])
+}
+
+function toDisplayPrice(row: ProductSellPrice, costValue: number, egpRate: number, coinIndexValue: number): DisplayPrice {
+  const priceValue = derivedPriceValue(costValue, row)
+  const price = money(priceValue, "USD")
+  const egpMoney = toWholeEgpCeil(price, egpRate)
+  return {
+    levelKey: row.levelKey,
+    priceValue,
+    currency: "USD",
+    price: { value: price.value, currency: "USD" },
+    egp: { value: egpMoney.value, currency: "EGP" },
+    coins: coinsForLegacyUsd(priceValue, coinIndexValue),
+  }
+}
+
+async function readWacEgpRate(c: Pick<Container, "treasury">): Promise<number | null> {
+  try {
+    const { wacEgpValue } = await c.treasury.snapshot()
+    return egpRateFromWac(wacEgpValue)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Returns the confirmed price a visitor sees for a product. Resolves the
+ * visitor's level exactly as checkout does (guests / zero qualifying volume →
+ * the lowest configured level) and selects that level's confirmed price row.
+ * One home for listing and product/method display.
+ */
+export async function resolveDisplayPrice(
+  c: Pick<Container, "activity" | "products" | "settings" | "sellPrices" | "treasury">,
+  productId: string,
+  viewer: Viewer,
+  now: Date = new Date(),
+): Promise<DisplayPrice | null> {
+  const [rows, coinsConsumed, egpRate, coinIndex, products] = await Promise.all([
+    c.sellPrices.listByProduct(productId),
+    readQualifyingVolume(c.activity, viewer.clientId, now),
+    readWacEgpRate(c),
+    readCoinIndex(c.settings),
+    c.products.listAll("mlbb"),
+  ])
+  if (rows.length === 0) return null
+  if (egpRate === null) return null
+  const found = products.find((product) => product.id === productId)
+  if (found === undefined) return null
+  const levelKey = await resolveLevelKey(c.settings, "mlbb", coinsConsumed)
+  return toDisplayPrice(pickConfirmedRow(rows, levelKey, found.cost.value), found.cost.value, egpRate, coinIndex.coinValue)
+}
+
+export async function resolveLowestDisplayPrice(
+  c: Pick<Container, "products" | "settings" | "sellPrices" | "treasury">,
+  productId: string,
+): Promise<DisplayPrice | null> {
+  const [rows, levels, egpRate, coinIndex, products] = await Promise.all([
+    c.sellPrices.listByProduct(productId),
+    readVipLevels(c.settings, "mlbb"),
+    readWacEgpRate(c),
+    readCoinIndex(c.settings),
+    c.products.listAll("mlbb"),
+  ])
+  if (rows.length === 0) return null
+  if (egpRate === null) return null
+  const found = products.find((product) => product.id === productId)
+  if (found === undefined) return null
+  const levelKey = lowestConfirmedLevelKey(levels)
+  return toDisplayPrice(pickConfirmedRow(rows, levelKey, found.cost.value), found.cost.value, egpRate, coinIndex.coinValue)
+}
+
+/**
+ * Resolves the confirmed price the current storefront visitor sees for a product.
+ * Obtains the container and request session internally so UI callers stay at the
+ * allowed API boundary. Behaviour is identical to resolveDisplayPrice for the
+ * current viewer (guests / zero qualifying volume → lowest configured level).
+ */
+export async function resolveDisplayPriceForCurrentVisitor(
+  productId: string,
+  now: Date = new Date(),
+): Promise<DisplayPrice | null> {
+  const { getContainer } = await import("./container")
+  const c = getContainer()
+  const viewer = await currentViewer()
+  return resolveDisplayPrice(c, productId, viewer, now)
+}
+
+export async function readStorefront(c: Container, viewer: Viewer, audience: Audience, now: Date = new Date()): Promise<StorefrontDto> {
+  void audience
+  const [products, levels, wacRate, coinIndex, defaultMethod, gatewaySettings] = await Promise.all([
     c.products.listActive("mlbb"),
-    resolveClientMarkup(c.settings, "mlbb", { clientId, coinsConsumed }),
-    readEgpRate(c.settings),
+    readVipLevels(c.settings, "mlbb"),
+    readWacEgpRate(c),
     readCoinIndex(c.settings),
     readStorefrontDefaultMethod(c.settings),
     c.gatewaySettings(),
@@ -41,48 +162,55 @@ export async function readStorefront(c: Container, viewer: Viewer, audience: Aud
 
   const profiles = viewer.accountId === null ? [] : await c.gamingProfiles.listByAccount(viewer.accountId)
 
-  let availableUsdMinor: number | null = null
+  let sellableUsdtValue: number | null = null
   try {
-    const availableUsdtMilli = await readAvailableUsdtMilli({
-      recordedUsdt: async () => (await c.treasury.snapshot()).usdtMilli,
+    sellableUsdtValue = await readAvailableUsdtValue({
+      recordedUsdt: async () => (await c.treasury.snapshot()).usdtValue,
       coinsOutstanding: () => c.coinSupply.totalCoins(),
-      coinValueMinor: () => readCoinValueMinor(c.settings),
+      coinValue: () => readCoinValue(c.settings),
+      reserveUsdtValue: async () => c.productReserves.totalBalance(),
     })
-    availableUsdMinor = usdMinorFloorFromUsdtMilli(availableUsdtMilli)
   } catch {
-    availableUsdMinor = null
+    sellableUsdtValue = null
   }
 
-  const coinValue = coinIndex.coinValueMinor / 100
+  // Products with no confirmed per-level sell prices are not purchasable and
+  // are excluded from the listing.
+  const confirmedLists = await Promise.all(products.map((product) => c.sellPrices.listByProduct(product.id)))
+  const purchasable = products
+    .map((product, index) => ({ product, rows: confirmedLists[index] }))
+    .filter((x): x is { product: (typeof products)[number]; rows: ProductSellPrice[] } => x.rows.length > 0)
+
+  const coinValue = coinIndex.coinValue / 100
+  const lowestLevelKey = lowestConfirmedLevelKey(levels)
 
   // A coin balance is a prepaid reserve: spending coins releases that reserve, so
   // coin purchases are affordable whenever the viewer's own balance covers the
   // coin price, independent of the treasury's direct-pay headroom.
   const coinBalance = viewer.clientId === null ? null : (await c.wallets.getOrCreate(viewer.clientId)).coinBalance
 
+  const productDtos = wacRate === null
+    ? []
+    : purchasable.map(({ product, rows }) => {
+        const availability = productAvailability({
+          active: true,
+          costValue: product.cost.value,
+          sellableUsdtValue,
+        })
+        const storefrontAvailability: StorefrontAvailability = {
+          buyable: availability.buyable,
+          fundingGapValue: availability.fundingGapValue,
+          unavailableReason: availability.unavailableReason === "inactive" ? null : availability.unavailableReason,
+        }
+        // Listing shows the product's lowest confirmed level price (starting price).
+        const display = toDisplayPrice(pickConfirmedRow(rows, lowestLevelKey, product.cost.value), product.cost.value, wacRate, coinIndex.coinValue)
+        return presentProduct(product, display, storefrontAvailability, coinBalance)
+      })
+
   return {
     signedIn: viewer.accountId !== null,
-    products: products.map((product) => {
-      const availability = productAvailability({
-        active: true,
-        costMinor: product.cost.minor,
-        availableUsdtMinor: availableUsdMinor,
-      })
-      return presentProduct(
-        product,
-        { basisPoints },
-        rate,
-        coinIndex.coinValueMinor,
-        {
-          buyable: availability.buyable,
-          fundingGapMinor: availability.fundingGapMinor,
-          unavailableReason:
-            availability.unavailableReason === "inactive" ? null : availability.unavailableReason,
-        },
-        coinBalance,
-      )
-    }),
-    rate,
+    products: productDtos,
+    rate: wacRate ?? 0,
     coinValue,
     profiles: profiles.map(presentProfile),
     defaultMethod,
@@ -96,39 +224,66 @@ export async function readDefaultMethod(c: Container): Promise<StorefrontMethod>
 
 type StorefrontAvailability = {
   readonly buyable: boolean
-  readonly fundingGapMinor: number
+  readonly fundingGapValue: number
   readonly unavailableReason: "insufficient_funds" | "unknown_balance" | null
 }
 
 export function presentProduct(
   product: Product,
-  markup: Markup,
-  rate: number,
-  coinValueMinor: number,
+  price: DisplayPrice,
   availability: StorefrontAvailability,
-  coinBalance: number | null = null,
+  coinBalance?: number | null,
+): StorefrontProductDto
+export function presentProduct(
+  product: Product,
+  row: ProductSellPrice,
+  rate: number,
+  coinIndexValue: number,
+  availability: StorefrontAvailability,
+  coinBalance?: number | null,
+): StorefrontProductDto
+export function presentProduct(
+  product: Product,
+  priceOrRow: DisplayPrice | ProductSellPrice,
+  availabilityOrRate: StorefrontAvailability | number,
+  coinIndexValueOrCoinBalance?: number | null,
+  availabilityArg?: StorefrontAvailability,
+  coinBalanceArg?: number | null,
 ): StorefrontProductDto {
-  const priced = priceProduct(product.cost, markup, rate, coinValueMinor)
-  const coinsGap = coinBalance === null ? 0 : Math.max(0, priced.coins - coinBalance)
+  let display: DisplayPrice
+  let availability: StorefrontAvailability
+  let coinBalance: number | null
+  if (typeof availabilityOrRate === "number") {
+    display = toDisplayPrice(priceOrRow as ProductSellPrice, product.cost.value, availabilityOrRate, coinIndexValueOrCoinBalance ?? 0)
+    availability = availabilityArg as StorefrontAvailability
+    coinBalance = coinBalanceArg ?? null
+  } else {
+    display = priceOrRow as DisplayPrice
+    availability = availabilityOrRate
+    coinBalance = coinIndexValueOrCoinBalance ?? null
+  }
+  // A coin balance is a prepaid reserve: spending coins releases that reserve, so
+  // coin purchases are affordable whenever the viewer's own balance covers the
+  // coin price, independent of the treasury's direct-pay headroom.
+  const coinsGap = coinBalance === null ? 0 : Math.max(0, display.coins - coinBalance)
   return {
     id: product.id,
     name: product.name,
-    price: priced.price,
-    egp: priced.egp,
-    coins: priced.coins,
+    price: display.price,
+    egp: display.egp,
+    coins: display.coins,
     isDiamond: /^\d+$/.test(product.name),
     directPayAvailable: availability.buyable,
     buyable: availability.buyable,
     coinsBuyable: coinBalance !== null && coinsGap === 0,
     coinsGap,
-    fundingGapMinor: availability.fundingGapMinor,
+    fundingGapValue: availability.fundingGapValue,
     unavailableReason: availability.unavailableReason,
   }
 }
 
 export function presentProfile(profile: {
   readonly id: string
-  
   readonly userId: string
   readonly serverId: string
   readonly game: string
@@ -137,7 +292,6 @@ export function presentProfile(profile: {
 }): ProfileDto {
   return {
     id: profile.id,
-    
     userId: profile.userId,
     serverId: profile.serverId,
     game: profile.game,

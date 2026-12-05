@@ -44,7 +44,7 @@ describe("binance-p2p client", () => {
     const client = createBinanceP2p({ fetch: fetchStub as any, now: () => "2024-06-01T12:00:00.000Z" })
     const quote = await client.readQuote()
     expect(quote.fetchedAt).toBe("2024-06-01T12:00:00.000Z")
-    expect(quote.egpPerUsdtMinor).toBe(4875)
+    expect(quote.egpPerUsdtValue).toBe(48750)
   })
 
   it("returns per-method fields for a response with adv.tradeMethods", async () => {
@@ -65,9 +65,9 @@ describe("binance-p2p client", () => {
     })
     const client = createBinanceP2p({ fetch: fetchStub as any, now: () => "2024-06-01T12:00:00.000Z" })
     const quote = await client.readQuote()
-    expect(quote.egpPerUsdtMinor).toBe(5200)
-    expect(quote.bankTransferEgpPerUsdtMinor).toBe(5200)
-    expect(quote.vodafoneEgpPerUsdtMinor).toBe(4900)
+    expect(quote.egpPerUsdtValue).toBe(52000)
+    expect(quote.bankTransferEgpPerUsdtValue).toBe(52000)
+    expect(quote.vodafoneEgpPerUsdtValue).toBe(49000)
     expect(quote.fetchedAt).toBe("2024-06-01T12:00:00.000Z")
   })
 
@@ -85,7 +85,7 @@ describe("binance-p2p client", () => {
   })
 
   it("passes outlierSigma to parser: σ=1 and σ=2 produce different results from same payload; no options uses default", async () => {
-    // [4800,4900,5000,5000,5100,5400]: σ=1 excludes 4800,5400 (outlierCount 2, adCount 4); σ=2 keeps all (outlierCount 0, adCount 6)
+    // [48000,49000,50000,50000,51000,54000]: σ=1 excludes 48000,54000 (outlierCount 2, adCount 4); σ=2 keeps all (outlierCount 0, adCount 6)
     const fetchStub = async () => ({
       ok: true,
       status: 200,
@@ -113,7 +113,7 @@ describe("binance-p2p client", () => {
     expect(qDefault.range?.adCount).toBe(6)
   })
 
-  it("passes currentEgpPerUsdtMinor and allEligibleStats through from parser", async () => {
+  it("passes currentEgpPerUsdtValue and allEligibleStats through from parser", async () => {
     const fetchStub = async () => ({
       ok: true,
       status: 200,
@@ -131,15 +131,15 @@ describe("binance-p2p client", () => {
     })
     const client = createBinanceP2p({ fetch: fetchStub as any, now: () => "2024-06-01T12:00:00.000Z" })
     const quote = await client.readQuote()
-    expect(quote.currentEgpPerUsdtMinor).toBe(4800)
+    expect(quote.currentEgpPerUsdtValue).toBe(48000)
     expect(quote.allEligibleStats).toEqual({
-      minEgpPerUsdtMinor: 4800,
-      maxEgpPerUsdtMinor: 5300,
-      avgEgpPerUsdtMinor: 5050,
+      minEgpPerUsdtValue: 48000,
+      maxEgpPerUsdtValue: 53000,
+      avgEgpPerUsdtValue: 50500,
       offerCount: 6,
-      priceSumMinor: 30300,
-      sumSquaresMinor: 153190000,
-      stdDevEgpPerUsdtMinor: 171,
+      priceSumValue: 303000,
+      sumSquaresValue: 15319000000,
+      stdDevEgpPerUsdtValue: 1708,
       outlierCount: 0,
     })
   })

@@ -7,11 +7,10 @@ import { adminGet } from "@/frontend/admin"
 import { ApiError } from "@/frontend/api"
 import type { AdminUserDetailDto } from "@/api/contracts"
 import { Icon } from "@/app/icons"
-import { statusClass, statusLabel } from "@/app/status-label"
-import { formatMinor } from "@/frontend/format"
-import { ClickableCard, ClickableRow } from "../../../clickable-row"
 import { WalletAdjustModal } from "../wallet-adjust-modal"
 import { VipOverrideModal } from "../vip-override-modal"
+import { WalletEntriesTable } from "../wallet-entries-table"
+import { UserOrdersTable } from "../user-orders-table"
 
 export const dynamic = "force-dynamic"
 
@@ -23,17 +22,9 @@ function formatDate(value: string) {
   }
 }
 
-function formatPercent(basisPoints: number): string {
-  const percent = basisPoints / 100
-  return Number.isInteger(percent) ? `${percent}%` : `${percent.toFixed(2).replace(/\.?0+$/, "")}%`
-}
-
-function currencyLabel(currency: string): string {
-  return currency === "USD" ? "USDT" : currency
-}
-
-function formatMoney(minor: number, currency: string): string {
-  return `${formatMinor(minor, currency)} ${currencyLabel(currency)}`
+function formatPercent(percent: number): string {
+  const display = percent / 100
+  return Number.isInteger(display) ? `${display}%` : `${display.toFixed(2).replace(/\.?0+$/, "")}%`
 }
 
 export default async function UserDetailPage({
@@ -86,7 +77,7 @@ export default async function UserDetailPage({
           <p className="eyebrow">المستوى الحالي</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-line px-2 py-0.5 text-xs font-semibold">{data.level.title}</span>
-            <span className="num text-sm font-bold text-ink" dir="ltr">{formatPercent(data.markupBasisPoints)}</span>
+            <span className="num text-sm font-bold text-ink" dir="ltr">{formatPercent(data.markupPercent)}</span>
           </div>
         </div>
       </div>
@@ -111,105 +102,16 @@ export default async function UserDetailPage({
               </span>
             </div>
 
-            {data.entries.length === 0 ? (
-              <p className="empty mt-4">مفيش حركات بعد.</p>
-            ) : (
-              <>
-                <div className="table-desktop mt-4 overflow-hidden rounded-2xl border border-line">
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th>الحركة</th>
-                        <th>السبب</th>
-                        <th>التاريخ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.entries.map((entry) => (
-                        <tr key={entry.id}>
-                          <td>
-                            <span className={entry.amount > 0 ? "num font-bold text-jade" : "num font-bold text-danger"} dir="ltr">
-                              {entry.amount > 0 ? `+${entry.amount}` : entry.amount}
-                            </span>
-                          </td>
-                          <td className="font-semibold">{entry.reason}</td>
-                          <td><span className="num text-sm text-muted">{formatDate(entry.createdAt)}</span></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="table-cards mt-4">
-                  {data.entries.map((entry) => (
-                    <div key={entry.id} className="rounded-2xl border border-line bg-surface p-4 shadow-e1">
-                      <div className="flex items-start justify-between gap-3">
-                        <span className={entry.amount > 0 ? "num text-sm font-bold text-jade" : "num text-sm font-bold text-danger"} dir="ltr">
-                          {entry.amount > 0 ? `+${entry.amount}` : entry.amount}
-                        </span>
-                        <span className="num text-xs text-muted">{formatDate(entry.createdAt)}</span>
-                      </div>
-                      <p className="mt-2 text-sm font-semibold text-ink">{entry.reason}</p>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
+            <div className="mt-4">
+              <WalletEntriesTable entries={data.entries} />
+            </div>
           </section>
 
           <section className="mt-4 rounded-2xl border border-line bg-surface p-5 shadow-e1">
             <h2 className="text-base font-bold text-ink">سجل الطلبات</h2>
-            {data.orders.length === 0 ? (
-              <p className="empty mt-4">لا توجد طلبات</p>
-            ) : (
-              <>
-                <div className="table-desktop mt-4 overflow-hidden rounded-2xl border border-line">
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th>الطلب</th>
-                        <th>المنتج</th>
-                        <th>الملف</th>
-                        <th>السعر</th>
-                        <th>الحالة</th>
-                        <th>التاريخ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.orders.map((order) => (
-                        <ClickableRow key={order.token} href={`/order/${order.token}`}>
-                          <td>
-                            <a className="num font-semibold text-ink underline decoration-line underline-offset-4" href={`/order/${order.token}`}>
-                              {order.token.slice(0, 8).toUpperCase()}
-                            </a>
-                          </td>
-                          <td className="font-semibold">{order.productName}</td>
-                          <td className="num text-sm text-muted">{order.game.toUpperCase()} · {order.userId}/{order.serverId}</td>
-                          <td><span className="num font-bold" dir="ltr">{formatMoney(order.price.minor, order.price.currency)}</span></td>
-                          <td><span className={statusClass(order.status)}>{statusLabel(order.status)}</span></td>
-                          <td><span className="num text-sm text-muted">{formatDate(order.createdAt ?? "")}</span></td>
-                        </ClickableRow>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="table-cards mt-4">
-                  {data.orders.map((order) => (
-                    <ClickableCard key={order.token} href={`/order/${order.token}`} className="block cursor-pointer rounded-2xl border border-line bg-surface p-4 shadow-e1">
-                      <div className="flex items-start justify-between gap-3">
-                        <span className="num text-sm font-bold text-ink">{order.token.slice(0, 8).toUpperCase()}</span>
-                        <span className={statusClass(order.status)}>{statusLabel(order.status)}</span>
-                      </div>
-                      <p className="mt-2 text-sm font-semibold text-ink">{order.productName}</p>
-                      <p className="num mt-1 text-sm text-muted">{order.game.toUpperCase()} · {order.userId}/{order.serverId}</p>
-                      <div className="mt-2 flex flex-wrap items-center justify-between gap-3 text-sm">
-                        <span className="num font-bold" dir="ltr">{formatMoney(order.price.minor, order.price.currency)}</span>
-                        <span className="num text-sm text-muted">{formatDate(order.createdAt ?? "")}</span>
-                      </div>
-                    </ClickableCard>
-                  ))}
-                </div>
-              </>
-            )}
+            <div className="mt-4">
+              <UserOrdersTable orders={data.orders} />
+            </div>
           </section>
         </div>
 
@@ -224,7 +126,7 @@ export default async function UserDetailPage({
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-muted">الهامش الحالي (MLBB)</dt>
-                <dd className="num font-bold text-ink" dir="ltr">{formatPercent(data.markupBasisPoints)}</dd>
+                <dd className="num font-bold text-ink" dir="ltr">{formatPercent(data.markupPercent)}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-muted">الحد التالي</dt>
@@ -234,7 +136,7 @@ export default async function UserDetailPage({
                   ) : (
                     <span>
                       <span className="num" dir="ltr">+{Math.max(0, data.nextBreakpoint.coins - data.coinsConsumed30d)}</span>{" "}
-                      عملة → <span className="num" dir="ltr">{formatPercent(data.nextBreakpoint.basisPoints)}</span>
+                      عملة → <span className="num" dir="ltr">{formatPercent(data.nextBreakpoint.percent)}</span>
                     </span>
                   )}
                 </dd>
@@ -249,7 +151,7 @@ export default async function UserDetailPage({
             {data.override ? (
               <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-sm text-amber-950">
                 <p>
-                  هامش مخصص: <span className="num font-bold" dir="ltr">{formatPercent(data.override.basisPoints)}</span>
+                  هامش مخصص: <span className="num font-bold" dir="ltr">{formatPercent(data.override.percent)}</span>
                 </p>
                 {data.override.note ? <p className="mt-1 text-amber-900">{data.override.note}</p> : null}
                 <p className="num mt-1 text-sm text-amber-800">{formatDate(data.override.updatedAt)}</p>
@@ -259,7 +161,7 @@ export default async function UserDetailPage({
             <div className="mt-4">
               <VipOverrideModal
                 accountId={data.account.id}
-                defaultPercent={data.override ? data.override.basisPoints / 100 : data.markupBasisPoints / 100}
+                defaultPercent={data.override ? data.override.percent / 100 : data.markupPercent / 100}
                 defaultNote={data.override?.note ?? ""}
                 hasOverride={data.override !== null}
               />

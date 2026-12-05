@@ -36,7 +36,7 @@ const paidOrder = order({
   player: player("1", "2"),
   price: money(1000, "USD"),
   status: "PAID",
-  markupBasisPoints: 0,
+  markupPercent: 0,
 })
 
 const cryptoOrder = order({
@@ -48,18 +48,18 @@ const cryptoOrder = order({
   player: player("1", "2"),
   price: money(2000, "USD"),
   status: "PAID",
-  markupBasisPoints: 0,
+  markupPercent: 0,
 })
 
 const funding = walletFunding({
   id: "f1",
   clientId: "c1",
   currency: "EGP",
-  amountMinor: 10000,
-  rateMinor: 5000,
+  amountValue: 10000,
+  rateValue: 5000,
   coins: 2,
-  wacEgpMinor: 5000,
-  egpValueMinor: 10000,
+  wacEgpValue: 5000,
+  egpValue: 10000,
   provider: "PAYMOB",
   providerReference: "fake_paymob_fund_f1",
   status: "PENDING",
@@ -71,7 +71,7 @@ const funding = walletFunding({
 function nullPayments() {
   return {
     findByProviderReference: async () => null,
-    findByOrderId: async () => [],
+    findByOrderId: async () => [], findByCheckoutId: async () => null,
     save: async () => {},
     saveIfAbsent: async () => true,
     markStatus: async () => {},
@@ -97,7 +97,7 @@ function fakeContainer(overrides: TestOverrides = {}): Container {
     payments: {
       findByProviderReference: async (provider: string) =>
         provider === "CRYPTO" ? crypto : provider === "PAYMOB" ? paymob : null,
-      findByOrderId: async () => [],
+      findByOrderId: async () => [], findByCheckoutId: async () => null,
       save: async () => {},
       saveIfAbsent: async () => true,
       markStatus: async () => {},
@@ -174,6 +174,27 @@ describe("readFakePayment", () => {
     const container = fakeContainer({ payments: nullPayments(), walletFundings: nullFundings() })
     expect(await readFakePayment(container, "missing")).toBeNull()
   })
+
+  it("returns null for a checkout payment without order UI", async () => {
+    const container = fakeContainer({
+      payments: {
+        findByProviderReference: async () =>
+          payment({
+            id: "p3",
+            checkoutId: "chk1",
+            provider: "PAYMOB",
+            providerReference: "fake_paymob_chk1",
+            amount: money(1000, "USD"),
+            status: "PENDING",
+          }),
+        findByOrderId: async () => [], findByCheckoutId: async () => null,
+        save: async () => {},
+        saveIfAbsent: async () => true,
+        markStatus: async () => {},
+      },
+    })
+    expect(await readFakePayment(container, "fake_paymob_chk1")).toBeNull()
+  })
 })
 
 describe("confirmFakePayment", () => {
@@ -245,7 +266,7 @@ describe("confirmFakePayment", () => {
       player: player("1", "2"),
       price: money(1000, "USD"),
       status: "AWAITING_PAYMENT",
-      markupBasisPoints: 0,
+      markupPercent: 0,
     })
     const confirmPayment = vi.fn(async () => awaiting)
     const fulfilOrder = vi.fn(async (value: typeof awaiting) => value)
@@ -290,6 +311,37 @@ describe("confirmFakePayment", () => {
     )
 
     expect(result).toEqual({ ok: false, redirectUrl: null })
+    expect(fulfilOrder).not.toHaveBeenCalled()
+  })
+
+  it("guards checkout payments from fake confirm/fulfilment", async () => {
+    const confirmPayment = vi.fn(async () => paidOrder)
+    const fulfilOrder = vi.fn(async (value: typeof paidOrder) => value)
+    const result = await confirmFakePayment(
+      fakeContainer({
+        payments: {
+          findByProviderReference: async () =>
+            payment({
+              id: "p3",
+              checkoutId: "chk1",
+              provider: "PAYMOB",
+              providerReference: "fake_paymob_chk1",
+              amount: money(1000, "USD"),
+              status: "PENDING",
+            }),
+          findByOrderId: async () => [], findByCheckoutId: async () => null,
+          save: async () => {},
+          saveIfAbsent: async () => true,
+          markStatus: async () => {},
+        },
+        confirmPayment,
+        fulfilOrder,
+      }),
+      "fake_paymob_chk1",
+      true,
+    )
+    expect(result).toEqual({ ok: false, redirectUrl: null })
+    expect(confirmPayment).not.toHaveBeenCalled()
     expect(fulfilOrder).not.toHaveBeenCalled()
   })
 })

@@ -9,12 +9,12 @@ import { AlertRepository } from "@/alerts"
 
 export type PriceCheckResult =
   | { readonly status: "ok" }
-  | { readonly status: "held"; readonly driftBasisPoints: number }
+  | { readonly status: "held"; readonly driftPercent: number }
   | { readonly status: "stale" }
 
 export function createPriceCheck(deps: {
   fetchCatalogue: CatalogueSource
-  toleranceBasisPoints: number
+  tolerancePercent: number
   enabled: boolean
   alerts: Pick<AlertRepository, "append">
 }): (product: Product) => Promise<PriceCheckResult> {
@@ -46,16 +46,16 @@ export function createPriceCheck(deps: {
       return { status: "stale" }
     }
 
-    const result = guardPrice(product.cost, live.cost, deps.toleranceBasisPoints)
+    const result = guardPrice(product.cost, live.cost, deps.tolerancePercent)
     if (result.status === "ok") {
       return { status: "ok" }
     }
     if (result.status === "held") {
       await deps.alerts.append({
         kind: "price_guard",
-        message: `price drift ${result.driftBasisPoints} bps for ${product.game}/${product.distributorId}`,
+        message: `price drift ${result.driftPercent} percent for ${product.game}/${product.distributorId}`,
       })
-      return { status: "held", driftBasisPoints: result.driftBasisPoints }
+      return { status: "held", driftPercent: result.driftPercent }
     }
 
     await deps.alerts.append({ kind: "price_guard", message: staleMessage })

@@ -1,6 +1,6 @@
 /**
  * Declares deposit persistence with append, client/recent/since history
- * listings, and the coin WAC in EGP minor units.
+ * listings, and the coin WAC in EGP value units.
  */
 import { Deposit } from "../domain/deposit"
 
@@ -10,5 +10,5 @@ export interface DepositRepository {
   listByClient(clientId: string, limit: number): Promise<Deposit[]>
   listRecent(limit: number): Promise<Deposit[]>
   listSince(since: string): Promise<Deposit[]>
-  coinWacEgpMinor(): Promise<number>
+  coinWacEgpValue(): Promise<number>
 }

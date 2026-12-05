@@ -193,7 +193,7 @@ describe("ProductMethods", () => {
             price: "10 EGP",
             disabled: true,
             reason: "مش متوفر",
-            fundingGapMinor: 250,
+            fundingGapValue: 250,
           },
           { id: "coins", label: "Coins", href: "/k", price: "5", coinAmount: 5 },
         ]}
@@ -216,7 +216,7 @@ describe("ProductMethods", () => {
     expect(screen.queryByRole("link", { name: "Buy" })).toBeNull()
     expect((screen.getByRole("button", { name: "Buy" }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText(/مش متوفر/)).toBeTruthy()
-    expect(screen.getByText(/2\.50 USDT/)).toBeTruthy()
+    expect(screen.getByText(/0\.25 USDT/)).toBeTruthy()
   })
 
   it("a fully enabled set still renders the CTA link", () => {

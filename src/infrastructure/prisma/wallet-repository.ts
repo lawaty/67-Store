@@ -3,7 +3,7 @@
  * debit, and entry writes atomically in transactions to preserve balance/ledger
  * consistency.
  */
-import type { PrismaClient } from "@prisma/client"
+import type { Prisma, PrismaClient } from "@prisma/client"
 import { WalletRepository, Wallet, WalletEntry } from "@/wallet"
 import { assertPositiveCoins } from "@/wallet"
 
@@ -11,7 +11,20 @@ function isUniqueViolation(e: unknown): boolean {
   return typeof e === "object" && e !== null && (e as { code?: string }).code === "P2002"
 }
 
-export function createPrismaWalletRepository(db: PrismaClient): WalletRepository {
+type Db = PrismaClient | Prisma.TransactionClient
+
+function hasTransaction(db: Db): db is PrismaClient {
+  return typeof (db as PrismaClient).$transaction === "function"
+}
+
+async function runInTx<T>(db: Db, fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  if (hasTransaction(db)) {
+    return db.$transaction((tx) => fn(tx))
+  }
+  return fn(db)
+}
+
+export function createPrismaWalletRepository(db: Db): WalletRepository {
   return {
     getOrCreate: async (clientId: string) => {
       const row = await db.wallet.upsert({
@@ -24,7 +37,7 @@ export function createPrismaWalletRepository(db: PrismaClient): WalletRepository
     credit: async (clientId: string, amount: number, reason: string, reference?: string) => {
       assertPositiveCoins(amount)
       try {
-        const result = await db.$transaction(async (tx) => {
+        const result = await runInTx(db, async (tx) => {
           await tx.wallet.upsert({
             where: { clientId },
             create: { clientId },
@@ -67,7 +80,7 @@ export function createPrismaWalletRepository(db: PrismaClient): WalletRepository
     },
     debit: async (clientId: string, amount: number, reason: string, reference?: string) => {
       try {
-        return await db.$transaction(async (tx) => {
+        return await runInTx(db, async (tx) => {
           if (reference !== undefined) {
             const existing = await tx.walletEntry.findUnique({ where: { reference } })
             if (existing !== null) {
@@ -110,7 +123,7 @@ export function createPrismaWalletRepository(db: PrismaClient): WalletRepository
     },
     reverseDebit: async (reference: string) => {
       try {
-        await db.$transaction(async (tx) => {
+        await runInTx(db, async (tx) => {
           const entry = await tx.walletEntry.findUnique({ where: { reference } })
           if (entry === null || entry.amount >= 0) {
             return
@@ -124,6 +137,62 @@ export function createPrismaWalletRepository(db: PrismaClient): WalletRepository
         }
         throw e
       }
+    },
+    debitOnce: async (clientId: string, amount: number, reason: string) => {
+      return await runInTx(db, async (tx) => {
+        const wallet = await tx.wallet.findUnique({
+          where: { clientId },
+        })
+        if (wallet === null || wallet.coinBalance < amount) {
+          return "insufficient"
+        }
+        const existing = await tx.walletEntry.findFirst({
+          where: { walletId: wallet.id, reason, amount: -amount },
+        })
+        if (existing !== null) {
+          return "already"
+        }
+        const updated = await tx.wallet.update({
+          where: { clientId },
+          data: { coinBalance: { decrement: amount } },
+        })
+        await tx.walletEntry.create({
+          data: {
+            walletId: updated.id,
+            amount: -amount,
+            reason,
+          },
+        })
+        return "debited"
+      })
+    },
+    creditOnce: async (clientId: string, amount: number, reason: string) => {
+      assertPositiveCoins(amount)
+      return await runInTx(db, async (tx) => {
+        const wallet = await tx.wallet.upsert({
+          where: { clientId },
+          create: { clientId },
+          update: {},
+        })
+        const existing = await tx.walletEntry.findFirst({
+          where: { walletId: wallet.id, reason, amount },
+        })
+        if (existing !== null) {
+          return "already"
+        }
+        const updated = await tx.wallet.update({
+          where: { clientId },
+          data: { coinBalance: { increment: amount } },
+        })
+        await tx.walletEntry.create({
+          data: {
+            walletId: updated.id,
+            amount,
+            reason,
+          },
+        })
+        return "credited"
+      })
     },
     listEntries: async (clientId: string, limit: number) => {
       const row = await db.wallet.findFirst({

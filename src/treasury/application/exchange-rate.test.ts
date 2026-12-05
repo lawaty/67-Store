@@ -1,7 +1,7 @@
-import { describe, expect, test } from "vitest"
+import { describe, expect, it, test } from "vitest"
 import { SettingsRepository } from "@/shared/settings-repository"
-import { DEFAULT_EGP_RATE, EGP_RATE_KEY, readEgpRate, toEgp } from "./exchange-rate"
-import { money } from "@/shared/money"
+import { DEFAULT_EGP_RATE, EGP_RATE_KEY, egpRateFromWac, readEgpRate } from "./exchange-rate"
+import { money, toEgp, toWholeEgpCeil } from "@/shared/money"
 
 function createInMemorySettingsRepository(initial: Record<string, string> = {}): SettingsRepository {
   const store = new Map<string, string>(Object.entries(initial))
@@ -50,5 +50,41 @@ describe("exchange-rate", () => {
     expect(() => toEgp(money(100, "USD"), 0)).toThrow(RangeError)
     expect(() => toEgp(money(100, "USD"), NaN)).toThrow(RangeError)
     expect(() => toEgp(money(100, "USD"), Infinity)).toThrow(RangeError)
+  })
+})
+
+describe("egpRateFromWac", () => {
+  test("4850 -> 48.5", () => {
+    expect(egpRateFromWac(4850)).toBe(48.5)
+  })
+  test("0 -> null", () => {
+    expect(egpRateFromWac(0)).toBeNull()
+  })
+  test("-1 -> null", () => {
+    expect(egpRateFromWac(-1)).toBeNull()
+  })
+  test("1.5 -> null", () => {
+    expect(egpRateFromWac(1.5)).toBeNull()
+  })
+})
+
+
+describe("toWholeEgpCeil", () => {
+  test("exact whole, unchanged", () => {
+    expect(toWholeEgpCeil(money(12000, "USD"), 50)).toEqual(money(600000, "EGP"))
+  })
+  test("4850 rounds up to 5.000", () => {
+    expect(toWholeEgpCeil(money(100, "USD"), 48.5)).toEqual(money(5000, "EGP"))
+  })
+  test("606250 -> 607.000", () => {
+    expect(toWholeEgpCeil(money(12500, "USD"), 48.5)).toEqual(money(607000, "EGP"))
+  })
+  test("571330 -> 572.000", () => {
+    expect(toWholeEgpCeil(money(11780, "USD"), 48.5)).toEqual(money(572000, "EGP"))
+  })
+  test("throws RangeError for invalid rate", () => {
+    expect(() => toWholeEgpCeil(money(100, "USD"), 0)).toThrow(RangeError)
+    expect(() => toWholeEgpCeil(money(100, "USD"), NaN)).toThrow(RangeError)
+    expect(() => toWholeEgpCeil(money(100, "USD"), Infinity)).toThrow(RangeError)
   })
 })

@@ -4,11 +4,11 @@ import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, render, screen } from "@testing-library/react"
 
 import { LevelsPanel } from "./levels-panel"
-import type { AccountAchievementDto, AccountLevelsDto } from "@/api/contracts/account"
+import type { AccountLevelsDto } from "@/api/contracts/account"
 
-const epic = { key: "epic", title: "Epic", icon: "shield", color: "sky", coins: 0, basisPoints: 2000 } as const
-const mythic = { key: "mythic", title: "Mythic", icon: "gem", color: "gold", coins: 1000, basisPoints: 1500 } as const
-const immortal = { key: "immortal", title: "Immortal", icon: "flame", color: "ember", coins: 5000, basisPoints: 1000 } as const
+const epic = { key: "epic", title: "Epic", icon: "shield", color: "sky", coins: 0, percent: 2000 } as const
+const mythic = { key: "mythic", title: "Mythic", icon: "gem", color: "gold", coins: 1000, percent: 1500 } as const
+const immortal = { key: "immortal", title: "Immortal", icon: "flame", color: "ember", coins: 5000, percent: 1000 } as const
 
 function makeLevels(overrides: Partial<AccountLevelsDto> = {}): AccountLevelsDto {
   return {
@@ -17,7 +17,7 @@ function makeLevels(overrides: Partial<AccountLevelsDto> = {}): AccountLevelsDto
     next: { ...mythic },
     toNext: 500,
     percent: 50,
-    effectiveMarginBasisPoints: 2000,
+    effectiveMarginPercent: 2000,
     levels: [{ ...epic }, { ...mythic }, { ...immortal }],
     earnedBadges: [
       { levelKey: "epic", title: "Epic", icon: "shield", color: "sky", coins: 0, earnedAt: "2026-01-01T00:00:00.000Z" },
@@ -26,20 +26,13 @@ function makeLevels(overrides: Partial<AccountLevelsDto> = {}): AccountLevelsDto
   }
 }
 
-const achievements: readonly AccountAchievementDto[] = [
-  { key: "epic", source: "level", title: "Epic", description: "Epic level", icon: "shield", color: "sky", count: 1, target: 0, earned: true },
-  { key: "mythic", source: "level", title: "Mythic", description: "Mythic level", icon: "gem", color: "gold", count: 0, target: 1000, earned: false },
-  { key: "immortal", source: "level", title: "Immortal", description: "Immortal level", icon: "flame", color: "ember", count: 0, target: 5000, earned: false },
-  { key: "retired", source: "level", title: "Retired Old", description: "Retired", icon: "gift", color: "gold", count: 1, target: 100, earned: true },
-]
-
 afterEach(() => {
   cleanup()
 })
 
 describe("LevelsPanel", () => {
   it("shows current level title, effective margin, and volume", () => {
-    render(<LevelsPanel levels={makeLevels({ volume30d: 750, effectiveMarginBasisPoints: 1500 })} achievements={achievements} locale="en" />)
+    render(<LevelsPanel levels={makeLevels({ volume30d: 750, effectiveMarginPercent: 1500 })} locale="en" />)
 
     expect(screen.getAllByText("Epic").length).toBeGreaterThan(0)
     expect(screen.getByText("15%")).toBeTruthy()
@@ -47,7 +40,7 @@ describe("LevelsPanel", () => {
   })
 
   it("formats fractional margins trimmed", () => {
-    render(<LevelsPanel levels={makeLevels({ effectiveMarginBasisPoints: 1250 })} achievements={achievements} locale="en" />)
+    render(<LevelsPanel levels={makeLevels({ effectiveMarginPercent: 1250 })} locale="en" />)
     expect(screen.getByText("12.5%")).toBeTruthy()
   })
 
@@ -55,7 +48,6 @@ describe("LevelsPanel", () => {
     render(
       <LevelsPanel
         levels={makeLevels({ percent: 40, toNext: 500, next: { ...mythic }, current: { ...epic } })}
-        achievements={achievements}
         locale="en"
       />,
     )
@@ -71,7 +63,6 @@ describe("LevelsPanel", () => {
     render(
       <LevelsPanel
         levels={makeLevels({ next: null, percent: 100, current: { ...immortal } })}
-        achievements={achievements}
         locale="en"
       />,
     )
@@ -83,22 +74,14 @@ describe("LevelsPanel", () => {
     expect(fill.getAttribute("style")).toContain("width: 100%")
   })
 
-  it("renders achievements grid with count badges and tooltips (incl orphan)", () => {
-    render(<LevelsPanel levels={makeLevels()} achievements={achievements} locale="en" />)
+  it("does not render the achievements heading", () => {
+    render(<LevelsPanel levels={makeLevels()} locale="en" />)
 
-    expect(screen.getByText("Achievements")).toBeTruthy()
-    expect(screen.getAllByText("Epic").length).toBeGreaterThan(0)
-    expect(screen.getByText("Retired Old")).toBeTruthy()
-    // level thresholds in tooltips
-    expect(screen.getByText("1000 coins")).toBeTruthy()
-    expect(screen.getByText("5000 coins")).toBeTruthy()
-    // count badges
-    expect(screen.getAllByText("1").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("0").length).toBeGreaterThan(0)
+    expect(screen.queryByText("Achievements")).toBeNull()
   })
 
   it("clamps percent above 100", () => {
-    render(<LevelsPanel levels={makeLevels({ percent: 150 })} achievements={achievements} locale="en" />)
+    render(<LevelsPanel levels={makeLevels({ percent: 150 })} locale="en" />)
 
     const bar = screen.getByRole("progressbar")
     expect(bar.getAttribute("aria-valuenow")).toBe("100")
@@ -107,7 +90,7 @@ describe("LevelsPanel", () => {
   })
 
   it("clamps percent below 0", () => {
-    render(<LevelsPanel levels={makeLevels({ percent: -20 })} achievements={achievements} locale="en" />)
+    render(<LevelsPanel levels={makeLevels({ percent: -20 })} locale="en" />)
 
     const bar = screen.getByRole("progressbar")
     expect(bar.getAttribute("aria-valuenow")).toBe("0")

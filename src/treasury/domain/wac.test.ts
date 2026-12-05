@@ -1,113 +1,158 @@
 import { describe, expect, it } from "vitest"
 import { funding } from "./funding"
-import { consume, availableUsdtMilli, cogsEgpMinor, emptyTreasury, freeUsdtMilli, fund, proRataBasisEgpMinor, wacEgpMinor } from "./wac"
+import {
+  consume,
+  availableOverTotalUsdtValue,
+  availableUsdtValue,
+  cogsEgpValue,
+  emptyTreasury,
+  freeUsdtValue,
+  fund,
+  headroomUsdtValue,
+  proRataBasisEgpValue,
+  sellableUsdtValue,
+  wacEgpValue,
+} from "./wac"
 
 describe("wac", () => {
-  it("wacEgpMinor(emptyTreasury) === 0", () => {
-    expect(wacEgpMinor(emptyTreasury)).toBe(0)
+  it("wacEgpValue(emptyTreasury) === 0", () => {
+    expect(wacEgpValue(emptyTreasury)).toBe(0)
   })
 
   it("worked example", () => {
     const lot1 = funding({
       id: "l1",
-      egpPaidMinor: 2500000,
-      usdtMilli: 500000,
+      egpPaidValue: 2500000,
+      usdtValue: 500000,
       createdAt: "now",
     })
     let state = fund(emptyTreasury, lot1)
-    expect(state).toEqual({ usdtMilli: 500000, basisEgpMinor: 2500000 })
-    expect(wacEgpMinor(state)).toBe(5000)
+    expect(state).toEqual({ usdtValue: 500000, basisEgpValue: 2500000 })
+    expect(wacEgpValue(state)).toBe(5000)
 
     state = consume(state, 200000)
-    expect(wacEgpMinor(state)).toBe(5000)
+    expect(wacEgpValue(state)).toBe(5000)
 
     const lot2 = funding({
       id: "l2",
-      egpPaidMinor: 5500000,
-      usdtMilli: 1000000,
+      egpPaidValue: 5500000,
+      usdtValue: 1000000,
       createdAt: "now",
     })
     state = fund(state, lot2)
-    expect(wacEgpMinor(state)).toBe(5385)
+    expect(wacEgpValue(state)).toBe(5385)
     state = consume(state, 300000)
-    expect(wacEgpMinor(state)).toBe(5385)
+    expect(wacEgpValue(state)).toBe(5385)
   })
 
-  it("cogsEgpMinor half-up rounding", () => {
-    expect(cogsEgpMinor(10, 5000)).toBe(50) // 10*5000/1000 = 50
-    expect(cogsEgpMinor(30, 5000)).toBe(150)
+  it("cogsEgpValue half-up rounding", () => {
+    expect(cogsEgpValue(10, 5000)).toBe(50) // 10*5000/1000 = 50
+    expect(cogsEgpValue(30, 5000)).toBe(150)
     // half-up: 10 * 333 / 1000 = 3.33 -> 3
-    expect(cogsEgpMinor(10, 333)).toBe(3)
+    expect(cogsEgpValue(10, 333)).toBe(3)
     // 10 * 335 / 1000 = 3.35 -> 3 (floor of 3.85? 3350/1000=3.35)
-    expect(cogsEgpMinor(10, 335)).toBe(3)
-    expect(cogsEgpMinor(10, 100)).toBe(1) // 10*100/1000=1
-    expect(cogsEgpMinor(10, 105)).toBe(1) // 10*105/1000=1.05 -> 1
+    expect(cogsEgpValue(10, 335)).toBe(3)
+    expect(cogsEgpValue(10, 100)).toBe(1) // 10*100/1000=1
+    expect(cogsEgpValue(10, 105)).toBe(1) // 10*105/1000=1.05 -> 1
     // 10*150/1000=1.5 -> 2 (half-up)
-    expect(cogsEgpMinor(10, 150)).toBe(2)
+    expect(cogsEgpValue(10, 150)).toBe(2)
   })
 
-  it("proRataBasisEgpMinor debits the exact pro-rata share with one rounding", () => {
-    const state = { usdtMilli: 54310, basisEgpMinor: 294976 }
-    expect(proRataBasisEgpMinor(17190, state)).toBe(93365)
-    expect(proRataBasisEgpMinor(54310, state)).toBe(294976) // draining is exact
-    expect(() => proRataBasisEgpMinor(54320, state)).toThrow(RangeError)
-    expect(() => proRataBasisEgpMinor(0, state)).toThrow(RangeError)
+  it("proRataBasisEgpValue debits the exact pro-rata share with one rounding", () => {
+    const state = { usdtValue: 54310, basisEgpValue: 294976 }
+    expect(proRataBasisEgpValue(17190, state)).toBe(93365)
+    expect(proRataBasisEgpValue(54310, state)).toBe(294976) // draining is exact
+    expect(() => proRataBasisEgpValue(54320, state)).toThrow(RangeError)
+    expect(() => proRataBasisEgpValue(0, state)).toThrow(RangeError)
   })
 
-  it("proRataBasisEgpMinor rounds half-up at the tie", () => {
-    expect(proRataBasisEgpMinor(10, { usdtMilli: 20, basisEgpMinor: 3 })).toBe(2)
-    expect(proRataBasisEgpMinor(10, { usdtMilli: 30, basisEgpMinor: 100 })).toBe(33)
+  it("proRataBasisEgpValue rounds half-up at the tie", () => {
+    expect(proRataBasisEgpValue(10, { usdtValue: 20, basisEgpValue: 3 })).toBe(2)
+    expect(proRataBasisEgpValue(10, { usdtValue: 30, basisEgpValue: 100 })).toBe(33)
   })
 
   it("spending at the live WAC keeps the displayed WAC stable and drains to zero basis", () => {
-    let state = { usdtMilli: 54310, basisEgpMinor: 294976 }
-    expect(wacEgpMinor(state)).toBe(5431) // 54.31 EGP/USDT
+    let state = { usdtValue: 54310, basisEgpValue: 294976 }
+    expect(wacEgpValue(state)).toBe(5431) // 54.31 EGP/USDT
 
     for (const cost of [17190, 17190, 17210]) {
       state = consume(state, cost)
-      expect(wacEgpMinor(state)).toBe(5431)
+      expect(wacEgpValue(state)).toBe(5431)
     }
-    expect(state).toEqual({ usdtMilli: 2720, basisEgpMinor: 14773 })
+    expect(state).toEqual({ usdtValue: 2720, basisEgpValue: 14773 })
 
-    state = consume(state, state.usdtMilli)
-    expect(state).toEqual({ usdtMilli: 0, basisEgpMinor: 0 })
+    state = consume(state, state.usdtValue)
+    expect(state).toEqual({ usdtValue: 0, basisEgpValue: 0 })
   })
 
   it("consume throws when spending more than held", () => {
     const lot = funding({
       id: "l1",
-      egpPaidMinor: 2500000,
-      usdtMilli: 500000,
+      egpPaidValue: 2500000,
+      usdtValue: 500000,
       createdAt: "now",
     })
     const state = fund(emptyTreasury, lot)
     expect(() => consume(state, 600000)).toThrow(RangeError)
   })
 
-  it("availableUsdtMilli negative when coins outstanding exceed balance", () => {
-    expect(availableUsdtMilli(1000, 1500)).toBe(-500)
+  it("availableUsdtValue negative when coins outstanding exceed balance", () => {
+    expect(availableUsdtValue(1000, 1500)).toBe(-500)
   })
 
-  it("freeUsdtMilli returns 0 when live balance is null", () => {
-    expect(freeUsdtMilli(null, 29980)).toBe(0)
+  it("freeUsdtValue returns 0 when live balance is null", () => {
+    expect(freeUsdtValue(null, 29980)).toBe(0)
   })
 
-  it("freeUsdtMilli returns 0 when live balance is below recorded", () => {
-    expect(freeUsdtMilli(4990, 29980)).toBe(0)
+  it("freeUsdtValue returns 0 when live balance is below recorded", () => {
+    expect(freeUsdtValue(4990, 29980)).toBe(0)
   })
 
-  it("freeUsdtMilli returns live minus recorded when live is above recorded", () => {
-    expect(freeUsdtMilli(32980, 29980)).toBe(3000)
+  it("freeUsdtValue returns live minus recorded when live is above recorded", () => {
+    expect(freeUsdtValue(32980, 29980)).toBe(3000)
   })
 
   it("fund throws if sum not safe integer", () => {
     const lot = funding({
       id: "l1",
-      egpPaidMinor: 5,
-      usdtMilli: 100,
+      egpPaidValue: 5,
+      usdtValue: 100,
       createdAt: "now",
     })
-    const state = { usdtMilli: Number.MAX_SAFE_INTEGER, basisEgpMinor: 0 }
+    const state = { usdtValue: Number.MAX_SAFE_INTEGER, basisEgpValue: 0 }
     expect(() => fund(state, lot)).toThrow(RangeError)
+  })
+
+  it("sellableUsdtValue caps available at a lower live total", () => {
+    expect(sellableUsdtValue(100, 150)).toBe(100)
+  })
+
+  it("sellableUsdtValue keeps available when the live total is higher", () => {
+    expect(sellableUsdtValue(200, 150)).toBe(150)
+  })
+
+  it("sellableUsdtValue falls back to available when the live total is null", () => {
+    expect(sellableUsdtValue(null, 150)).toBe(150)
+  })
+
+  it("availableOverTotalUsdtValue reports the excess", () => {
+    expect(availableOverTotalUsdtValue(100, 150)).toBe(50)
+    expect(availableOverTotalUsdtValue(200, 150)).toBe(0)
+    expect(availableOverTotalUsdtValue(null, 150)).toBe(0)
+  })
+
+  describe("headroomUsdtValue", () => {
+    it("returns available headroom clamped to 0", () => {
+      expect(headroomUsdtValue(1000, 200, 300)).toBe(500)
+      expect(headroomUsdtValue(500, 200, 300)).toBe(0)
+      expect(headroomUsdtValue(100, 60, 60)).toBe(0)
+    })
+
+    it("throws RangeError for negative or invalid inputs", () => {
+      expect(() => headroomUsdtValue(-1, 0, 0)).toThrow(RangeError)
+      expect(() => headroomUsdtValue(0, -1, 0)).toThrow(RangeError)
+      expect(() => headroomUsdtValue(0, 0, -1)).toThrow(RangeError)
+      expect(() => headroomUsdtValue(1.5, 0, 0)).toThrow(RangeError)
+    })
   })
 })

@@ -4,7 +4,7 @@
  */
 import type { SettingsRepository } from "@/shared/settings-repository"
 import type { CostHistoryReader } from "@/catalogue"
-import { coinValueMinor, nextCoinIndex } from "@/treasury/domain/coin-index"
+import { coinValue, nextCoinIndex } from "@/treasury/domain/coin-index"
 import { readCoinIndex, writeCoinIndexRun, type CoinIndexState } from "./coin-index-settings"
 
 export function createCoinIndexer(deps: {
@@ -14,7 +14,7 @@ export function createCoinIndexer(deps: {
   return async () => {
     const state = await readCoinIndex(deps.settings)
     const changes = await deps.history.listCostChangesSince(state.updatedAt)
-    const move = nextCoinIndex(state.indexMicro, changes, state.capBps)
+    const move = nextCoinIndex(state.indexMicro, changes, state.capPercent)
     const latest = await deps.history.latestCostRecordedAt()
     if (latest === null) {
       return state
@@ -22,12 +22,12 @@ export function createCoinIndexer(deps: {
 
     await writeCoinIndexRun(deps.settings, {
       indexMicro: move.indexMicro,
-      capBps: state.capBps,
+      capPercent: state.capPercent,
       updatedAt: latest,
       lastRun: {
         fromIndexMicro: move.fromIndexMicro,
         toIndexMicro: move.indexMicro,
-        meanRatioBps: move.meanRatioBps,
+        meanRatioPercent: move.meanRatioPercent,
         capped: move.capped,
         products: changes.length,
         at: latest,
@@ -36,13 +36,13 @@ export function createCoinIndexer(deps: {
 
     return {
       indexMicro: move.indexMicro,
-      coinValueMinor: coinValueMinor(move.indexMicro),
-      capBps: state.capBps,
+      coinValue: coinValue(move.indexMicro),
+      capPercent: state.capPercent,
       updatedAt: latest,
       lastRun: {
         fromIndexMicro: move.fromIndexMicro,
         toIndexMicro: move.indexMicro,
-        meanRatioBps: move.meanRatioBps,
+        meanRatioPercent: move.meanRatioPercent,
         capped: move.capped,
         products: changes.length,
         at: latest,

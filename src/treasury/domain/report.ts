@@ -6,7 +6,7 @@
 export type DailySeriesPoint = {
   readonly day: string
   readonly ordersCount: number
-  readonly revenueUsdMinor: number
-  readonly marginUsdMinor: number
+  readonly revenueUsdValue: number
+  readonly marginUsdValue: number
   readonly coinsSold: number
 }

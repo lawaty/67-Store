@@ -3,6 +3,7 @@
  * with pagination; requires the admin cookie.
  */
 import type { OrderStatusDto } from "@/api/contracts/order"
+import type { AdminOrderSourceDto } from "@/api/contracts/admin"
 import { getContainer } from "@/api/container"
 import { isAdminRequest } from "@/api/auth"
 import { searchOrders } from "@/api/admin"
@@ -18,9 +19,14 @@ const STATUSES: readonly OrderStatusDto[] = [
   "EXPIRED",
   "REFUNDED",
 ]
+const SOURCES: readonly AdminOrderSourceDto[] = ["STOREFRONT", "MANUAL"]
 
 function statusOf(value: string | null): OrderStatusDto | null {
   return value !== null && (STATUSES as readonly string[]).includes(value) ? (value as OrderStatusDto) : null
+}
+
+function sourceOf(value: string | null): AdminOrderSourceDto | null {
+  return value !== null && (SOURCES as readonly string[]).includes(value) ? (value as AdminOrderSourceDto) : null
 }
 
 function pageOf(value: string | null): number {
@@ -43,6 +49,7 @@ export async function GET(request: Request): Promise<Response> {
   return json(
     await searchOrders(getContainer(), {
       status: statusOf(url.searchParams.get("status")),
+      source: sourceOf(url.searchParams.get("source")),
       from: from !== null && from.trim() !== "" ? from.trim() : null,
       to: to !== null && to.trim() !== "" ? to.trim() : null,
       q: q !== null && q.trim() !== "" ? q.trim() : null,

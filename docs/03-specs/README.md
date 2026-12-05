@@ -13,7 +13,9 @@ What each deliverable must do.
 | [05 Payments](05-payments.md) | Taking and reconciling client money. | In progress |
 | [06 Back Office](06-back-office.md) | Admin back office. | In progress |
 | [07 Treasury and Credits](07-treasury-and-credits.md) | Treasury and credit use cases. | In progress |
+| [08 Coin switch runbook](08-coin-switch-runbook.md) | One-time coin switch runbook. | One-time |
 | [09 Legal pages and checkout consent](09-legal-pages-and-checkout-consent.md) | Storefront legal pages and checkout policy consent. | In progress |
+| [10 Cart](10-cart.md) | Cart and checkout. | Specified |
 | [JNY-001 Guest buys a topup](journeys/JNY-001-guest-buys-topup-end-to-end.md) | Guest buys a topup end to end. | In progress |
 
 ## Stories

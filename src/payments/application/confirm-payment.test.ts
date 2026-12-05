@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { createConfirmPayment } from "./confirm-payment"
 import { Payment, PaymentProviderName, PaymentStatus } from "../domain/payment"
 import { PaymentRepository } from "../ports/payment-repository"
-import { OrderRepository } from "@/ordering"
+import { OrderRepository, StaleOrder } from "@/ordering"
 import { Order, order } from "@/ordering"
 import { Client } from "@/accounts"
 import { Product } from '@/catalogue'
@@ -50,6 +50,10 @@ class InMemoryPayments implements PaymentRepository {
     return Array.from(this.payments.values()).filter((p) => p.orderId === orderId)
   }
 
+  async findByCheckoutId(checkoutId: string): Promise<Payment | null> {
+    return Array.from(this.payments.values()).find((p) => p.checkoutId === checkoutId) ?? null
+  }
+
   async markStatus(provider: PaymentProviderName, reference: string, status: PaymentStatus): Promise<void> {
     this.markStatusCalls.push({ provider, reference, status })
     const k = this.key(provider, reference)
@@ -80,7 +84,13 @@ class InMemoryOrders implements OrderRepository {
     return null
   }
 
-  async update(order: Order): Promise<void> {
+  async update(order: Order, expectedStatus?: import("@/ordering").OrderStatus): Promise<void> {
+    const existing = this.orders.get(order.id)
+    if (expectedStatus !== undefined) {
+      if (!existing || existing.status !== expectedStatus) {
+        throw new StaleOrder()
+      }
+    }
     this.updateCalls.push(order)
     this.orders.set(order.id, order)
   }
@@ -113,6 +123,9 @@ class InMemoryOrders implements OrderRepository {
   }
   async listFailedUnrefundedCoinOrders(): Promise<Order[]> {
     return []
+  }
+  async summarizeByProduct() {
+    return { lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }
   }
 }
 
@@ -148,7 +161,7 @@ describe("createConfirmPayment", () => {
     })
     await payments.save(p)
     let o = order({ id: "ord1", token: "t1", profileId: "p1", client: makeClient(), product: makeProduct(), player: makePlayer(), price: money(10, "USD") ,
-    markupBasisPoints: 0,
+    markupPercent: 0,
   })
     const { apply } = await import('@/ordering')
     o = apply(o, "REQUEST_PAYMENT")
@@ -202,7 +215,7 @@ describe("createConfirmPayment", () => {
     })
     await payments.save(p)
     let o = order({ id: "ord1", token: "t1", profileId: "p1", client: makeClient(), product: makeProduct(), player: makePlayer(), price: money(10, "USD") ,
-    markupBasisPoints: 0,
+    markupPercent: 0,
   })
     const { apply } = await import('@/ordering')
     o = apply(o, "REQUEST_PAYMENT")
@@ -228,7 +241,7 @@ describe("createConfirmPayment", () => {
     })
     await payments.save(p)
     let o = order({ id: "ord1", token: "t1", profileId: "p1", client: makeClient(), product: makeProduct(), player: makePlayer(), price: money(10, "USD") ,
-    markupBasisPoints: 0,
+    markupPercent: 0,
   })
     const { apply } = await import('@/ordering')
     o = apply(o, "REQUEST_PAYMENT")
@@ -256,6 +269,31 @@ describe("createConfirmPayment", () => {
     const res = await confirm({ provider: "PAYMOB", reference: "ref1", status: "PAID" })
     expect(res).toBeNull()
     expect(payments.markStatusCalls.length).toBe(1)
+    expect(orders.updateCalls.length).toBe(0)
+  })
+
+  it("a paid checkout payment marks status but does not look up or transition an order", async () => {
+    const payments = new InMemoryPayments()
+    const orders = new InMemoryOrders()
+    let findByIdCalls = 0
+    orders.findById = async () => {
+      findByIdCalls += 1
+      return null
+    }
+    const p = Object.freeze({
+      id: "pay1",
+      checkoutId: "chk1",
+      provider: "PAYMOB" as PaymentProviderName,
+      providerReference: "ref-checkout",
+      amount: money(10, "USD"),
+      status: "PENDING" as PaymentStatus,
+    })
+    await payments.save(p)
+    const confirm = createConfirmPayment({ payments, orders })
+    const res = await confirm({ provider: "PAYMOB", reference: "ref-checkout", status: "PAID" })
+    expect(res).toBeNull()
+    expect(payments.markStatusCalls).toEqual([{ provider: "PAYMOB", reference: "ref-checkout", status: "PAID" }])
+    expect(findByIdCalls).toBe(0)
     expect(orders.updateCalls.length).toBe(0)
   })
 })

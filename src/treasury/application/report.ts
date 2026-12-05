@@ -59,16 +59,16 @@ export function fillDailySeries(since: string, until: string, points: readonly D
     if (
       !Number.isSafeInteger(p.ordersCount) ||
       p.ordersCount < 0 ||
-      !Number.isSafeInteger(p.revenueUsdMinor) ||
-      p.revenueUsdMinor < 0 ||
-      !Number.isSafeInteger(p.marginUsdMinor) ||
-      p.marginUsdMinor < 0 ||
+      !Number.isSafeInteger(p.revenueUsdValue) ||
+      p.revenueUsdValue < 0 ||
+      !Number.isSafeInteger(p.marginUsdValue) ||
+      p.marginUsdValue < 0 ||
       !Number.isSafeInteger(p.coinsSold) ||
       p.coinsSold < 0
     ) {
       throw new RangeError()
     }
-    map.set(p.day, Object.freeze({ day: p.day, ordersCount: p.ordersCount, revenueUsdMinor: p.revenueUsdMinor, marginUsdMinor: p.marginUsdMinor, coinsSold: p.coinsSold }))
+    map.set(p.day, Object.freeze({ day: p.day, ordersCount: p.ordersCount, revenueUsdValue: p.revenueUsdValue, marginUsdValue: p.marginUsdValue, coinsSold: p.coinsSold }))
   }
 
   const result: DailySeriesPoint[] = []
@@ -81,7 +81,7 @@ export function fillDailySeries(since: string, until: string, points: readonly D
     if (pt) {
       result.push(pt)
     } else {
-      result.push(Object.freeze({ day: dayStr, ordersCount: 0, revenueUsdMinor: 0, marginUsdMinor: 0, coinsSold: 0 }))
+      result.push(Object.freeze({ day: dayStr, ordersCount: 0, revenueUsdValue: 0, marginUsdValue: 0, coinsSold: 0 }))
     }
     cursor.setUTCDate(cursor.getUTCDate() + 1)
   }

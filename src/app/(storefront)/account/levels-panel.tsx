@@ -1,12 +1,11 @@
 /**
- * Presentational panel for the account levels tab: current level, progress to next, and achievements wall.
+ * Presentational card for the account overview: current level, qualifying volume, effective margin, and progress to next level.
  */
-import type { AccountAchievementDto, AccountLevelsDto } from "@/api/contracts/account"
+import type { AccountLevelsDto } from "@/api/contracts/account"
 import { Coin } from "@/app/coin"
 import { Icon, type IconName } from "@/app/icons"
 import { t } from "@/i18n/dictionary"
 import type { Locale } from "@/i18n/locale"
-import { AchievementGrid } from "./achievement-grid"
 
 const colorClasses: Record<string, string> = {
   sky: "border-sky/40 bg-sky/10 text-sky-strong dark:text-sky",
@@ -17,18 +16,16 @@ const colorClasses: Record<string, string> = {
 
 const fallbackColor = "border-line bg-raised text-muted"
 
-function formatPercent(basisPoints: number): string {
-  const percent = basisPoints / 100
-  return Number.isInteger(percent) ? `${percent}%` : `${percent.toFixed(2).replace(/\.?0+$/, "")}%`
+function formatPercent(percent: number): string {
+  const display = percent / 100
+  return Number.isInteger(display) ? `${display}%` : `${display.toFixed(2).replace(/\.?0+$/, "")}%`
 }
 
 export function LevelsPanel({
   levels,
-  achievements,
   locale,
 }: {
   readonly levels: AccountLevelsDto
-  readonly achievements: readonly AccountAchievementDto[]
   readonly locale: Locale
 }) {
   const clampedPercent = Math.min(100, Math.max(0, levels.percent))
@@ -55,7 +52,7 @@ export function LevelsPanel({
           <span className="hud-chip flex items-center gap-1.5">
             <span className="text-muted">{t(locale, "account.effectiveMargin")}</span>
             <span className="num font-bold text-ink" dir="ltr">
-              {formatPercent(levels.effectiveMarginBasisPoints)}
+              {formatPercent(levels.effectiveMarginPercent)}
             </span>
           </span>
         </div>
@@ -91,11 +88,6 @@ export function LevelsPanel({
           )}
         </div>
       </div>
-
-      <section className="mt-8">
-        <h3 className="text-base font-bold text-ink">{t(locale, "account.achievements")}</h3>
-        <AchievementGrid achievements={achievements} locale={locale} />
-      </section>
     </div>
   )
 }

@@ -3,6 +3,6 @@
  * the treasury snapshot.
  */
 export type TreasuryTotals = {
-  readonly usdtMilli: number
-  readonly basisEgpMinor: number
+  readonly usdtValue: number
+  readonly basisEgpValue: number
 }

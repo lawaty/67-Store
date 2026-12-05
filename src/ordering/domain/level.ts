@@ -7,7 +7,7 @@ export type { LevelColor, LevelIcon }
 export type Level = {
   readonly key: string
   readonly coins: number
-  readonly basisPoints: number
+  readonly percent: number
   readonly title: string
   readonly icon: LevelIcon
   readonly color: LevelColor
@@ -16,19 +16,19 @@ export type Level = {
 export type LevelSet = readonly Level[]
 
 export const DEFAULT_LEVELS: LevelSet = [
-  { key: "epic", coins: 0, basisPoints: 2000, title: "Epic", icon: "shield", color: "sky" },
-  { key: "mythic", coins: 1000, basisPoints: 1500, title: "Mythic", icon: "gem", color: "gold" },
-  { key: "immortal", coins: 5000, basisPoints: 1000, title: "Immortal", icon: "flame", color: "ember" },
+  { key: "epic", coins: 0, percent: 2000, title: "Epic", icon: "shield", color: "sky" },
+  { key: "mythic", coins: 1000, percent: 1500, title: "Mythic", icon: "gem", color: "gold" },
+  { key: "immortal", coins: 5000, percent: 1000, title: "Immortal", icon: "flame", color: "ember" },
 ]
 
-export function defaultLevelsFor(baseBasisPoints: number): LevelSet {
-  if (!Number.isSafeInteger(baseBasisPoints) || baseBasisPoints < 0) {
-    throw new RangeError("baseBasisPoints must be a safe integer >= 0")
+export function defaultLevelsFor(basePercent: number): LevelSet {
+  if (!Number.isSafeInteger(basePercent) || basePercent < 0) {
+    throw new RangeError("basePercent must be a safe integer >= 0")
   }
   return DEFAULT_LEVELS.map((level, i) => ({
     key: level.key,
     coins: level.coins,
-    basisPoints: i === 0 ? baseBasisPoints : Math.max(0, baseBasisPoints - i * 500),
+    percent: i === 0 ? basePercent : Math.max(0, basePercent - i * 500),
     title: level.title,
     icon: level.icon,
     color: level.color,
@@ -45,7 +45,7 @@ export function validateLevels(levels: readonly Level[]): void {
   const keyPattern = /^[a-z0-9][a-z0-9_-]{0,39}$/
   const seenKeys = new Set<string>()
   let prevCoins: number | null = null
-  let prevBasisPoints: number | null = null
+  let prevPercent: number | null = null
   for (let i = 0; i < levels.length; i++) {
     const level = levels[i]
     if (!level || typeof level !== "object") {
@@ -89,20 +89,20 @@ export function validateLevels(levels: readonly Level[]): void {
     if (prevCoins !== null && !(level.coins > prevCoins)) {
       throw new RangeError("level coins must be strictly increasing")
     }
-    if (!Number.isSafeInteger(level.basisPoints) || level.basisPoints < 0) {
-      throw new RangeError("level basisPoints must be a non-negative safe integer")
+    if (!Number.isSafeInteger(level.percent) || level.percent < 0) {
+      throw new RangeError("level percent must be a non-negative safe integer")
     }
-    if (prevBasisPoints !== null && level.basisPoints > prevBasisPoints) {
-      throw new RangeError("level basisPoints must not increase")
+    if (prevPercent !== null && level.percent > prevPercent) {
+      throw new RangeError("level percent must not increase")
     }
     prevCoins = level.coins
-    prevBasisPoints = level.basisPoints
+    prevPercent = level.percent
   }
 }
 
 export function levelsToCurve(levels: LevelSet): MarkupCurve {
   validateLevels(levels)
-  return levels.map((level) => ({ coins: level.coins, basisPoints: level.basisPoints }))
+  return levels.map((level) => ({ coins: level.coins, percent: level.percent }))
 }
 
 function sanitizeVolume(volume: number): number {

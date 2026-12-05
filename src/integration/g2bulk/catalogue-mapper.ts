@@ -1,6 +1,6 @@
 /**
  * Maps G2Bulk catalogue payloads into core catalogue Product entries,
- * converting distributor USD amounts to minor-unit Money values.
+ * converting distributor USD amounts to milli-unit Money values.
  */
 import { money } from "../../shared/money"
 import { USDT_MILLI_PER_USDT } from "../../shared/usdt"
@@ -16,9 +16,9 @@ export function usdToMinor(amount: number): number {
 }
 
 /**
- * Balance/treasury amounts use milli-USD; prices continue to use `usdToMinor` (cents).
+ * USD amounts are milli-USD. `usdToMinor` remains only for legacy ISO-value columns.
  */
-export function usdToMilli(amount: number): number {
+export function usdToValue(amount: number): number {
   if (!Number.isFinite(amount) || amount < 0) {
     throw new RangeError()
   }
@@ -49,7 +49,8 @@ export function mapCatalogue(game: string, payload: unknown): Product[] {
         id: `${game}:${it.id}`,
         distributorId: String(it.id),
         name: it.name,
-        cost: money(usdToMinor(it.amount), "USD"),
+        cost: money(usdToValue(it.amount), "USD"),
+        costValue: usdToValue(it.amount),
         game,
       })
     )

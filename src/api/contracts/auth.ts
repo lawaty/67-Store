@@ -6,6 +6,7 @@
 export type AuthResultDto = {
   readonly token: string
   readonly maxAge: number
+  readonly clientId: string
 }
 
 export type AdminAuthResultDto = {

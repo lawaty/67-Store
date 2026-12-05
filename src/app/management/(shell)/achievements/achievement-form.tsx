@@ -28,7 +28,13 @@ function isLevelColor(value: string): value is LevelColor {
   return (LEVEL_COLORS as readonly string[]).includes(value)
 }
 
-export function AchievementForm({ initial }: { initial?: AdminAchievementDto }) {
+export function AchievementForm({
+  initial,
+  onSaved,
+}: {
+  initial?: AdminAchievementDto
+  onSaved?: () => void
+}) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -83,6 +89,7 @@ export function AchievementForm({ initial }: { initial?: AdminAchievementDto }) 
 
       if (!editing) form.reset()
       router.refresh()
+      onSaved?.()
     } catch {
       setError("تعذر الاتصال بالخادم.")
     } finally {

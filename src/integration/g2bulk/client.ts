@@ -6,7 +6,7 @@ import { Distributor, DistributorError, DistributorOrder, PlayerCheck } from "@/
 import { Player } from "@/ordering"
 import { Product } from "@/catalogue"
 import { idempotencyKey } from "./idempotency"
-import { usdToMilli, usdToMinor } from "./catalogue-mapper"
+import { usdToValue, usdToMinor } from "./catalogue-mapper"
 
 import { FetchLike } from "@/shared/fetch"
 
@@ -67,20 +67,20 @@ function mapOrderPayload(payload: unknown, httpStatus: number): DistributorOrder
         const price = typeof rawPrice === "number" ? rawPrice : (typeof rawPrice === "string" ? Number(rawPrice) : NaN)
         if (Number.isFinite(price)) {
           try {
-            const priceMinor = usdToMinor(price)
-            if (Number.isFinite(priceMinor) && Number.isInteger(priceMinor) && priceMinor >= 0) {
-              ;(result as { priceMinor?: number }).priceMinor = priceMinor
+            const priceValue = usdToMinor(price)
+            if (Number.isFinite(priceValue) && Number.isInteger(priceValue) && priceValue >= 0) {
+              ;(result as { priceValue?: number }).priceValue = priceValue
             }
           } catch {
-            // omit priceMinor on conversion failure
+            // omit priceValue on conversion failure
           }
           try {
-            const priceUsdtMilli = usdToMilli(price)
-            if (Number.isFinite(priceUsdtMilli) && Number.isInteger(priceUsdtMilli) && priceUsdtMilli >= 0) {
-              ;(result as { priceUsdtMilli?: number }).priceUsdtMilli = priceUsdtMilli
+            const priceUsdtValue = usdToValue(price)
+            if (Number.isFinite(priceUsdtValue) && Number.isInteger(priceUsdtValue) && priceUsdtValue >= 0) {
+              ;(result as { priceUsdtValue?: number }).priceUsdtValue = priceUsdtValue
             }
           } catch {
-            // omit priceUsdtMilli on conversion failure
+            // omit priceUsdtValue on conversion failure
           }
         }
       }
@@ -165,7 +165,7 @@ export function createG2Bulk(options: { baseUrl: string; apiKey: string; fetch?:
       return mapOrderPayload(body, res.status)
     },
 
-    async getBalance(): Promise<{ readonly balanceMilli: number }> {
+    async getBalance(): Promise<{ readonly balanceValue: number }> {
       const res = await fetchImpl(`${baseUrl}/v1/getMe`, {
         method: "GET",
         headers: commonHeaders,
@@ -177,7 +177,7 @@ export function createG2Bulk(options: { baseUrl: string; apiKey: string; fetch?:
       const unwrapped = unwrapData(body)
       const p = (typeof unwrapped === "object" && unwrapped !== null ? unwrapped : body) as Record<string, unknown>
       const balance = typeof p.balance === "number" ? p.balance : Number(p.balance)
-      return { balanceMilli: usdToMilli(balance) }
+      return { balanceValue: usdToValue(balance) }
     },
   }
 }

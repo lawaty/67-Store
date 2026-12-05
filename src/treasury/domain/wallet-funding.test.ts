@@ -5,11 +5,11 @@ const base: WalletFunding = {
   id: "f1",
   clientId: "c1",
   currency: "EGP",
-  amountMinor: 10000,
-  rateMinor: 5000,
+  amountValue: 10000,
+  rateValue: 5000,
   coins: 2,
-  wacEgpMinor: 5000,
-  egpValueMinor: 10000,
+  wacEgpValue: 5000,
+  egpValue: 10000,
   provider: "PAYMOB",
   providerReference: "fake_paymob_fund_f1",
   status: "PENDING",
@@ -49,26 +49,26 @@ describe("walletFunding", () => {
   })
 
   it("non-positive amounts throw", () => {
-    expect(() => walletFunding({ ...base, amountMinor: 0 })).toThrow(RangeError)
-    expect(() => walletFunding({ ...base, amountMinor: -100 })).toThrow(RangeError)
-    expect(() => walletFunding({ ...base, rateMinor: 0 })).toThrow(RangeError)
-    expect(() => walletFunding({ ...base, rateMinor: -1 })).toThrow(RangeError)
+    expect(() => walletFunding({ ...base, amountValue: 0 })).toThrow(RangeError)
+    expect(() => walletFunding({ ...base, amountValue: -100 })).toThrow(RangeError)
+    expect(() => walletFunding({ ...base, rateValue: 0 })).toThrow(RangeError)
+    expect(() => walletFunding({ ...base, rateValue: -1 })).toThrow(RangeError)
     expect(() => walletFunding({ ...base, coins: 0 })).toThrow(RangeError)
     expect(() => walletFunding({ ...base, coins: -2 })).toThrow(RangeError)
-    expect(() => walletFunding({ ...base, wacEgpMinor: -1 })).toThrow(RangeError)
-    expect(() => walletFunding({ ...base, egpValueMinor: -1 })).toThrow(RangeError)
+    expect(() => walletFunding({ ...base, wacEgpValue: -1 })).toThrow(RangeError)
+    expect(() => walletFunding({ ...base, egpValue: -1 })).toThrow(RangeError)
   })
 
   it("non-safe integers throw", () => {
-    expect(() => walletFunding({ ...base, amountMinor: 100.5 })).toThrow(RangeError)
-    expect(() => walletFunding({ ...base, rateMinor: NaN })).toThrow(RangeError)
+    expect(() => walletFunding({ ...base, amountValue: 100.5 })).toThrow(RangeError)
+    expect(() => walletFunding({ ...base, rateValue: NaN })).toThrow(RangeError)
     expect(() => walletFunding({ ...base, coins: Number.MAX_SAFE_INTEGER + 1 })).toThrow(RangeError)
-    expect(() => walletFunding({ ...base, wacEgpMinor: 1.5 })).toThrow(RangeError)
-    expect(() => walletFunding({ ...base, egpValueMinor: Number.POSITIVE_INFINITY })).toThrow(RangeError)
+    expect(() => walletFunding({ ...base, wacEgpValue: 1.5 })).toThrow(RangeError)
+    expect(() => walletFunding({ ...base, egpValue: Number.POSITIVE_INFINITY })).toThrow(RangeError)
   })
 
-  it("zero wacEgpMinor and egpValueMinor pass", () => {
-    const zero: WalletFunding = { ...base, wacEgpMinor: 0, egpValueMinor: 0 }
+  it("zero wacEgpValue and egpValue pass", () => {
+    const zero: WalletFunding = { ...base, wacEgpValue: 0, egpValue: 0 }
     expect(walletFunding(zero)).toEqual(zero)
   })
 

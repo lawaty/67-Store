@@ -21,7 +21,7 @@ afterEach(() => {
 
 describe("FundingModal", () => {
   it("renders 0.000 in USDT and 0.00 in EGP when defaults are zero", () => {
-    render(<FundingModal defaultEgpPaidMinor={0} defaultUsdtMilli={0} maxUsdtMilli={0} />)
+    render(<FundingModal defaultEgpPaidValue={0} defaultUsdtValue={0} maxUsdtValue={0} />)
 
     expect((screen.getByLabelText("إجمالي EGP المدفوع") as HTMLInputElement).value).toBe("0.00")
     expect((screen.getByLabelText("USDT المستلم") as HTMLInputElement).value).toBe("0.000")
@@ -29,7 +29,7 @@ describe("FundingModal", () => {
   })
 
   it("renders nonzero defaults and the free-USDT hint", () => {
-    render(<FundingModal defaultEgpPaidMinor={543000} defaultUsdtMilli={100000} maxUsdtMilli={100000} />)
+    render(<FundingModal defaultEgpPaidValue={543000} defaultUsdtValue={100000} maxUsdtValue={100000} />)
 
     const egp = screen.getByLabelText("إجمالي EGP المدفوع") as HTMLInputElement
     const usdt = screen.getByLabelText("USDT المستلم") as HTMLInputElement
@@ -43,7 +43,7 @@ describe("FundingModal", () => {
 
   it("shows an error and disables submit when USDT exceeds the free cap", () => {
     const { container } = render(
-      <FundingModal defaultEgpPaidMinor={543000} defaultUsdtMilli={100000} maxUsdtMilli={100000} />,
+      <FundingModal defaultEgpPaidValue={543000} defaultUsdtValue={100000} maxUsdtValue={100000} />,
     )
 
     const submit = container.querySelector<HTMLButtonElement>('button[type="submit"]')!

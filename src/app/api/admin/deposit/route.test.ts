@@ -29,7 +29,7 @@ describe("POST /api/admin/deposit", () => {
   it("rejects unauthenticated requests", async () => {
     isAdminRequestMock.mockReturnValue(false)
 
-    const response = await postDeposit({ clientId: "c1", currency: "EGP", amountMinor: 10000 })
+    const response = await postDeposit({ clientId: "c1", currency: "EGP", amountValue: 10000 })
 
     expect(response.status).toBe(401)
     await expect(response.json()).resolves.toEqual({ error: "unauthorized" })
@@ -37,7 +37,7 @@ describe("POST /api/admin/deposit", () => {
   })
 
   it.each(["SAR", "AED", "JOD"])("rejects %s deposits", async (currency) => {
-    const response = await postDeposit({ clientId: "c1", currency, amountMinor: 10000 })
+    const response = await postDeposit({ clientId: "c1", currency, amountValue: 10000 })
 
     expect(response.status).toBe(400)
     await expect(response.json()).resolves.toEqual({ error: "bad_request" })
@@ -45,9 +45,9 @@ describe("POST /api/admin/deposit", () => {
   })
 
   it.each(["EGP", "USD"])("accepts %s deposits", async (currency) => {
-    const response = await postDeposit({ clientId: "c1", currency, amountMinor: 10000 })
+    const response = await postDeposit({ clientId: "c1", currency, amountValue: 10000 })
 
     expect(response.status).toBe(200)
-    expect(recordDepositMock).toHaveBeenCalledWith({}, { clientId: "c1", currency, amountMinor: 10000 })
+    expect(recordDepositMock).toHaveBeenCalledWith({}, { clientId: "c1", currency, amountValue: 10000 })
   })
 })

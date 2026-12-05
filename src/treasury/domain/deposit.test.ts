@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { deposit, coinsForDeposit, fxResultEgpMinor } from "./deposit"
+import { deposit, coinsForDeposit, fxResultEgpValue } from "./deposit"
 
 describe("deposit", () => {
   it("coinsForDeposit exact division", () => {
@@ -10,7 +10,7 @@ describe("deposit", () => {
     expect(coinsForDeposit(1005, 10)).toBe(100)
   })
 
-  it("USD deposit of 200 minor at rate 1 issues 200 coins", () => {
+  it("USD deposit of 200 value at rate 1 issues 200 coins", () => {
     expect(coinsForDeposit(200, 1)).toBe(200)
   })
 
@@ -19,23 +19,23 @@ describe("deposit", () => {
   })
 
   it("fxResult positive and negative", () => {
-    expect(fxResultEgpMinor({ coins: 10, wacEgpMinor: 5, egpValueMinor: 100 })).toBe(50)
-    expect(fxResultEgpMinor({ coins: 10, wacEgpMinor: 15, egpValueMinor: 100 })).toBe(-50)
+    expect(fxResultEgpValue({ coins: 10, wacEgpValue: 5, egpValue: 100 })).toBe(50)
+    expect(fxResultEgpValue({ coins: 10, wacEgpValue: 15, egpValue: 100 })).toBe(-50)
   })
 
   it("deposit validates and freezes", () => {
-    const base = { id: "d1", clientId: "c1", currency: "EGP" as const, amountMinor: 100, rateMinor: 10, coins: 10, wacEgpMinor: 5, egpValueMinor: 100, createdAt: "now" }
+    const base = { id: "d1", clientId: "c1", currency: "EGP" as const, amountValue: 100, rateValue: 10, coins: 10, wacEgpValue: 5, egpValue: 100, createdAt: "now" }
     const r = deposit(base)
     expect(r).not.toBe(base)
     expect(Object.isFrozen(r)).toBe(true)
     expect(() => deposit({ ...base, id: "   " })).toThrow(RangeError)
     expect(() => deposit({ ...base, clientId: "   " })).toThrow(RangeError)
     expect(() => deposit({ ...base, createdAt: "   " })).toThrow(RangeError)
-    expect(() => deposit({ ...base, amountMinor: 0 })).toThrow(RangeError)
-    expect(() => deposit({ ...base, rateMinor: 0 })).toThrow(RangeError)
+    expect(() => deposit({ ...base, amountValue: 0 })).toThrow(RangeError)
+    expect(() => deposit({ ...base, rateValue: 0 })).toThrow(RangeError)
     expect(() => deposit({ ...base, coins: 0 })).toThrow(RangeError)
-    expect(() => deposit({ ...base, wacEgpMinor: -1 })).toThrow(RangeError)
-    expect(() => deposit({ ...base, egpValueMinor: -1 })).toThrow(RangeError)
+    expect(() => deposit({ ...base, wacEgpValue: -1 })).toThrow(RangeError)
+    expect(() => deposit({ ...base, egpValue: -1 })).toThrow(RangeError)
   })
 
   it("coinsForDeposit throws on bad inputs", () => {
@@ -45,6 +45,6 @@ describe("deposit", () => {
   })
 
   it("fxResult throws if result not safe integer", () => {
-    expect(() => fxResultEgpMinor({ coins: Number.MAX_SAFE_INTEGER, wacEgpMinor: 2, egpValueMinor: 0 })).toThrow(RangeError)
+    expect(() => fxResultEgpValue({ coins: Number.MAX_SAFE_INTEGER, wacEgpValue: 2, egpValue: 0 })).toThrow(RangeError)
   })
 })

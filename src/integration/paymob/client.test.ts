@@ -16,7 +16,7 @@ describe("paymob client", () => {
     }
     const client = createPaymobClient({ ...config, fetch: fetchStub as any })
     await client.createIntention({
-      amountMinor: 5000,
+      amountValue: 5000,
       currency: "EGP",
       reference: "ref-1",
       returnUrl: "https://store.test/return",
@@ -28,7 +28,7 @@ describe("paymob client", () => {
     expect(calls[0].init.headers["Content-Type"]).toBe("application/json")
   })
 
-  it("body has amount in minor units, currency, payment_methods, references, urls, and billing_data.country EG", async () => {
+  it("body has amount in value units, currency, payment_methods, references, urls, and billing_data.country EG", async () => {
     const calls: any[] = []
     const fetchStub = async (url: string, init: any) => {
       calls.push({ url, init })
@@ -36,7 +36,7 @@ describe("paymob client", () => {
     }
     const client = createPaymobClient({ ...config, fetch: fetchStub as any })
     await client.createIntention({
-      amountMinor: 5000,
+      amountValue: 5000,
       currency: "EGP",
       reference: "ref-1",
       returnUrl: "https://store.test/return",
@@ -66,7 +66,7 @@ describe("paymob client", () => {
     })
     const client = createPaymobClient({ ...config, publicKey: "pk/test+val", fetch: fetchStub as any })
     const res = await client.createIntention({
-      amountMinor: 5000,
+      amountValue: 5000,
       currency: "EGP",
       reference: "ref-1",
       returnUrl: "https://store.test/return",
@@ -86,7 +86,7 @@ describe("paymob client", () => {
     }
     const client = createPaymobClient({ ...config, baseUrl: "https://accept.paymob.com/", fetch: fetchStub as any })
     const res = await client.createIntention({
-      amountMinor: 5000,
+      amountValue: 5000,
       currency: "EGP",
       reference: "ref-1",
       returnUrl: "https://store.test/return",
@@ -105,7 +105,7 @@ describe("paymob client", () => {
     })
     const client = createPaymobClient({ ...config, fetch: fetchStub as any })
     const res = await client.createIntention({
-      amountMinor: 5000,
+      amountValue: 5000,
       currency: "EGP",
       reference: "ref-1",
       returnUrl: "https://store.test/return",
@@ -124,7 +124,7 @@ describe("paymob client", () => {
     const client = createPaymobClient({ ...config, fetch: fetchStub as any })
     const err: any = await client
       .createIntention({
-        amountMinor: 5000,
+        amountValue: 5000,
         currency: "EGP",
         reference: "ref-1",
         returnUrl: "https://store.test/return",
@@ -147,7 +147,7 @@ describe("paymob client", () => {
     const client = createPaymobClient({ ...config, fetch: fetchStub as any })
     await expect(
       client.createIntention({
-        amountMinor: 5000,
+        amountValue: 5000,
         currency: "EGP",
         reference: "ref-1",
         returnUrl: "https://store.test/return",
@@ -166,7 +166,7 @@ describe("paymob client", () => {
     const client = createPaymobClient({ ...config, fetch: fetchStub as any })
     await expect(
       client.createIntention({
-        amountMinor: 5000,
+        amountValue: 5000,
         currency: "EGP",
         reference: "ref-1",
         returnUrl: "https://store.test/return",

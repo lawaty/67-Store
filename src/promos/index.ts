@@ -3,3 +3,4 @@
  */
 export * from "./promo-code"
 export * from "./promo-repository"
+export * from "./domain/checkout-discount"

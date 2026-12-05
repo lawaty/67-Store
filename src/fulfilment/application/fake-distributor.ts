@@ -26,7 +26,7 @@ export function createFakeDistributor(): Distributor {
     },
 
     async getBalance() {
-      return { balanceMilli: BALANCE_MILLI }
+      return { balanceValue: BALANCE_MILLI }
     },
   }
 }

@@ -6,9 +6,9 @@
 
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import type { AuthResultDto } from "@/api/contracts"
 import { serverApi } from "@/frontend/server"
 import { ApiError } from "@/frontend/api"
-import type { AuthResultDto } from "@/api/contracts"
 import { sessionCookie, SESSION_COOKIE } from "@/shared/session-cookie"
 import { getLocale } from "@/i18n/server"
 

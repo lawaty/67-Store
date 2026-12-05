@@ -9,7 +9,7 @@ import { P2pRateError } from "@/treasury"
 import type { P2pPriceRange, P2pFetchStats } from "@/treasury"
 import { DEFAULT_P2P_OUTLIER_SIGMA, MAX_P2P_OUTLIER_SIGMA, MIN_P2P_OUTLIER_SIGMA } from "@/shared/p2p-settings"
 import {
-  parsePriceToMinor as parsePriceToMinorImpl,
+  parsePriceToMilli as parsePriceToMilliImpl,
   isEligibleAd as isEligibleAdImpl,
   isEligibleVodafoneCash,
   hasPaymentMethod,
@@ -20,7 +20,7 @@ export type { P2pPriceRange, P2pFetchStats }
 // Compatibility re-exports (older code may import from quote.ts).
 export {
   MIN_OFFER_TRADABLE_USDT,
-  parsePriceToMinor,
+  parsePriceToMilli,
   parseTradableQuantity,
   isEligibleAd,
   isEligibleVodafoneCash,
@@ -28,13 +28,18 @@ export {
   hasPaymentMethod,
 } from "./eligibility"
 
+/** Rate fields kept as *Value for compatibility but values are milli-EGP per USDT. */
 export type P2pMethodQuote = {
-  readonly egpPerUsdtMinor: number
-  readonly bankTransferEgpPerUsdtMinor: number | null
-  readonly vodafoneEgpPerUsdtMinor: number | null
+  /** Value-EGP per 1 USDT. */
+  readonly egpPerUsdtValue: number
+  /** Value-EGP per 1 USDT. */
+  readonly bankTransferEgpPerUsdtValue: number | null
+  /** Value-EGP per 1 USDT. */
+  readonly vodafoneEgpPerUsdtValue: number | null
   readonly range: P2pPriceRange | null
   readonly fetchedAt: string
-  readonly currentEgpPerUsdtMinor: number | null
+  /** Value-EGP per 1 USDT. */
+  readonly currentEgpPerUsdtValue: number | null
   readonly allEligibleStats: P2pFetchStats | null
 }
 
@@ -98,15 +103,15 @@ function eligiblePrice(ad: unknown): number | null {
   if (!isEligibleAdImpl(ad)) return null
   const adv = advOf(ad)
   if (!adv) return null
-  return parsePriceToMinorImpl(adv.price)
+  return parsePriceToMilliImpl(adv.price)
 }
 
 function collectValidPrices(data: unknown[]): number[] {
   const validPrices: number[] = []
   for (const ad of data) {
-    const minor = eligiblePrice(ad)
-    if (minor !== null) {
-      validPrices.push(minor)
+    const milli = eligiblePrice(ad)
+    if (milli !== null) {
+      validPrices.push(milli)
     }
   }
   return validPrices
@@ -147,7 +152,7 @@ function filteredMedianOfTop10Cheapest(validPrices: number[], sigma: number): nu
 }
 
 // Combined range over all ads offering bank transfer or Vodafone Cash:
-// min, average (round HALF-UP to integer minor), max and ad count.
+// min, average (round HALF-UP to integer milli), max and ad count.
 function priceRangeFromPrices(prices: number[], sigma: number): P2pPriceRange | null {
   const { kept, outlierCount } = excludeOutliers(prices, sigma)
   if (kept.length < 3) {
@@ -156,14 +161,14 @@ function priceRangeFromPrices(prices: number[], sigma: number): P2pPriceRange | 
   const sorted = [...kept].sort((a, b) => a - b)
   const sum = sorted.reduce((total, price) => total + price, 0)
   const avg = Math.floor(sum / sorted.length + 0.5)
-  const stdDevEgpPerUsdtMinor = Math.floor(meanAndStdDev(kept).stdDev + 0.5)
+  const stdDevEgpPerUsdtValue = Math.floor(meanAndStdDev(kept).stdDev + 0.5)
   return {
-    minEgpPerUsdtMinor: sorted[0],
-    avgEgpPerUsdtMinor: avg,
-    maxEgpPerUsdtMinor: sorted[sorted.length - 1],
+    minEgpPerUsdtValue: sorted[0],
+    avgEgpPerUsdtValue: avg,
+    maxEgpPerUsdtValue: sorted[sorted.length - 1],
     adCount: sorted.length,
-    priceSumMinor: sum,
-    stdDevEgpPerUsdtMinor,
+    priceSumValue: sum,
+    stdDevEgpPerUsdtValue,
     outlierCount,
   }
 }
@@ -180,15 +185,15 @@ export function computeAllEligibleStats(prices: number[], sigma: number): P2pFet
   const sum = sorted.reduce((total, price) => total + price, 0)
   const sumSquares = sorted.reduce((total, price) => total + price * price, 0)
   const avg = Math.floor(sum / sorted.length + 0.5)
-  const stdDevEgpPerUsdtMinor = Math.floor(meanAndStdDev(kept).stdDev + 0.5)
+  const stdDevEgpPerUsdtValue = Math.floor(meanAndStdDev(kept).stdDev + 0.5)
   return {
-    minEgpPerUsdtMinor: sorted[0],
-    maxEgpPerUsdtMinor: sorted[sorted.length - 1],
-    avgEgpPerUsdtMinor: avg,
+    minEgpPerUsdtValue: sorted[0],
+    maxEgpPerUsdtValue: sorted[sorted.length - 1],
+    avgEgpPerUsdtValue: avg,
     offerCount: sorted.length,
-    priceSumMinor: sum,
-    sumSquaresMinor: sumSquares,
-    stdDevEgpPerUsdtMinor,
+    priceSumValue: sum,
+    sumSquaresValue: sumSquares,
+    stdDevEgpPerUsdtValue,
     outlierCount,
   }
 }
@@ -198,7 +203,7 @@ export function p2pQuoteFromAds(body: unknown, fetchedAt: string, outlierSigma =
   const data = validateEnvelope(body)
   const validPrices = collectValidPrices(data)
   const median = filteredMedianOfTop10Cheapest(validPrices, sigma)
-  return { egpPerUsdtMinor: median, fetchedAt }
+  return { egpPerUsdtValue: median, fetchedAt }
 }
 
 export function p2pMethodQuoteFromAds(body: unknown, fetchedAt: string, outlierSigma = P2P_OUTLIER_SIGMA): P2pMethodQuote {
@@ -215,55 +220,55 @@ export function p2pMethodQuoteFromAds(body: unknown, fetchedAt: string, outlierS
       continue
     }
     const adRecord = ad as Record<string, unknown>
-    const minor = eligiblePrice(adRecord)
-    if (minor === null) {
+    const milli = eligiblePrice(adRecord)
+    if (milli === null) {
       continue
     }
-    allEligiblePrices.push(minor)
+    allEligiblePrices.push(milli)
     if (isEligibleVodafoneCash(adRecord)) {
-      eligibleVodafonePrices.push(minor)
+      eligibleVodafonePrices.push(milli)
     }
 
     const hasBank = hasPaymentMethod(adRecord, "bank")
     const hasVodafone = hasPaymentMethod(adRecord, "vodafone")
     if (hasBank) {
-      bankTransferPrices.push(minor)
+      bankTransferPrices.push(milli)
     }
     if (hasVodafone) {
-      vodafonePrices.push(minor)
+      vodafonePrices.push(milli)
     }
     if (hasBank || hasVodafone) {
-      p2pPrices.push(minor)
+      p2pPrices.push(milli)
     }
   }
 
-  const bankTransferEgpPerUsdtMinor =
+  const bankTransferEgpPerUsdtValue =
     bankTransferPrices.length >= 3 ? filteredMedianOfTop10Cheapest(bankTransferPrices, sigma) : null
-  const vodafoneEgpPerUsdtMinor =
+  const vodafoneEgpPerUsdtValue =
     vodafonePrices.length >= 3 ? filteredMedianOfTop10Cheapest(vodafonePrices, sigma) : null
   const range = priceRangeFromPrices(p2pPrices, sigma)
-  const currentEgpPerUsdtMinor =
+  const currentEgpPerUsdtValue =
     eligibleVodafonePrices.length > 0 ? Math.min(...eligibleVodafonePrices) : null
   const allEligibleStats = computeAllEligibleStats(allEligiblePrices, sigma)
 
-  let egpPerUsdtMinor: number
-  if (bankTransferEgpPerUsdtMinor !== null && vodafoneEgpPerUsdtMinor !== null) {
-    egpPerUsdtMinor = Math.max(bankTransferEgpPerUsdtMinor, vodafoneEgpPerUsdtMinor)
-  } else if (bankTransferEgpPerUsdtMinor !== null) {
-    egpPerUsdtMinor = bankTransferEgpPerUsdtMinor
-  } else if (vodafoneEgpPerUsdtMinor !== null) {
-    egpPerUsdtMinor = vodafoneEgpPerUsdtMinor
+  let egpPerUsdtValue: number
+  if (bankTransferEgpPerUsdtValue !== null && vodafoneEgpPerUsdtValue !== null) {
+    egpPerUsdtValue = Math.max(bankTransferEgpPerUsdtValue, vodafoneEgpPerUsdtValue)
+  } else if (bankTransferEgpPerUsdtValue !== null) {
+    egpPerUsdtValue = bankTransferEgpPerUsdtValue
+  } else if (vodafoneEgpPerUsdtValue !== null) {
+    egpPerUsdtValue = vodafoneEgpPerUsdtValue
   } else {
     throw new P2pRateError(0, "too few ads")
   }
 
   return {
-    egpPerUsdtMinor,
-    bankTransferEgpPerUsdtMinor,
-    vodafoneEgpPerUsdtMinor,
+    egpPerUsdtValue,
+    bankTransferEgpPerUsdtValue,
+    vodafoneEgpPerUsdtValue,
     range,
     fetchedAt,
-    currentEgpPerUsdtMinor,
+    currentEgpPerUsdtValue,
     allEligibleStats,
   }
 }

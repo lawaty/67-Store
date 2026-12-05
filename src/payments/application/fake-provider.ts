@@ -8,7 +8,7 @@ export function createFakeProvider(name: PaymentProviderName): PaymentProvider {
   return {
     name,
     charge: async (request) => {
-      const providerReference = `fake_${name.toLowerCase()}_${request.orderId}`
+      const providerReference = `fake_${name.toLowerCase()}_${request.reference}`
       return {
         providerReference,
         redirectUrl: `/checkout/fake/${providerReference}`,

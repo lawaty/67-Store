@@ -1,19 +1,21 @@
 /**
  * Resolves the USDT/EGP P2P rate: a fresh provider quote wins, otherwise the
- * manual setting, otherwise the last known value. Fresh quotes are appended to
- * 90-day history best-effort.
+ * manual setting, otherwise the last known value. Fresh quotes are recorded to
+ * tracking best-effort.
  */
 import { SettingsRepository } from "@/shared/settings-repository"
 import { DEFAULT_P2P_OUTLIER_SIGMA } from "@/shared/p2p-settings"
-import { appendP2pHistory, p2pHourKey, readP2pLastKnown, readP2pManualOverride, readP2pOutlierSigma, writeP2pLastKnown, readP2pSyncIntervalSeconds, DEFAULT_P2P_SYNC_INTERVAL_SECONDS, MIN_P2P_SYNC_INTERVAL_SECONDS } from "@/treasury/application/p2p-rate-settings"
+import { readP2pLastKnown, readP2pManualOverride, readP2pOutlierSigma, writeP2pLastKnown, readP2pSyncIntervalSeconds, DEFAULT_P2P_SYNC_INTERVAL_SECONDS, MIN_P2P_SYNC_INTERVAL_SECONDS } from "@/treasury/application/p2p-rate-settings"
 import { mergeP2pTodaySnapshot, readP2pTodaySnapshot, writeP2pTodaySnapshot } from "@/treasury/application/p2p-today"
 import { P2pQuoteProvider, P2pQuote, P2pPriceRange, P2pRate, P2pRateSource, P2pRateError } from "@/treasury/ports/p2p-quote"
+import type { TrackingService } from "@/tracking"
 
 export { P2pRateError }
 export type { P2pQuoteProvider, P2pQuote, P2pPriceRange, P2pRate, P2pRateSource }
 
 export type P2pLatestRate = {
-  readonly egpPerUsdtMinor: number
+  /** Value-EGP per 1 USDT. */
+  readonly egpPerUsdtValue: number
   readonly fetchedAt: string
   readonly stale: boolean
 }
@@ -27,12 +29,13 @@ export async function readP2pLatestRate(
   const syncIntervalSeconds = await readP2pSyncIntervalSeconds(settings)
   const ageMs = Date.parse(nowIso) - Date.parse(lastKnown.at)
   const stale = !Number.isFinite(ageMs) || ageMs > syncIntervalSeconds * 1000 * 2
-  return { egpPerUsdtMinor: lastKnown.minor, fetchedAt: lastKnown.at, stale }
+  return { egpPerUsdtValue: lastKnown.value, fetchedAt: lastKnown.at, stale }
 }
 
 export function createP2pRateReader(deps: {
   provider: P2pQuoteProvider
   settings: SettingsRepository
+  tracking: Pick<TrackingService, "recordSample">
   now: () => string
   ttlMs?: number
 }): { read(): Promise<P2pRate | null> } {
@@ -67,12 +70,12 @@ export function createP2pRateReader(deps: {
       if (cache !== null) {
         if (Number.isFinite(nowMs) && nowMs - cache.atMs < ttlMs && cache.sigma === sigma) {
           return {
-            egpPerUsdtMinor: cache.quote.currentEgpPerUsdtMinor ?? cache.quote.egpPerUsdtMinor,
+            egpPerUsdtValue: cache.quote.currentEgpPerUsdtValue ?? cache.quote.egpPerUsdtValue,
             fetchedAt: cache.quote.fetchedAt,
             source: "binance-p2p",
             stale: false,
-            bankTransferEgpPerUsdtMinor: cache.quote.bankTransferEgpPerUsdtMinor ?? null,
-            vodafoneEgpPerUsdtMinor: cache.quote.vodafoneEgpPerUsdtMinor ?? null,
+            bankTransferEgpPerUsdtValue: cache.quote.bankTransferEgpPerUsdtValue ?? null,
+            vodafoneEgpPerUsdtValue: cache.quote.vodafoneEgpPerUsdtValue ?? null,
             range: cache.quote.range ?? null,
           }
         }
@@ -82,9 +85,9 @@ export function createP2pRateReader(deps: {
         const quote = await deps.provider.readQuote({ outlierSigma: sigma })
         const atMs = Date.parse(deps.now())
         cache = { quote, atMs: Number.isFinite(atMs) ? atMs : nowMs, sigma }
-        const egpPerUsdtMinor = quote.currentEgpPerUsdtMinor ?? quote.egpPerUsdtMinor
+        const egpPerUsdtValue = quote.currentEgpPerUsdtValue ?? quote.egpPerUsdtValue
         try {
-          await writeP2pLastKnown(deps.settings, egpPerUsdtMinor, quote.fetchedAt)
+          await writeP2pLastKnown(deps.settings, egpPerUsdtValue, quote.fetchedAt)
         } catch {
           // best-effort persist must not fail the read
         }
@@ -93,7 +96,7 @@ export function createP2pRateReader(deps: {
             const previous = await readP2pTodaySnapshot(deps.settings, quote.fetchedAt)
             const snapshot = mergeP2pTodaySnapshot(previous?.snapshot ?? null, {
               fetchedAt: quote.fetchedAt,
-              currentEgpPerUsdtMinor: quote.currentEgpPerUsdtMinor ?? null,
+              currentEgpPerUsdtValue: quote.currentEgpPerUsdtValue ?? null,
               allEligibleStats: quote.allEligibleStats,
             })
             await writeP2pTodaySnapshot(deps.settings, snapshot)
@@ -103,76 +106,87 @@ export function createP2pRateReader(deps: {
         }
         try {
           const historyStats = quote.allEligibleStats ?? (quote.range ? {
-            minEgpPerUsdtMinor: quote.range.minEgpPerUsdtMinor,
-            avgEgpPerUsdtMinor: quote.range.avgEgpPerUsdtMinor,
-            maxEgpPerUsdtMinor: quote.range.maxEgpPerUsdtMinor,
+            minEgpPerUsdtValue: quote.range.minEgpPerUsdtValue,
+            avgEgpPerUsdtValue: quote.range.avgEgpPerUsdtValue,
+            maxEgpPerUsdtValue: quote.range.maxEgpPerUsdtValue,
             offerCount: quote.range.adCount,
-            priceSumMinor: quote.range.priceSumMinor,
-            stdDevEgpPerUsdtMinor: quote.range.stdDevEgpPerUsdtMinor,
+            priceSumValue: quote.range.priceSumValue,
+            stdDevEgpPerUsdtValue: quote.range.stdDevEgpPerUsdtValue,
             outlierCount: quote.range.outlierCount,
           } : null)
-          await appendP2pHistory(
-            deps.settings,
-            {
-              day: quote.fetchedAt.slice(0, 10),
-              hour: p2pHourKey(quote.fetchedAt) ?? undefined,
-              egpPerUsdtMinor,
-              minEgpPerUsdtMinor: historyStats?.minEgpPerUsdtMinor,
-              avgEgpPerUsdtMinor: historyStats?.avgEgpPerUsdtMinor,
-              maxEgpPerUsdtMinor: historyStats?.maxEgpPerUsdtMinor,
-              offerCount: historyStats?.offerCount,
-              priceSumMinor: historyStats?.priceSumMinor,
-              stdDevEgpPerUsdtMinor: historyStats?.stdDevEgpPerUsdtMinor,
-              outlierCount: historyStats?.outlierCount,
-              lastObservedAt: quote.fetchedAt,
-            },
-            deps.now(),
-          )
+          const trackingNowIso = deps.now()
+          const fetchedAtMs = Date.parse(quote.fetchedAt)
+          const at = Number.isNaN(fetchedAtMs) ? new Date(trackingNowIso) : new Date(fetchedAtMs)
+          const weight =
+            historyStats && typeof historyStats.offerCount === "number" && Number.isFinite(historyStats.offerCount)
+              ? Math.max(1, Math.floor(historyStats.offerCount))
+              : 1
+          const metadataEntries = Object.entries({
+            offerCount: historyStats?.offerCount,
+            stdDevEgpPerUsdtValue: historyStats?.stdDevEgpPerUsdtValue,
+            outlierCount: historyStats?.outlierCount,
+            priceSumValue: historyStats?.priceSumValue,
+          }).filter(([, value]) => value !== undefined && value !== null)
+          const metadata = metadataEntries.length > 0 ? Object.fromEntries(metadataEntries) : undefined
+          await deps.tracking.recordSample({
+            seriesKey: "p2p:usdt",
+            at,
+            value: egpPerUsdtValue,
+            ...(historyStats
+              ? {
+                  minValue: historyStats.minEgpPerUsdtValue,
+                  maxValue: historyStats.maxEgpPerUsdtValue,
+                  avgValue: historyStats.avgEgpPerUsdtValue,
+                  weight,
+                }
+              : { weight: 1 }),
+            ...(metadata ? { metadata } : {}),
+          })
         } catch {
-          /* ignore */
+          // best-effort tracking must not fail the read
         }
         return {
-          egpPerUsdtMinor,
+          egpPerUsdtValue,
           fetchedAt: quote.fetchedAt,
           source: "binance-p2p",
           stale: false,
-          bankTransferEgpPerUsdtMinor: quote.bankTransferEgpPerUsdtMinor ?? null,
-          vodafoneEgpPerUsdtMinor: quote.vodafoneEgpPerUsdtMinor ?? null,
+          bankTransferEgpPerUsdtValue: quote.bankTransferEgpPerUsdtValue ?? null,
+          vodafoneEgpPerUsdtValue: quote.vodafoneEgpPerUsdtValue ?? null,
           range: quote.range ?? null,
         }
       } catch {
         if (cache !== null) {
           return {
-            egpPerUsdtMinor: cache.quote.currentEgpPerUsdtMinor ?? cache.quote.egpPerUsdtMinor,
+            egpPerUsdtValue: cache.quote.currentEgpPerUsdtValue ?? cache.quote.egpPerUsdtValue,
             fetchedAt: cache.quote.fetchedAt,
             source: "binance-p2p",
             stale: true,
-            bankTransferEgpPerUsdtMinor: cache.quote.bankTransferEgpPerUsdtMinor ?? null,
-            vodafoneEgpPerUsdtMinor: cache.quote.vodafoneEgpPerUsdtMinor ?? null,
+            bankTransferEgpPerUsdtValue: cache.quote.bankTransferEgpPerUsdtValue ?? null,
+            vodafoneEgpPerUsdtValue: cache.quote.vodafoneEgpPerUsdtValue ?? null,
             range: cache.quote.range ?? null,
           }
         }
         const manual = await readP2pManualOverride(deps.settings)
         if (manual !== null) {
           return {
-            egpPerUsdtMinor: manual,
+            egpPerUsdtValue: manual,
             fetchedAt: null,
             source: "settings:manual",
             stale: true,
-            bankTransferEgpPerUsdtMinor: null,
-            vodafoneEgpPerUsdtMinor: null,
+            bankTransferEgpPerUsdtValue: null,
+            vodafoneEgpPerUsdtValue: null,
             range: null,
           }
         }
         const lastKnown = await readP2pLastKnown(deps.settings)
         if (lastKnown !== null) {
           return {
-            egpPerUsdtMinor: lastKnown.minor,
+            egpPerUsdtValue: lastKnown.value,
             fetchedAt: lastKnown.at,
             source: "settings:last-known",
             stale: true,
-            bankTransferEgpPerUsdtMinor: null,
-            vodafoneEgpPerUsdtMinor: null,
+            bankTransferEgpPerUsdtValue: null,
+            vodafoneEgpPerUsdtValue: null,
             range: null,
           }
         }

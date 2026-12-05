@@ -1,6 +1,6 @@
 /**
  * Deposit value object and helpers: validates deposit records, converts
- * amount and rate to coins, and computes FX result in EGP minor units.
+ * amount and rate to coins, and computes FX result in EGP value units.
  */
 import { CurrencyCode } from "../../shared/money"
 
@@ -8,11 +8,11 @@ export type Deposit = {
   readonly id: string
   readonly clientId: string
   readonly currency: CurrencyCode
-  readonly amountMinor: number
-  readonly rateMinor: number
+  readonly amountValue: number
+  readonly rateValue: number
   readonly coins: number
-  readonly wacEgpMinor: number
-  readonly egpValueMinor: number
+  readonly wacEgpValue: number
+  readonly egpValue: number
   readonly createdAt: string
 }
 
@@ -30,21 +30,21 @@ export function deposit(input: Deposit): Deposit {
     throw new RangeError()
   }
 
-  const { currency, amountMinor, rateMinor, coins, wacEgpMinor, egpValueMinor } = input
+  const { currency, amountValue, rateValue, coins, wacEgpValue, egpValue } = input
 
-  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+  if (!Number.isSafeInteger(amountValue) || amountValue <= 0) {
     throw new RangeError()
   }
-  if (!Number.isSafeInteger(rateMinor) || rateMinor <= 0) {
+  if (!Number.isSafeInteger(rateValue) || rateValue <= 0) {
     throw new RangeError()
   }
   if (!Number.isSafeInteger(coins) || coins <= 0) {
     throw new RangeError()
   }
-  if (!Number.isSafeInteger(wacEgpMinor) || wacEgpMinor < 0) {
+  if (!Number.isSafeInteger(wacEgpValue) || wacEgpValue < 0) {
     throw new RangeError()
   }
-  if (!Number.isSafeInteger(egpValueMinor) || egpValueMinor < 0) {
+  if (!Number.isSafeInteger(egpValue) || egpValue < 0) {
     throw new RangeError()
   }
 
@@ -52,36 +52,36 @@ export function deposit(input: Deposit): Deposit {
     id,
     clientId,
     currency,
-    amountMinor,
-    rateMinor,
+    amountValue,
+    rateValue,
     coins,
-    wacEgpMinor,
-    egpValueMinor,
+    wacEgpValue,
+    egpValue,
     createdAt,
   })
 }
 
-export function coinsForDeposit(amountMinor: number, rateMinor: number): number {
-  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+export function coinsForDeposit(amountValue: number, rateValue: number): number {
+  if (!Number.isSafeInteger(amountValue) || amountValue <= 0) {
     throw new RangeError()
   }
-  if (!Number.isSafeInteger(rateMinor) || rateMinor <= 0) {
+  if (!Number.isSafeInteger(rateValue) || rateValue <= 0) {
     throw new RangeError()
   }
-  const result = Math.floor(amountMinor / rateMinor)
+  const result = Math.floor(amountValue / rateValue)
   if (!Number.isSafeInteger(result)) {
     throw new RangeError()
   }
   return result
 }
 
-export function fxResultEgpMinor(d: Pick<Deposit, "coins" | "wacEgpMinor" | "egpValueMinor">): number {
+export function fxResultEgpValue(d: Pick<Deposit, "coins" | "wacEgpValue" | "egpValue">): number {
   if (typeof d !== "object" || d === null) {
     throw new RangeError()
   }
-  const { coins, wacEgpMinor, egpValueMinor } = d
-  const product = coins * wacEgpMinor
-  const result = egpValueMinor - product
+  const { coins, wacEgpValue, egpValue } = d
+  const product = coins * wacEgpValue
+  const result = egpValue - product
   if (!Number.isSafeInteger(result)) {
     throw new RangeError()
   }

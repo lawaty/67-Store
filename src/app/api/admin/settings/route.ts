@@ -21,7 +21,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const result = await saveSettings(getContainer(), {
     egpRate: Number(body.egpRate),
-    coinIndexCapBps: Number(body.coinIndexCapBps),
+    coinIndexCapPercent: Number(body.coinIndexCapPercent),
     p2pRateEgp: body.p2pRateEgp as any,
     defaultMethod: typeof body.defaultMethod === "string" ? body.defaultMethod : undefined,
   })

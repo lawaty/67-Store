@@ -25,15 +25,15 @@ function makeSettings(store: Record<string, string> = {}): SettingsRepository {
 
 function fetch(overrides: Partial<P2pTodayFetch> & Pick<P2pTodayFetch, "fetchedAt">): P2pTodayFetch {
   return {
-    currentEgpPerUsdtMinor: 5050,
+    currentEgpPerUsdtValue: 50500,
     allEligibleStats: {
-      minEgpPerUsdtMinor: 5000,
-      maxEgpPerUsdtMinor: 5100,
-      avgEgpPerUsdtMinor: 5050,
+      minEgpPerUsdtValue: 50000,
+      maxEgpPerUsdtValue: 51000,
+      avgEgpPerUsdtValue: 50500,
       offerCount: 2,
-      priceSumMinor: 10100,
-      sumSquaresMinor: 51005000, // 5000^2 + 5100^2
-      stdDevEgpPerUsdtMinor: 50,
+      priceSumValue: 101000,
+      sumSquaresValue: 5100500000, // milli^2 fixture (merge arithmetic only)
+      stdDevEgpPerUsdtValue: 500,
       outlierCount: 1,
     },
     ...overrides,
@@ -46,14 +46,14 @@ describe("p2p-today", () => {
     const settings = makeSettings(store)
     const snapshot: P2pTodaySnapshot = {
       day: "2024-01-01",
-      minEgpPerUsdtMinor: 5000,
-      maxEgpPerUsdtMinor: 5100,
-      avgEgpPerUsdtMinor: 5050,
-      currentEgpPerUsdtMinor: 5050,
+      minEgpPerUsdtValue: 50000,
+      maxEgpPerUsdtValue: 51000,
+      avgEgpPerUsdtValue: 50500,
+      currentEgpPerUsdtValue: 50500,
       offerCount: 2,
-      priceSumMinor: 10100,
-      sumSquaresMinor: 51005000,
-      stdDevEgpPerUsdtMinor: 50,
+      priceSumValue: 101000,
+      sumSquaresValue: 5100500000,
+      stdDevEgpPerUsdtValue: 500,
       outlierCount: 1,
       updatedAt: "2024-01-01T10:00:00.000Z",
     }
@@ -68,88 +68,88 @@ describe("p2p-today", () => {
   it("same Cairo day merge: min/max/avg/stdDev/offerCount/priceSum/sumSquares/outlierCount/current/updatedAt", async () => {
     const previous: P2pTodaySnapshot = {
       day: "2024-01-01",
-      minEgpPerUsdtMinor: 5000,
-      maxEgpPerUsdtMinor: 5100,
-      avgEgpPerUsdtMinor: 5050,
-      currentEgpPerUsdtMinor: 5000,
+      minEgpPerUsdtValue: 50000,
+      maxEgpPerUsdtValue: 51000,
+      avgEgpPerUsdtValue: 50500,
+      currentEgpPerUsdtValue: 50000,
       offerCount: 2,
-      priceSumMinor: 10100,
-      sumSquaresMinor: 51005000, // 5000^2 + 5100^2
-      stdDevEgpPerUsdtMinor: 50,
+      priceSumValue: 101000,
+      sumSquaresValue: 5100500000, // milli^2 fixture (merge arithmetic only)
+      stdDevEgpPerUsdtValue: 500,
       outlierCount: 1,
       updatedAt: "2024-01-01T08:00:00.000Z",
     }
     const f = fetch({
       fetchedAt: "2024-01-01T12:00:00.000Z",
-      currentEgpPerUsdtMinor: 5200,
+      currentEgpPerUsdtValue: 52000,
       allEligibleStats: {
-        minEgpPerUsdtMinor: 4900,
-        maxEgpPerUsdtMinor: 5300,
-        avgEgpPerUsdtMinor: 5100,
+        minEgpPerUsdtValue: 49000,
+        maxEgpPerUsdtValue: 53000,
+        avgEgpPerUsdtValue: 51000,
         offerCount: 3,
-        priceSumMinor: 15300,
-        sumSquaresMinor: 78150000, // 4900^2 + 5100^2 + 5300^2 = 24010000+26010000+28090000
-        stdDevEgpPerUsdtMinor: 163,
+        priceSumValue: 153000,
+        sumSquaresValue: 7815000000, // milli^2 fixture (merge arithmetic only)
+        stdDevEgpPerUsdtValue: 1630,
         outlierCount: 2,
       },
     })
     const merged = mergeP2pTodaySnapshot(previous, f)
     expect(merged.day).toBe("2024-01-01")
-    expect(merged.minEgpPerUsdtMinor).toBe(4900)
-    expect(merged.maxEgpPerUsdtMinor).toBe(5300)
+    expect(merged.minEgpPerUsdtValue).toBe(49000)
+    expect(merged.maxEgpPerUsdtValue).toBe(53000)
     expect(merged.offerCount).toBe(5)
-    expect(merged.priceSumMinor).toBe(25400)
-    expect(merged.sumSquaresMinor).toBe(129155000)
-    // avg = floor(25400/5 + 0.5) = 5080
-    expect(merged.avgEgpPerUsdtMinor).toBe(5080)
-    // variance = sumSquares/n - (sum/n)^2 = 129155000/5 - (25400/5)^2 = 25831000 - 5080^2 = 25831000 - 25806400 = 24600
-    // stdDev = floor(sqrt(24600)+0.5) = floor(156.843...+0.5) = 157
-    expect(merged.stdDevEgpPerUsdtMinor).toBe(157)
+    expect(merged.priceSumValue).toBe(254000)
+    expect(merged.sumSquaresValue).toBe(12915500000)
+    // avg = floor(254000/5 + 0.5) = 50800
+    expect(merged.avgEgpPerUsdtValue).toBe(50800)
+    // variance = sumSquares/n - (sum/n)^2 = 12915500000/5 - (254000/5)^2 = 2583100000 - 50800^2 = 2583100000 - 2580640000 = 2460000
+    // stdDev = sqrt(2460000) ≈ 1568
+    expect(merged.stdDevEgpPerUsdtValue).toBe(1568)
     expect(merged.outlierCount).toBe(3)
-    expect(merged.currentEgpPerUsdtMinor).toBe(5200)
+    expect(merged.currentEgpPerUsdtValue).toBe(52000)
     expect(merged.updatedAt).toBe("2024-01-01T12:00:00.000Z")
   })
 
   it("a new Cairo day resets instead of merging", async () => {
     const previous: P2pTodaySnapshot = {
       day: "2024-01-01",
-      minEgpPerUsdtMinor: 5000,
-      maxEgpPerUsdtMinor: 5100,
-      avgEgpPerUsdtMinor: 5050,
-      currentEgpPerUsdtMinor: 5050,
+      minEgpPerUsdtValue: 50000,
+      maxEgpPerUsdtValue: 51000,
+      avgEgpPerUsdtValue: 50500,
+      currentEgpPerUsdtValue: 50500,
       offerCount: 2,
-      priceSumMinor: 10100,
-      sumSquaresMinor: 51005000,
-      stdDevEgpPerUsdtMinor: 50,
+      priceSumValue: 101000,
+      sumSquaresValue: 5100500000,
+      stdDevEgpPerUsdtValue: 500,
       outlierCount: 1,
       updatedAt: "2024-01-01T23:00:00.000Z",
     }
     // 2024-01-02 01:00:00Z is 03:00 Cairo (+2) => Cairo day 2024-01-02
     const f = fetch({
       fetchedAt: "2024-01-02T01:00:00.000Z",
-      currentEgpPerUsdtMinor: 5200,
+      currentEgpPerUsdtValue: 520000,
       allEligibleStats: {
-        minEgpPerUsdtMinor: 5200,
-        maxEgpPerUsdtMinor: 5200,
-        avgEgpPerUsdtMinor: 5200,
+        minEgpPerUsdtValue: 52000,
+        maxEgpPerUsdtValue: 52000,
+        avgEgpPerUsdtValue: 52000,
         offerCount: 1,
-        priceSumMinor: 5200,
-        sumSquaresMinor: 27040000,
-        stdDevEgpPerUsdtMinor: 0,
+        priceSumValue: 52000,
+        sumSquaresValue: 2704000000,
+        stdDevEgpPerUsdtValue: 0,
         outlierCount: 0,
       },
     })
     const merged = mergeP2pTodaySnapshot(previous, f)
     expect(merged).toEqual({
       day: "2024-01-02",
-      minEgpPerUsdtMinor: 5200,
-      maxEgpPerUsdtMinor: 5200,
-      avgEgpPerUsdtMinor: 5200,
-      currentEgpPerUsdtMinor: 5200,
+      minEgpPerUsdtValue: 52000,
+      maxEgpPerUsdtValue: 52000,
+      avgEgpPerUsdtValue: 52000,
+      currentEgpPerUsdtValue: 520000,
       offerCount: 1,
-      priceSumMinor: 5200,
-      sumSquaresMinor: 27040000,
-      stdDevEgpPerUsdtMinor: 0,
+      priceSumValue: 52000,
+      sumSquaresValue: 2704000000,
+      stdDevEgpPerUsdtValue: 0,
       outlierCount: 0,
       updatedAt: "2024-01-02T01:00:00.000Z",
     })
@@ -160,14 +160,14 @@ describe("p2p-today", () => {
     const settings = makeSettings(store)
     await writeP2pTodaySnapshot(settings, {
       day: "2024-01-01",
-      minEgpPerUsdtMinor: 5000,
-      maxEgpPerUsdtMinor: 5000,
-      avgEgpPerUsdtMinor: 5000,
-      currentEgpPerUsdtMinor: 5000,
+      minEgpPerUsdtValue: 50000,
+      maxEgpPerUsdtValue: 5000,
+      avgEgpPerUsdtValue: 5000,
+      currentEgpPerUsdtValue: 50000,
       offerCount: 1,
-      priceSumMinor: 5000,
-      sumSquaresMinor: 25000000,
-      stdDevEgpPerUsdtMinor: 0,
+      priceSumValue: 5000,
+      sumSquaresValue: 25000000,
+      stdDevEgpPerUsdtValue: 0,
       outlierCount: 0,
       updatedAt: "2024-01-01T23:30:00.000Z",
     })
@@ -180,14 +180,14 @@ describe("p2p-today", () => {
   it("stale when ageMs > 2 × syncIntervalSeconds; not stale at exactly 2×", async () => {
     const base: P2pTodaySnapshot = {
       day: "2024-01-01",
-      minEgpPerUsdtMinor: 5000,
-      maxEgpPerUsdtMinor: 5000,
-      avgEgpPerUsdtMinor: 5000,
-      currentEgpPerUsdtMinor: 5000,
+      minEgpPerUsdtValue: 50000,
+      maxEgpPerUsdtValue: 5000,
+      avgEgpPerUsdtValue: 5000,
+      currentEgpPerUsdtValue: 50000,
       offerCount: 1,
-      priceSumMinor: 5000,
-      sumSquaresMinor: 25000000,
-      stdDevEgpPerUsdtMinor: 0,
+      priceSumValue: 5000,
+      sumSquaresValue: 25000000,
+      stdDevEgpPerUsdtValue: 0,
       outlierCount: 0,
       updatedAt: "2024-01-01T10:00:00.000Z",
     }
@@ -202,6 +202,38 @@ describe("p2p-today", () => {
     // just over 2x: +1201s
     const over = await readP2pTodaySnapshot(settings, "2024-01-01T10:20:01.000Z")
     expect(over?.stale).toBe(true)
+  })
+
+  it("reads a legacy stored value snapshot as milli (×10, sumSquares ×100)", async () => {
+    const legacy = {
+      day: "2024-01-01",
+      minEgpPerUsdtValue: 5000,
+      maxEgpPerUsdtValue: 5100,
+      avgEgpPerUsdtValue: 5050,
+      currentEgpPerUsdtValue: 5000,
+      offerCount: 2,
+      priceSumValue: 10100,
+      sumSquaresValue: 51010000, // 5000^2 + 5100^2
+      stdDevEgpPerUsdtValue: 50,
+      outlierCount: 1,
+      updatedAt: "2024-01-01T10:00:00.000Z",
+    }
+    const settings = makeSettings({ [P2P_RATE_TODAY_KEY]: JSON.stringify(legacy) })
+    const result = await readP2pTodaySnapshot(settings, "2024-01-01T10:01:00.000Z")
+    expect(result?.snapshot).toEqual({
+      day: "2024-01-01",
+      minEgpPerUsdtValue: 50000,
+      maxEgpPerUsdtValue: 51000,
+      avgEgpPerUsdtValue: 50500,
+      currentEgpPerUsdtValue: 50000,
+      offerCount: 2,
+      priceSumValue: 101000,
+      sumSquaresValue: 5101000000,
+      stdDevEgpPerUsdtValue: 500,
+      outlierCount: 1,
+      updatedAt: "2024-01-01T10:00:00.000Z",
+    })
+    expect(result?.stale).toBe(false)
   })
 
   it("missing and malformed snapshots return null", async () => {
@@ -225,14 +257,14 @@ describe("p2p-today", () => {
         makeSettings({
           [P2P_RATE_TODAY_KEY]: JSON.stringify({
             day: "2024-01-01",
-            minEgpPerUsdtMinor: 5000,
-            maxEgpPerUsdtMinor: 5000,
-            avgEgpPerUsdtMinor: 5000,
-            currentEgpPerUsdtMinor: 5000,
+            minEgpPerUsdtValue: 50000,
+            maxEgpPerUsdtValue: 5000,
+            avgEgpPerUsdtValue: 5000,
+            currentEgpPerUsdtValue: 50000,
             offerCount: "2",
-            priceSumMinor: 10000,
-            sumSquaresMinor: 50000000,
-            stdDevEgpPerUsdtMinor: 0,
+            priceSumValue: 10000,
+            sumSquaresValue: 50000000,
+            stdDevEgpPerUsdtValue: 0,
             outlierCount: 0,
             updatedAt: "2024-01-01T10:00:00.000Z",
           }),

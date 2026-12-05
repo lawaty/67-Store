@@ -7,6 +7,7 @@
 
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
+import { publishLiveChange } from "@/shared/live-events"
 import { serverApi } from "@/frontend/server"
 import { ApiError } from "@/frontend/api"
 
@@ -31,6 +32,7 @@ export async function createPromo(formData: FormData): Promise<void> {
   })
 
   if (error !== null) redirect(`/management/promos?error=${encodeURIComponent(error)}`)
+  publishLiveChange("promos")
   revalidatePath("/management/promos")
   redirect("/management/promos?ok=created")
 }
@@ -41,6 +43,7 @@ export async function togglePromo(formData: FormData): Promise<void> {
   const error = await submit(`/api/admin/promos/${encodeURIComponent(id)}`, { active })
 
   if (error !== null) redirect(`/management/promos?error=${encodeURIComponent(error)}`)
+  publishLiveChange("promos")
   revalidatePath("/management/promos")
   redirect("/management/promos?ok=toggled")
 }

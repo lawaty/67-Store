@@ -13,7 +13,7 @@ export function AccountIdentity({
 }) {
   return (
     <div className={compact ? "flex items-center gap-2" : "flex items-center gap-3"}>
-      <Avatar name={identity.username} size={compact ? "sm" : "md"} />
+      <Avatar name={identity.username} avatar={identity.avatar} size={compact ? "sm" : "md"} />
       <div className="min-w-0">
         <p className={compact ? "truncate text-sm font-bold text-ink" : "truncate font-bold text-ink"}>
           {identity.username}

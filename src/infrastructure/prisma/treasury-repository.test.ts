@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 import type { PrismaClient } from "@prisma/client"
 import { createPrismaTreasuryRepositories } from "./treasury-repository"
 
-function fakeDb(aggregateResult: { _sum: { usdtMilli: number | null } }) {
+function fakeDb(aggregateResult: { _sum: { usdtValue: number | null } }) {
   return {
     treasuryConsumption: {
       aggregate: vi.fn().mockResolvedValue(aggregateResult),
@@ -11,52 +11,52 @@ function fakeDb(aggregateResult: { _sum: { usdtMilli: number | null } }) {
 }
 
 describe("createPrismaTreasuryRepositories.consumptions.sumUsdtSince", () => {
-  it("sums usdtMilli for consumptions created at or after since", async () => {
+  it("sums usdtValue for consumptions created at or after since", async () => {
     const db = {
       treasuryConsumption: {
-        aggregate: vi.fn().mockResolvedValue({ _sum: { usdtMilli: 12345 } }),
+        aggregate: vi.fn().mockResolvedValue({ _sum: { usdtValue: 12345 } }),
       },
     } as unknown as PrismaClient
     const repo = createPrismaTreasuryRepositories(db).consumptions
     const result = await repo.sumUsdtSince("2026-01-01T00:00:00.000Z")
     expect(result).toBe(12345)
     expect((db as any).treasuryConsumption.aggregate).toHaveBeenCalledWith({
-      _sum: { usdtMilli: true },
+      _sum: { usdtValue: true },
       where: { createdAt: { gte: new Date("2026-01-01T00:00:00.000Z") } },
     })
   })
 
   it("returns 0 when aggregate sum is null", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeDb({ _sum: { usdtMilli: null } })
+      fakeDb({ _sum: { usdtValue: null } })
     ).consumptions
     await expect(repo.sumUsdtSince("2026-01-01T00:00:00.000Z")).resolves.toBe(0)
   })
 
   it("returns a number when aggregate sum is bigint", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeDb({ _sum: { usdtMilli: 12345n as unknown as number } })
+      fakeDb({ _sum: { usdtValue: 12345n as unknown as number } })
     ).consumptions
     await expect(repo.sumUsdtSince("2026-01-01T00:00:00.000Z")).resolves.toBe(12345)
   })
 
   it("returns 0 when aggregate sum is undefined", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeDb({ _sum: { usdtMilli: undefined as unknown as number | null } })
+      fakeDb({ _sum: { usdtValue: undefined as unknown as number | null } })
     ).consumptions
     await expect(repo.sumUsdtSince("2026-01-01T00:00:00.000Z")).resolves.toBe(0)
   })
 
   it("throws for negative sum", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeDb({ _sum: { usdtMilli: -1 } })
+      fakeDb({ _sum: { usdtValue: -1 } })
     ).consumptions
     await expect(repo.sumUsdtSince("2026-01-01T00:00:00.000Z")).rejects.toBeInstanceOf(RangeError)
   })
 
   it("throws for malformed sum", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeDb({ _sum: { usdtMilli: 1.5 as unknown as number } })
+      fakeDb({ _sum: { usdtValue: 1.5 as unknown as number } })
     ).consumptions
     await expect(repo.sumUsdtSince("2026-01-01T00:00:00.000Z")).rejects.toBeInstanceOf(RangeError)
   })
@@ -65,8 +65,8 @@ describe("createPrismaTreasuryRepositories.consumptions.sumUsdtSince", () => {
 describe("createPrismaTreasuryRepositories.consumptions.listRecent", () => {
   it("lists newest first with take limit and maps rows", async () => {
     const rows = [
-      { id: "c1", orderId: "o1", usdtMilli: 100, basisEgpMinor: 5000, wacEgpMinor: 4800, createdAt: new Date("2026-01-03T00:00:00.000Z") },
-      { id: "c2", orderId: "o2", usdtMilli: 200, basisEgpMinor: 10000, wacEgpMinor: 9800, createdAt: new Date("2026-01-02T00:00:00.000Z") },
+      { id: "c1", orderId: "o1", usdtValue: 100, basisEgpValue: 5000, wacEgpValue: 4800, createdAt: new Date("2026-01-03T00:00:00.000Z") },
+      { id: "c2", orderId: "o2", usdtValue: 200, basisEgpValue: 10000, wacEgpValue: 9800, createdAt: new Date("2026-01-02T00:00:00.000Z") },
     ]
     const db = {
       treasuryConsumption: {
@@ -80,13 +80,13 @@ describe("createPrismaTreasuryRepositories.consumptions.listRecent", () => {
       take: 50,
     })
     expect(result).toEqual([
-      { id: "c1", orderId: "o1", usdtMilli: 100, basisEgpMinor: 5000, wacEgpMinor: 4800, createdAt: "2026-01-03T00:00:00.000Z" },
-      { id: "c2", orderId: "o2", usdtMilli: 200, basisEgpMinor: 10000, wacEgpMinor: 9800, createdAt: "2026-01-02T00:00:00.000Z" },
+      { id: "c1", orderId: "o1", usdtValue: 100, basisEgpValue: 5000, wacEgpValue: 4800, createdAt: "2026-01-03T00:00:00.000Z" },
+      { id: "c2", orderId: "o2", usdtValue: 200, basisEgpValue: 10000, wacEgpValue: 9800, createdAt: "2026-01-02T00:00:00.000Z" },
     ])
   })
 })
 
-function fakeFundingTotalsDb(aggregateResult: { _sum: { usdtMilli: number | null; egpPaidMinor: number | null } }) {
+function fakeFundingTotalsDb(aggregateResult: { _sum: { usdtValue: number | null; egpPaidValue: number | null } }) {
   return {
     funding: {
       aggregate: vi.fn().mockResolvedValue(aggregateResult),
@@ -94,7 +94,7 @@ function fakeFundingTotalsDb(aggregateResult: { _sum: { usdtMilli: number | null
   } as unknown as PrismaClient
 }
 
-function fakeConsumptionTotalsDb(aggregateResult: { _sum: { usdtMilli: number | null; basisEgpMinor: number | null } }) {
+function fakeConsumptionTotalsDb(aggregateResult: { _sum: { usdtValue: number | null; basisEgpValue: number | null } }) {
   return {
     treasuryConsumption: {
       aggregate: vi.fn().mockResolvedValue(aggregateResult),
@@ -103,136 +103,136 @@ function fakeConsumptionTotalsDb(aggregateResult: { _sum: { usdtMilli: number | 
 }
 
 describe("createPrismaTreasuryRepositories.fundings.totals", () => {
-  it("sums usdtMilli and egpPaidMinor for fundings", async () => {
+  it("sums usdtValue and egpPaidValue for fundings", async () => {
     const db = {
       funding: {
-        aggregate: vi.fn().mockResolvedValue({ _sum: { usdtMilli: 12345, egpPaidMinor: 67890 } }),
+        aggregate: vi.fn().mockResolvedValue({ _sum: { usdtValue: 12345, egpPaidValue: 67890 } }),
       },
     } as unknown as PrismaClient
     const repo = createPrismaTreasuryRepositories(db).fundings
     const result = await repo.totals()
-    expect(result).toEqual({ usdtMilli: 12345, basisEgpMinor: 67890 })
+    expect(result).toEqual({ usdtValue: 12345, basisEgpValue: 67890 })
     expect((db as any).funding.aggregate).toHaveBeenCalledWith({
-      _sum: { usdtMilli: true, egpPaidMinor: true },
+      _sum: { usdtValue: true, egpPaidValue: true },
     })
   })
 
   it("converts bigint sums to numbers", async () => {
     const db = {
       funding: {
-        aggregate: vi.fn().mockResolvedValue({ _sum: { usdtMilli: 12345n, egpPaidMinor: 67890n } }),
+        aggregate: vi.fn().mockResolvedValue({ _sum: { usdtValue: 12345n, egpPaidValue: 67890n } }),
       },
     } as unknown as PrismaClient
     const repo = createPrismaTreasuryRepositories(db).fundings
-    await expect(repo.totals()).resolves.toEqual({ usdtMilli: 12345, basisEgpMinor: 67890 })
+    await expect(repo.totals()).resolves.toEqual({ usdtValue: 12345, basisEgpValue: 67890 })
   })
 
   it("returns 0 for each sum when aggregate sums are null", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeFundingTotalsDb({ _sum: { usdtMilli: null, egpPaidMinor: null } })
+      fakeFundingTotalsDb({ _sum: { usdtValue: null, egpPaidValue: null } })
     ).fundings
-    await expect(repo.totals()).resolves.toEqual({ usdtMilli: 0, basisEgpMinor: 0 })
+    await expect(repo.totals()).resolves.toEqual({ usdtValue: 0, basisEgpValue: 0 })
   })
 
   it("returns 0 for each sum when aggregate sums are undefined", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeFundingTotalsDb({ _sum: { usdtMilli: undefined as unknown as number | null, egpPaidMinor: undefined as unknown as number | null } })
+      fakeFundingTotalsDb({ _sum: { usdtValue: undefined as unknown as number | null, egpPaidValue: undefined as unknown as number | null } })
     ).fundings
-    await expect(repo.totals()).resolves.toEqual({ usdtMilli: 0, basisEgpMinor: 0 })
+    await expect(repo.totals()).resolves.toEqual({ usdtValue: 0, basisEgpValue: 0 })
   })
 
-  it("throws for negative usdtMilli sum", async () => {
+  it("throws for negative usdtValue sum", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeFundingTotalsDb({ _sum: { usdtMilli: -1, egpPaidMinor: 100 } })
-    ).fundings
-    await expect(repo.totals()).rejects.toBeInstanceOf(RangeError)
-  })
-
-  it("throws for negative egpPaidMinor sum (basis)", async () => {
-    const repo = createPrismaTreasuryRepositories(
-      fakeFundingTotalsDb({ _sum: { usdtMilli: 100, egpPaidMinor: -1 } })
+      fakeFundingTotalsDb({ _sum: { usdtValue: -1, egpPaidValue: 100 } })
     ).fundings
     await expect(repo.totals()).rejects.toBeInstanceOf(RangeError)
   })
 
-  it("throws for fractional usdtMilli sum", async () => {
+  it("throws for negative egpPaidValue sum (basis)", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeFundingTotalsDb({ _sum: { usdtMilli: 1.5 as unknown as number, egpPaidMinor: 100 } })
+      fakeFundingTotalsDb({ _sum: { usdtValue: 100, egpPaidValue: -1 } })
     ).fundings
     await expect(repo.totals()).rejects.toBeInstanceOf(RangeError)
   })
 
-  it("throws for fractional egpPaidMinor sum (basis)", async () => {
+  it("throws for fractional usdtValue sum", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeFundingTotalsDb({ _sum: { usdtMilli: 100, egpPaidMinor: 1.5 as unknown as number } })
+      fakeFundingTotalsDb({ _sum: { usdtValue: 1.5 as unknown as number, egpPaidValue: 100 } })
+    ).fundings
+    await expect(repo.totals()).rejects.toBeInstanceOf(RangeError)
+  })
+
+  it("throws for fractional egpPaidValue sum (basis)", async () => {
+    const repo = createPrismaTreasuryRepositories(
+      fakeFundingTotalsDb({ _sum: { usdtValue: 100, egpPaidValue: 1.5 as unknown as number } })
     ).fundings
     await expect(repo.totals()).rejects.toBeInstanceOf(RangeError)
   })
 })
 
 describe("createPrismaTreasuryRepositories.consumptions.totals", () => {
-  it("sums usdtMilli and basisEgpMinor for all consumptions", async () => {
+  it("sums usdtValue and basisEgpValue for all consumptions", async () => {
     const db = {
       treasuryConsumption: {
-        aggregate: vi.fn().mockResolvedValue({ _sum: { usdtMilli: 12345, basisEgpMinor: 67890 } }),
+        aggregate: vi.fn().mockResolvedValue({ _sum: { usdtValue: 12345, basisEgpValue: 67890 } }),
       },
     } as unknown as PrismaClient
     const repo = createPrismaTreasuryRepositories(db).consumptions
     const result = await repo.totals()
-    expect(result).toEqual({ usdtMilli: 12345, basisEgpMinor: 67890 })
+    expect(result).toEqual({ usdtValue: 12345, basisEgpValue: 67890 })
     expect((db as any).treasuryConsumption.aggregate).toHaveBeenCalledWith({
-      _sum: { usdtMilli: true, basisEgpMinor: true },
+      _sum: { usdtValue: true, basisEgpValue: true },
     })
   })
 
   it("converts bigint sums to numbers", async () => {
     const db = {
       treasuryConsumption: {
-        aggregate: vi.fn().mockResolvedValue({ _sum: { usdtMilli: 12345n, basisEgpMinor: 67890n } }),
+        aggregate: vi.fn().mockResolvedValue({ _sum: { usdtValue: 12345n, basisEgpValue: 67890n } }),
       },
     } as unknown as PrismaClient
     const repo = createPrismaTreasuryRepositories(db).consumptions
-    await expect(repo.totals()).resolves.toEqual({ usdtMilli: 12345, basisEgpMinor: 67890 })
+    await expect(repo.totals()).resolves.toEqual({ usdtValue: 12345, basisEgpValue: 67890 })
   })
 
   it("returns 0 for each sum when aggregate sums are null", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeConsumptionTotalsDb({ _sum: { usdtMilli: null, basisEgpMinor: null } })
+      fakeConsumptionTotalsDb({ _sum: { usdtValue: null, basisEgpValue: null } })
     ).consumptions
-    await expect(repo.totals()).resolves.toEqual({ usdtMilli: 0, basisEgpMinor: 0 })
+    await expect(repo.totals()).resolves.toEqual({ usdtValue: 0, basisEgpValue: 0 })
   })
 
   it("returns 0 for each sum when aggregate sums are undefined", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeConsumptionTotalsDb({ _sum: { usdtMilli: undefined as unknown as number | null, basisEgpMinor: undefined as unknown as number | null } })
+      fakeConsumptionTotalsDb({ _sum: { usdtValue: undefined as unknown as number | null, basisEgpValue: undefined as unknown as number | null } })
     ).consumptions
-    await expect(repo.totals()).resolves.toEqual({ usdtMilli: 0, basisEgpMinor: 0 })
+    await expect(repo.totals()).resolves.toEqual({ usdtValue: 0, basisEgpValue: 0 })
   })
 
-  it("throws for negative usdtMilli sum", async () => {
+  it("throws for negative usdtValue sum", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeConsumptionTotalsDb({ _sum: { usdtMilli: -1, basisEgpMinor: 100 } })
-    ).consumptions
-    await expect(repo.totals()).rejects.toBeInstanceOf(RangeError)
-  })
-
-  it("throws for negative basisEgpMinor sum", async () => {
-    const repo = createPrismaTreasuryRepositories(
-      fakeConsumptionTotalsDb({ _sum: { usdtMilli: 100, basisEgpMinor: -1 } })
+      fakeConsumptionTotalsDb({ _sum: { usdtValue: -1, basisEgpValue: 100 } })
     ).consumptions
     await expect(repo.totals()).rejects.toBeInstanceOf(RangeError)
   })
 
-  it("throws for fractional usdtMilli sum", async () => {
+  it("throws for negative basisEgpValue sum", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeConsumptionTotalsDb({ _sum: { usdtMilli: 1.5 as unknown as number, basisEgpMinor: 100 } })
+      fakeConsumptionTotalsDb({ _sum: { usdtValue: 100, basisEgpValue: -1 } })
     ).consumptions
     await expect(repo.totals()).rejects.toBeInstanceOf(RangeError)
   })
 
-  it("throws for fractional basisEgpMinor sum", async () => {
+  it("throws for fractional usdtValue sum", async () => {
     const repo = createPrismaTreasuryRepositories(
-      fakeConsumptionTotalsDb({ _sum: { usdtMilli: 100, basisEgpMinor: 1.5 as unknown as number } })
+      fakeConsumptionTotalsDb({ _sum: { usdtValue: 1.5 as unknown as number, basisEgpValue: 100 } })
+    ).consumptions
+    await expect(repo.totals()).rejects.toBeInstanceOf(RangeError)
+  })
+
+  it("throws for fractional basisEgpValue sum", async () => {
+    const repo = createPrismaTreasuryRepositories(
+      fakeConsumptionTotalsDb({ _sum: { usdtValue: 100, basisEgpValue: 1.5 as unknown as number } })
     ).consumptions
     await expect(repo.totals()).rejects.toBeInstanceOf(RangeError)
   })
@@ -240,7 +240,7 @@ describe("createPrismaTreasuryRepositories.consumptions.totals", () => {
 
 describe("createPrismaTreasuryRepositories.fundings.findById", () => {
   it("returns the funding lot via findUnique", async () => {
-    const row = { id: "f1", egpPaidMinor: 5000, usdtMilli: 100, createdAt: new Date("2026-01-01T00:00:00.000Z") }
+    const row = { id: "f1", egpPaidValue: 5000, usdtValue: 100, createdAt: new Date("2026-01-01T00:00:00.000Z") }
     const db = {
       funding: {
         findUnique: vi.fn().mockResolvedValue(row),
@@ -249,18 +249,18 @@ describe("createPrismaTreasuryRepositories.fundings.findById", () => {
     const repo = createPrismaTreasuryRepositories(db).fundings
     const result = await repo.findById("f1")
     expect((db as any).funding.findUnique).toHaveBeenCalledWith({ where: { id: "f1" } })
-    expect(result).toEqual({ id: "f1", egpPaidMinor: 5000, usdtMilli: 100, createdAt: "2026-01-01T00:00:00.000Z" })
+    expect(result).toEqual({ id: "f1", egpPaidValue: 5000, usdtValue: 100, createdAt: "2026-01-01T00:00:00.000Z" })
   })
 
   it("maps bigint money fields to numbers", async () => {
-    const row = { id: "f1", egpPaidMinor: 5000n, usdtMilli: 100n, createdAt: new Date("2026-01-01T00:00:00.000Z") }
+    const row = { id: "f1", egpPaidValue: 5000n, usdtValue: 100n, createdAt: new Date("2026-01-01T00:00:00.000Z") }
     const db = {
       funding: {
         findUnique: vi.fn().mockResolvedValue(row),
       },
     } as unknown as PrismaClient
     const repo = createPrismaTreasuryRepositories(db).fundings
-    await expect(repo.findById("f1")).resolves.toEqual({ id: "f1", egpPaidMinor: 5000, usdtMilli: 100, createdAt: "2026-01-01T00:00:00.000Z" })
+    await expect(repo.findById("f1")).resolves.toEqual({ id: "f1", egpPaidValue: 5000, usdtValue: 100, createdAt: "2026-01-01T00:00:00.000Z" })
   })
 
   it("returns null when missing", async () => {
@@ -282,12 +282,12 @@ describe("createPrismaTreasuryRepositories.fundings.append", () => {
       },
     } as unknown as PrismaClient
     const repo = createPrismaTreasuryRepositories(db).fundings
-    await repo.append({ id: "f1", egpPaidMinor: 5000, usdtMilli: 100, createdAt: "2026-01-01T00:00:00.000Z" })
+    await repo.append({ id: "f1", egpPaidValue: 5000, usdtValue: 100, createdAt: "2026-01-01T00:00:00.000Z" })
     expect((db as any).funding.create).toHaveBeenCalledWith({
       data: {
         id: "f1",
-        egpPaidMinor: 5000n,
-        usdtMilli: 100n,
+        egpPaidValue: 5000n,
+        usdtValue: 100n,
         createdAt: new Date("2026-01-01T00:00:00.000Z"),
       },
     })
@@ -302,14 +302,14 @@ describe("createPrismaTreasuryRepositories.consumptions.append", () => {
       },
     } as unknown as PrismaClient
     const repo = createPrismaTreasuryRepositories(db).consumptions
-    await repo.append({ id: "c1", orderId: "o1", usdtMilli: 100, basisEgpMinor: 5000, wacEgpMinor: 4800, createdAt: "2026-01-01T00:00:00.000Z" })
+    await repo.append({ id: "c1", orderId: "o1", usdtValue: 100, basisEgpValue: 5000, wacEgpValue: 4800, createdAt: "2026-01-01T00:00:00.000Z" })
     expect((db as any).treasuryConsumption.create).toHaveBeenCalledWith({
       data: {
         id: "c1",
         orderId: "o1",
-        usdtMilli: 100n,
-        basisEgpMinor: 5000n,
-        wacEgpMinor: 4800n,
+        usdtValue: 100n,
+        basisEgpValue: 5000n,
+        wacEgpValue: 4800n,
         createdAt: new Date("2026-01-01T00:00:00.000Z"),
       },
     })

@@ -14,7 +14,7 @@ export async function POST(request: Request): Promise<Response> {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
   if (body === null) return failure("bad_request", 400)
 
-  const cap = Number(body.coinIndexCapBps)
+  const cap = Number(body.coinIndexCapPercent)
   if (!Number.isSafeInteger(cap) || cap < 0 || cap > 10_000) {
     return failure("bad_request", 400)
   }

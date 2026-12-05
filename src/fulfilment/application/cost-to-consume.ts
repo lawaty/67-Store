@@ -1,20 +1,20 @@
 import { restateCost, type Order } from "@/ordering"
 
-export function resolveCostToConsumeUsdtMilli(
-  distributorPriceUsdtMilli: number | null | undefined,
-  catalogueCostUsdtMilli: number | null | undefined,
+export function resolveCostToConsumeUsdtValue(
+  distributorPriceUsdtValue: number | null | undefined,
+  catalogueCostUsdtValue: number | null | undefined,
 ): number | null {
-  if (catalogueCostUsdtMilli == null) return null
+  if (catalogueCostUsdtValue == null) return null
   const accepted =
-    typeof distributorPriceUsdtMilli === "number" &&
-    Number.isFinite(distributorPriceUsdtMilli) &&
-    Number.isSafeInteger(distributorPriceUsdtMilli) &&
-    distributorPriceUsdtMilli > 0 &&
-    Number.isFinite(catalogueCostUsdtMilli) &&
-    Number.isSafeInteger(catalogueCostUsdtMilli) &&
-    catalogueCostUsdtMilli > 0 &&
-    Math.abs(distributorPriceUsdtMilli - catalogueCostUsdtMilli) <= Math.max(50, Math.floor(catalogueCostUsdtMilli * 0.10))
-  return accepted ? distributorPriceUsdtMilli : catalogueCostUsdtMilli
+    typeof distributorPriceUsdtValue === "number" &&
+    Number.isFinite(distributorPriceUsdtValue) &&
+    Number.isSafeInteger(distributorPriceUsdtValue) &&
+    distributorPriceUsdtValue > 0 &&
+    Number.isFinite(catalogueCostUsdtValue) &&
+    Number.isSafeInteger(catalogueCostUsdtValue) &&
+    catalogueCostUsdtValue > 0 &&
+    Math.abs(distributorPriceUsdtValue - catalogueCostUsdtValue) <= Math.max(50, Math.floor(catalogueCostUsdtValue * 0.10))
+  return accepted ? distributorPriceUsdtValue : catalogueCostUsdtValue
 }
 
 /**
@@ -22,16 +22,16 @@ export function resolveCostToConsumeUsdtMilli(
  * Returns the order unchanged when the cost already matches, or when the
  * margin would be negative.
  */
-export function applyActualCost(order: Order, costUsdtMilli: number, basisEgpMinor: number): Order {
-  const costMinor = Math.round(costUsdtMilli / 10)
-  const cogs = basisEgpMinor
-  const tradingMarginMinor = order.price.minor - costMinor
-  if (tradingMarginMinor < 0) return order
-  if (costMinor === order.costMinor && cogs === order.cogsEgpMinor && costUsdtMilli === (order.costUsdtMilli ?? null)) return order
+export function applyActualCost(order: Order, costUsdtValue: number, basisEgpValue: number): Order {
+  const costValue = costUsdtValue
+  const cogs = basisEgpValue
+  const tradingMarginValue = order.price.value - costValue
+  if (tradingMarginValue < 0) return order
+  if (costValue === order.costValue && cogs === order.cogsEgpValue && costUsdtValue === (order.costUsdtValue ?? null)) return order
   return restateCost(order, {
-    costMinor,
-    costUsdtMilli,
-    cogsEgpMinor: cogs,
-    tradingMarginMinor,
+    costValue,
+    costUsdtValue,
+    cogsEgpValue: cogs,
+    tradingMarginValue,
   })
 }

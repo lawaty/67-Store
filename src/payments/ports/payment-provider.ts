@@ -5,7 +5,7 @@ import { Money } from "@/shared/money"
 import { PaymentProviderName, PaymentStatus } from "../domain/payment"
 
 export type ChargeRequest = {
-  readonly orderId: string
+  readonly reference: string
   readonly amount: Money
   readonly returnUrl: string
 }

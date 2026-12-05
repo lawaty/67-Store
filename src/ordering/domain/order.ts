@@ -8,6 +8,8 @@ import { Money } from "../../shared/money"
 import { OrderEvent, OrderStatus, InvalidTransition, transition } from "./order-status"
 import { Player } from "./player"
 import { Product } from "@/catalogue"
+import { OrderSource, isOrderSource } from "./order-source"
+import type { PricingTrace } from "./quote"
 
 export type Order = {
   readonly id: string
@@ -22,25 +24,34 @@ export type Order = {
   readonly paymentReference: string | null
   readonly distributorOrderId: string | null
   readonly createdAt?: Date | string | null
-  readonly discountMinor?: number | null
-  readonly costMinor?: number | null
-  readonly costUsdtMilli?: number | null
+  readonly discountValue?: number | null
+  readonly costValue?: number | null
+  readonly costUsdtValue?: number | null
   readonly promoCodeId?: string | null
   readonly playerName?: string | null
-  readonly wacEgpMinor: number | null
-  readonly cogsEgpMinor: number | null
-  readonly tradingMarginMinor: number | null
+  readonly wacEgpValue: number | null
+  readonly cogsEgpValue: number | null
+  readonly tradingMarginValue: number | null
   readonly coinsCharged: number | null
-  readonly coinValueMinor: number | null
+  readonly coinValue: number | null
   readonly coinsConsumed: number | null
-  readonly markupBasisPoints: number | null
+  readonly markupPercent: number | null
   readonly refundedAt: string | null
   readonly termsVersion: string | null
   readonly termsAcceptedAt: string | null
+  readonly source: OrderSource
+  readonly pricingTrace?: PricingTrace | null
+  readonly guardSurchargeValue?: number | null
+  readonly sellPriceLevelKey?: string | null
+  readonly reserveShareValue?: number | null
+  readonly profitShareValue?: number | null
+  readonly reserveOverflowValue?: number | null
+  readonly otherValue?: number | null
+  readonly checkoutId?: string
 }
 
 
-export function order(input: { id: string; token: string; profileId: string; client: Client; clientAccount?: { readonly id: string; readonly username: string; readonly email: string } | null; product: Product; player: Player; price: Money; status?: OrderStatus; paymentReference?: string | null; distributorOrderId?: string | null; createdAt?: Date | string | null; discountMinor?: number | null; costMinor?: number | null; costUsdtMilli?: number | null; promoCodeId?: string | null; playerName?: string | null; wacEgpMinor?: number | null; cogsEgpMinor?: number | null; tradingMarginMinor?: number | null; coinsCharged?: number | null; coinValueMinor?: number | null; coinsConsumed?: number | null; markupBasisPoints: number | null; refundedAt?: string | null; termsVersion?: string | null; termsAcceptedAt?: string | null }): Order {
+export function order(input: { id: string; token: string; profileId: string; client: Client; clientAccount?: { readonly id: string; readonly username: string; readonly email: string } | null; product: Product; player: Player; price: Money; status?: OrderStatus; paymentReference?: string | null; distributorOrderId?: string | null; createdAt?: Date | string | null; discountValue?: number | null; costValue?: number | null; costUsdtValue?: number | null; promoCodeId?: string | null; playerName?: string | null; wacEgpValue?: number | null; cogsEgpValue?: number | null; tradingMarginValue?: number | null; coinsCharged?: number | null; coinValue?: number | null; coinsConsumed?: number | null; markupPercent: number | null; refundedAt?: string | null; termsVersion?: string | null; termsAcceptedAt?: string | null; source?: OrderSource; pricingTrace?: PricingTrace | null; guardSurchargeValue?: number | null; sellPriceLevelKey?: string | null; reserveShareValue?: number | null; profitShareValue?: number | null; reserveOverflowValue?: number | null; otherValue?: number | null; checkoutId?: string }): Order {
   const trimmedId = input.id.trim()
   if (trimmedId.length === 0) {
     throw new RangeError()
@@ -53,36 +64,36 @@ export function order(input: { id: string; token: string; profileId: string; cli
   if (trimmedProfileId.length === 0) {
     throw new RangeError()
   }
-  const wacEgpMinor = input.wacEgpMinor === undefined ? null : input.wacEgpMinor
-  if (wacEgpMinor !== null && (!Number.isSafeInteger(wacEgpMinor) || wacEgpMinor < 0)) {
+  const wacEgpValue = input.wacEgpValue === undefined ? null : input.wacEgpValue
+  if (wacEgpValue !== null && (!Number.isSafeInteger(wacEgpValue) || wacEgpValue < 0)) {
     throw new RangeError()
   }
-  const cogsEgpMinor = input.cogsEgpMinor === undefined ? null : input.cogsEgpMinor
-  if (cogsEgpMinor !== null && (!Number.isSafeInteger(cogsEgpMinor) || cogsEgpMinor < 0)) {
+  const cogsEgpValue = input.cogsEgpValue === undefined ? null : input.cogsEgpValue
+  if (cogsEgpValue !== null && (!Number.isSafeInteger(cogsEgpValue) || cogsEgpValue < 0)) {
     throw new RangeError()
   }
-  const tradingMarginMinor = input.tradingMarginMinor === undefined ? null : input.tradingMarginMinor
-  if (tradingMarginMinor !== null && (!Number.isSafeInteger(tradingMarginMinor) || tradingMarginMinor < 0)) {
+  const tradingMarginValue = input.tradingMarginValue === undefined ? null : input.tradingMarginValue
+  if (tradingMarginValue !== null && (!Number.isSafeInteger(tradingMarginValue) || tradingMarginValue < 0)) {
     throw new RangeError()
   }
   const coinsCharged = input.coinsCharged === undefined ? null : input.coinsCharged
   if (coinsCharged !== null && (!Number.isSafeInteger(coinsCharged) || coinsCharged <= 0)) {
     throw new RangeError()
   }
-  const coinValueMinor = input.coinValueMinor === undefined ? null : input.coinValueMinor
-  if (coinValueMinor !== null && (!Number.isSafeInteger(coinValueMinor) || coinValueMinor <= 0)) {
+  const coinValue = input.coinValue === undefined ? null : input.coinValue
+  if (coinValue !== null && (!Number.isSafeInteger(coinValue) || coinValue <= 0)) {
     throw new RangeError()
   }
   const coinsConsumed = input.coinsConsumed === undefined ? null : input.coinsConsumed
   if (coinsConsumed !== null && (!Number.isSafeInteger(coinsConsumed) || coinsConsumed < 0)) {
     throw new RangeError()
   }
-  const costUsdtMilli = input.costUsdtMilli === undefined ? null : input.costUsdtMilli
-  if (costUsdtMilli !== null && (!Number.isSafeInteger(costUsdtMilli) || costUsdtMilli < 0)) {
+  const costUsdtValue = input.costUsdtValue === undefined ? null : input.costUsdtValue
+  if (costUsdtValue !== null && (!Number.isSafeInteger(costUsdtValue) || costUsdtValue < 0)) {
     throw new RangeError()
   }
-  const markupBasisPoints = input.markupBasisPoints
-  if (markupBasisPoints !== null && (!Number.isSafeInteger(markupBasisPoints) || markupBasisPoints < 0)) {
+  const markupPercent = input.markupPercent
+  if (markupPercent !== null && (!Number.isSafeInteger(markupPercent) || markupPercent < 0)) {
     throw new RangeError()
   }
   const refundedAtRaw = input.refundedAt === undefined ? null : input.refundedAt
@@ -101,6 +112,41 @@ export function order(input: { id: string; token: string; profileId: string; cli
   if (termsAcceptedAt !== null && !Number.isFinite(new Date(termsAcceptedAt).getTime())) {
     throw new RangeError()
   }
+  if (input.source !== undefined && !isOrderSource(input.source)) {
+    throw new Error("Invalid order source")
+  }
+  const guardSurchargeValue = input.guardSurchargeValue === undefined ? null : input.guardSurchargeValue
+  if (guardSurchargeValue !== null && !Number.isSafeInteger(guardSurchargeValue)) {
+    throw new RangeError()
+  }
+  const sellPriceLevelKeyRaw = input.sellPriceLevelKey === undefined ? null : input.sellPriceLevelKey
+  const sellPriceLevelKey = sellPriceLevelKeyRaw === null ? null : sellPriceLevelKeyRaw.trim()
+  if (sellPriceLevelKey !== null && sellPriceLevelKey.length === 0) {
+    throw new RangeError()
+  }
+  const reserveShareValue = input.reserveShareValue === undefined ? null : input.reserveShareValue
+  if (reserveShareValue !== null && (!Number.isSafeInteger(reserveShareValue) || (input.costValue ?? 0) + reserveShareValue < 0)) {
+    throw new RangeError()
+  }
+  const profitShareValue = input.profitShareValue === undefined ? null : input.profitShareValue
+  if (profitShareValue !== null && (!Number.isSafeInteger(profitShareValue) || profitShareValue < 0)) {
+    throw new RangeError()
+  }
+  const reserveOverflowValue = input.reserveOverflowValue === undefined ? null : input.reserveOverflowValue
+  if (reserveOverflowValue !== null && (!Number.isSafeInteger(reserveOverflowValue) || reserveOverflowValue < 0)) {
+    throw new RangeError()
+  }
+  const otherValue = input.otherValue === undefined ? null : input.otherValue
+  if (otherValue !== null && !Number.isSafeInteger(otherValue)) {
+    throw new RangeError()
+  }
+  const pricingTrace = input.pricingTrace === undefined ? null : input.pricingTrace
+  const checkoutIdRaw = input.checkoutId
+  const checkoutId = checkoutIdRaw === undefined ? undefined : checkoutIdRaw.trim()
+  if (checkoutId !== undefined && checkoutId.length === 0) {
+    throw new RangeError()
+  }
+  const source = input.source ?? "STOREFRONT"
   return Object.freeze({
     id: trimmedId,
     token: trimmedToken,
@@ -114,21 +160,30 @@ export function order(input: { id: string; token: string; profileId: string; cli
     paymentReference: input.paymentReference ?? null,
     distributorOrderId: input.distributorOrderId ?? null,
     createdAt: input.createdAt,
-    discountMinor: input.discountMinor,
-    costMinor: input.costMinor,
-    costUsdtMilli,
+    discountValue: input.discountValue,
+    costValue: input.costValue,
+    costUsdtValue,
     promoCodeId: input.promoCodeId,
     playerName: input.playerName,
-    wacEgpMinor,
-    cogsEgpMinor,
-    tradingMarginMinor,
+    wacEgpValue,
+    cogsEgpValue,
+    tradingMarginValue,
     coinsCharged,
-    coinValueMinor,
+    coinValue,
     coinsConsumed,
-    markupBasisPoints,
+    markupPercent,
     refundedAt,
     termsVersion,
     termsAcceptedAt,
+    source,
+    pricingTrace,
+    guardSurchargeValue,
+    sellPriceLevelKey,
+    reserveShareValue,
+    profitShareValue,
+    reserveOverflowValue,
+    otherValue,
+    checkoutId,
   })
 }
 
@@ -147,21 +202,30 @@ export function apply(o: Order, event: OrderEvent): Order {
     paymentReference: o.paymentReference,
     distributorOrderId: o.distributorOrderId,
     createdAt: o.createdAt,
-    discountMinor: o.discountMinor,
-    costMinor: o.costMinor,
-    costUsdtMilli: o.costUsdtMilli ?? null,
+    discountValue: o.discountValue,
+    costValue: o.costValue,
+    costUsdtValue: o.costUsdtValue ?? null,
     promoCodeId: o.promoCodeId,
     playerName: o.playerName,
-    wacEgpMinor: o.wacEgpMinor,
-    cogsEgpMinor: o.cogsEgpMinor,
-    tradingMarginMinor: o.tradingMarginMinor,
+    wacEgpValue: o.wacEgpValue,
+    cogsEgpValue: o.cogsEgpValue,
+    tradingMarginValue: o.tradingMarginValue,
     coinsCharged: o.coinsCharged,
-    coinValueMinor: o.coinValueMinor,
+    coinValue: o.coinValue,
     coinsConsumed: o.coinsConsumed,
-    markupBasisPoints: o.markupBasisPoints,
+    markupPercent: o.markupPercent,
     refundedAt: o.refundedAt,
     termsVersion: o.termsVersion,
     termsAcceptedAt: o.termsAcceptedAt,
+    source: o.source,
+    pricingTrace: o.pricingTrace ?? null,
+    guardSurchargeValue: o.guardSurchargeValue ?? null,
+    sellPriceLevelKey: o.sellPriceLevelKey ?? null,
+    reserveShareValue: o.reserveShareValue ?? null,
+    profitShareValue: o.profitShareValue ?? null,
+    reserveOverflowValue: o.reserveOverflowValue ?? null,
+    otherValue: o.otherValue ?? null,
+    checkoutId: o.checkoutId,
   })
 }
 
@@ -188,21 +252,30 @@ export function attachPayment(o: Order, reference: string): Order {
     paymentReference: trimmed,
     distributorOrderId: o.distributorOrderId,
     createdAt: o.createdAt,
-    discountMinor: o.discountMinor,
-    costMinor: o.costMinor,
-    costUsdtMilli: o.costUsdtMilli ?? null,
+    discountValue: o.discountValue,
+    costValue: o.costValue,
+    costUsdtValue: o.costUsdtValue ?? null,
     promoCodeId: o.promoCodeId,
     playerName: o.playerName,
-    wacEgpMinor: o.wacEgpMinor,
-    cogsEgpMinor: o.cogsEgpMinor,
-    tradingMarginMinor: o.tradingMarginMinor,
+    wacEgpValue: o.wacEgpValue,
+    cogsEgpValue: o.cogsEgpValue,
+    tradingMarginValue: o.tradingMarginValue,
     coinsCharged: o.coinsCharged,
-    coinValueMinor: o.coinValueMinor,
+    coinValue: o.coinValue,
     coinsConsumed: o.coinsConsumed,
-    markupBasisPoints: o.markupBasisPoints,
+    markupPercent: o.markupPercent,
     refundedAt: o.refundedAt,
     termsVersion: o.termsVersion,
     termsAcceptedAt: o.termsAcceptedAt,
+    source: o.source,
+    pricingTrace: o.pricingTrace ?? null,
+    guardSurchargeValue: o.guardSurchargeValue ?? null,
+    sellPriceLevelKey: o.sellPriceLevelKey ?? null,
+    reserveShareValue: o.reserveShareValue ?? null,
+    profitShareValue: o.profitShareValue ?? null,
+    reserveOverflowValue: o.reserveOverflowValue ?? null,
+    otherValue: o.otherValue ?? null,
+    checkoutId: o.checkoutId,
   })
 }
 
@@ -229,37 +302,53 @@ export function attachDistributorOrder(o: Order, distributorOrderId: string): Or
     paymentReference: o.paymentReference,
     distributorOrderId: trimmed,
     createdAt: o.createdAt,
-    discountMinor: o.discountMinor,
-    costMinor: o.costMinor,
-    costUsdtMilli: o.costUsdtMilli ?? null,
+    discountValue: o.discountValue,
+    costValue: o.costValue,
+    costUsdtValue: o.costUsdtValue ?? null,
     promoCodeId: o.promoCodeId,
     playerName: o.playerName,
-    wacEgpMinor: o.wacEgpMinor,
-    cogsEgpMinor: o.cogsEgpMinor,
-    tradingMarginMinor: o.tradingMarginMinor,
+    wacEgpValue: o.wacEgpValue,
+    cogsEgpValue: o.cogsEgpValue,
+    tradingMarginValue: o.tradingMarginValue,
     coinsCharged: o.coinsCharged,
-    coinValueMinor: o.coinValueMinor,
+    coinValue: o.coinValue,
     coinsConsumed: o.coinsConsumed,
-    markupBasisPoints: o.markupBasisPoints,
+    markupPercent: o.markupPercent,
     refundedAt: o.refundedAt,
     termsVersion: o.termsVersion,
     termsAcceptedAt: o.termsAcceptedAt,
+    source: o.source,
+    pricingTrace: o.pricingTrace ?? null,
+    guardSurchargeValue: o.guardSurchargeValue ?? null,
+    sellPriceLevelKey: o.sellPriceLevelKey ?? null,
+    reserveShareValue: o.reserveShareValue ?? null,
+    profitShareValue: o.profitShareValue ?? null,
+    reserveOverflowValue: o.reserveOverflowValue ?? null,
+    otherValue: o.otherValue ?? null,
+    checkoutId: o.checkoutId,
   })
 }
 
 export function restateCost(
   o: Order,
-  input: { costMinor: number; costUsdtMilli?: number | null; cogsEgpMinor: number; tradingMarginMinor: number },
+  input: { costValue: number; costUsdtValue?: number | null; cogsEgpValue: number; tradingMarginValue: number },
 ): Order {
-  const { costMinor, costUsdtMilli, cogsEgpMinor, tradingMarginMinor } = input
-  for (const value of [costMinor, cogsEgpMinor, tradingMarginMinor]) {
+  const { costValue, costUsdtValue, cogsEgpValue, tradingMarginValue } = input
+  for (const value of [costValue, cogsEgpValue, tradingMarginValue]) {
     if (!Number.isSafeInteger(value) || value < 0) throw new RangeError()
   }
-  if (costUsdtMilli !== undefined) {
-    if (costUsdtMilli !== null && (!Number.isSafeInteger(costUsdtMilli) || costUsdtMilli < 0)) {
+  if (costUsdtValue !== undefined) {
+    if (costUsdtValue !== null && (!Number.isSafeInteger(costUsdtValue) || costUsdtValue < 0)) {
       throw new RangeError()
     }
-    return Object.freeze({ ...o, costMinor, costUsdtMilli, cogsEgpMinor, tradingMarginMinor })
+    return Object.freeze({ ...o, costValue, costUsdtValue, cogsEgpValue, tradingMarginValue })
   }
-  return Object.freeze({ ...o, costMinor, cogsEgpMinor, tradingMarginMinor })
+  return Object.freeze({ ...o, costValue, cogsEgpValue, tradingMarginValue })
+}
+
+export function withReserveOverflow(order: Order, reserveOverflowValue: number | null): Order {
+  if (reserveOverflowValue !== null && (!Number.isSafeInteger(reserveOverflowValue) || reserveOverflowValue < 0)) {
+    throw new RangeError()
+  }
+  return Object.freeze({ ...order, reserveOverflowValue })
 }

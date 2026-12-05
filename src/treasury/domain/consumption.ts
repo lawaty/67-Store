@@ -5,9 +5,9 @@
 export type TreasuryConsumption = {
   readonly id: string
   readonly orderId: string
-  readonly usdtMilli: number
-  readonly basisEgpMinor: number
-  readonly wacEgpMinor: number
+  readonly usdtValue: number
+  readonly basisEgpValue: number
+  readonly wacEgpValue: number
   readonly createdAt: string
 }
 
@@ -22,24 +22,24 @@ export function treasuryConsumption(input: TreasuryConsumption): TreasuryConsump
     throw new RangeError()
   }
 
-  const { usdtMilli, basisEgpMinor, wacEgpMinor } = input
+  const { usdtValue, basisEgpValue, wacEgpValue } = input
 
-  if (!Number.isSafeInteger(usdtMilli) || usdtMilli <= 0) {
+  if (!Number.isSafeInteger(usdtValue) || usdtValue <= 0) {
     throw new RangeError()
   }
-  if (!Number.isSafeInteger(basisEgpMinor) || basisEgpMinor < 0) {
+  if (!Number.isSafeInteger(basisEgpValue) || basisEgpValue < 0) {
     throw new RangeError()
   }
-  if (!Number.isSafeInteger(wacEgpMinor) || wacEgpMinor < 0) {
+  if (!Number.isSafeInteger(wacEgpValue) || wacEgpValue < 0) {
     throw new RangeError()
   }
 
   return Object.freeze({
     id,
     orderId,
-    usdtMilli,
-    basisEgpMinor,
-    wacEgpMinor,
+    usdtValue,
+    basisEgpValue,
+    wacEgpValue,
     createdAt,
   })
 }

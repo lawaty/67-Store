@@ -9,7 +9,7 @@ import { Icon, type IconName } from "@/app/icons"
 import { t } from "@/i18n/dictionary"
 import type { Locale } from "@/i18n/locale"
 
-type AccountSection = "wallet" | "orders" | "profiles" | "levels"
+type AccountSection = "overview" | "wallet" | "profiles"
 
 export function AccountNav({ locale }: { locale: Locale }) {
   const pathname = usePathname()
@@ -17,17 +17,12 @@ export function AccountNav({ locale }: { locale: Locale }) {
   const tab = searchParams.get("tab")
 
   const active: AccountSection =
-    pathname === "/account/profiles"
-      ? "profiles"
-      : tab === "orders" || tab === "profiles" || tab === "levels"
-        ? tab
-        : "profiles"
+    pathname === "/account/profiles" ? "profiles" : tab === "wallet" ? "wallet" : "overview"
 
   const items: { key: AccountSection; label: string; icon: IconName; href: string }[] = [
+    { key: "overview", label: t(locale, "account.tabs.overview"), icon: "home", href: "/account" },
     { key: "wallet", label: t(locale, "account.tabs.wallet"), icon: "wallet", href: "/account?tab=wallet" },
-    { key: "orders", label: t(locale, "account.tabs.orders"), icon: "receipt", href: "/account?tab=orders" },
     { key: "profiles", label: t(locale, "account.tabs.profiles"), icon: "user", href: "/account/profiles" },
-    { key: "levels", label: t(locale, "account.tabs.levels"), icon: "sparkles", href: "/account?tab=levels" },
   ]
 
   return (

@@ -5,6 +5,8 @@
 import { timingSafeEqual } from "node:crypto"
 import { getContainer } from "@/api/container"
 import { readEnv } from "@/env"
+import { syncCatalogueIfDue } from "@/api/admin"
+import { publishLiveChange } from "@/shared/live-events"
 
 export async function POST(request: Request): Promise<Response> {
   const env = readEnv(process.env as Record<string, string | undefined>)
@@ -21,6 +23,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const container = getContainer()
-  const result = await container.syncCatalogue("mlbb")
+  const result = await syncCatalogueIfDue(container)
+  publishLiveChange("products")
   return Response.json(result, { status: 200 })
 }

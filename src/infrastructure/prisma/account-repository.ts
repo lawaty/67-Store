@@ -5,8 +5,8 @@
 import type { PrismaClient } from "@prisma/client"
 import { AccountRepository, ClientAccount } from "@/accounts"
 
-function map(row: { id: string; clientId: string; email: string; username: string; passwordHash: string }): ClientAccount {
-  return { id: row.id, clientId: row.clientId, email: row.email, username: row.username, passwordHash: row.passwordHash }
+function map(row: { id: string; clientId: string; email: string; username: string; avatar: string | null; passwordHash: string }): ClientAccount {
+  return { id: row.id, clientId: row.clientId, email: row.email, username: row.username, avatar: row.avatar, passwordHash: row.passwordHash }
 }
 
 export function createPrismaAccountRepository(db: PrismaClient): AccountRepository {
@@ -25,15 +25,23 @@ export function createPrismaAccountRepository(db: PrismaClient): AccountReposito
       const row = await db.clientAccount.create({ data: input })
       return map(row)
     },
-    list: async (input: { skip: number; take: number }) => {
+    updateUsername: async (id: string, username: string) => {
+      await db.clientAccount.update({ where: { id }, data: { username } })
+    },
+    updateAvatar: async (id: string, avatar: string | null) => {
+      await db.clientAccount.update({ where: { id }, data: { avatar } })
+    },
+    list: async (input: { skip: number; take: number; q?: string }) => {
+      const where = input.q !== undefined && input.q !== "" ? { email: { contains: input.q, mode: "insensitive" as const } } : undefined
       const [rows, total] = await Promise.all([
         db.clientAccount.findMany({
+          ...(where ? { where } : {}),
           skip: input.skip,
           take: input.take,
           orderBy: { createdAt: "desc" },
           include: { client: { include: { wallet: true } } },
         }),
-        db.clientAccount.count(),
+        db.clientAccount.count(where ? { where } : undefined),
       ])
       return {
         rows: rows.map((row) => ({

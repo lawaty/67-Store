@@ -1,20 +1,21 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { Icon } from "@/app/icons"
 import { Coin } from "@/app/coin"
 import { SubmitButton } from "@/app/submit-button"
-import { majorToMinor } from "@/shared/money"
+import { FormModal } from "@/app/form-modal"
+import { majorToValue } from "@/shared/money"
 import { t } from "@/i18n/dictionary"
 import type { Locale } from "@/i18n/locale"
 import { startFunding } from "../fund/actions"
 
 type Quote = {
   currency: string
-  amountMinor: number
-  rateMinor: number
+  amountValue: number
+  rateValue: number
   coins: number
-  egpValueMinor: number
+  egpValue: number
 }
 
 function errorMessage(locale: Locale, code: string): string {
@@ -31,7 +32,6 @@ export function FundWalletDialog({
   readonly locale: Locale
   readonly className?: string
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const [currency, setCurrency] = useState<"EGP" | "USD">("EGP")
   const [amount, setAmount] = useState("")
   const [quote, setQuote] = useState<Quote | null>(null)
@@ -57,15 +57,15 @@ export function FundWalletDialog({
       setError(errorMessage(locale, "amount"))
       return
     }
-    const minor = majorToMinor(major, currency)
-    if (!Number.isSafeInteger(minor) || minor <= 0) {
+    const value = majorToValue(major, currency)
+    if (!Number.isSafeInteger(value) || value <= 0) {
       setError(errorMessage(locale, "amount"))
       return
     }
     setPending(true)
     try {
       const res = await fetch(
-        `/api/account/fund?currency=${currency}&amountMinor=${minor}`,
+        `/api/account/fund?currency=${currency}&amountValue=${value}`,
         { cache: "no-store" },
       )
       if (res.status === 401) {
@@ -88,30 +88,14 @@ export function FundWalletDialog({
   }
 
   return (
-    <>
-      <button
-        type="button"
-        className={className}
-        onClick={() => dialog.current?.showModal()}
-      >
-        <Icon name="wallet" size={15} /> {t(locale, "account.fundWallet")}
-      </button>
-      <dialog
-        ref={dialog}
-        className="w-[min(30rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-5 text-ink shadow-e2 backdrop:bg-black/50"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-ink">{t(locale, "account.fundTitle")}</h2>
-          <button
-            type="button"
-            className="btn-icon"
-            aria-label={t(locale, "common.close")}
-            onClick={() => dialog.current?.close()}
-          >
-            <Icon name="close" size={16} />
-          </button>
-        </div>
-
+    <FormModal
+      size="sm"
+      titleClassName="text-lg font-bold text-ink"
+      title={t(locale, "account.fundTitle")}
+      closeLabel={t(locale, "common.close")}
+      triggerLabel={<><Icon name="wallet" size={15} /> {t(locale, "account.fundWallet")}</>}
+      triggerClassName={className}
+    >
         <form onSubmit={onSubmit} className="mt-4 stack">
           <div className="field">
             <label htmlFor="fund-currency">{t(locale, "account.fundCurrency")}</label>
@@ -150,13 +134,13 @@ export function FundWalletDialog({
               <div className="flex items-center justify-between gap-4">
                 <dt className="card-kicker">{t(locale, "account.fundAmount")}</dt>
                 <dd className="amount" dir="ltr">
-                  {(quote.amountMinor / 100).toFixed(2)} {quote.currency}
+                  {(quote.amountValue / 100).toFixed(2)} {quote.currency}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4">
                 <dt className="card-kicker">{t(locale, "account.fundRate")}</dt>
                 <dd className="amount" dir="ltr">
-                  {(quote.rateMinor / 100).toFixed(2)} {quote.currency}
+                  {(quote.rateValue / 100).toFixed(2)} {quote.currency}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4">
@@ -172,14 +156,13 @@ export function FundWalletDialog({
 
             <form action={startFunding} className="mt-4">
               <input type="hidden" name="currency" value={quote.currency} />
-              <input type="hidden" name="amountMinor" value={String(quote.amountMinor)} />
+              <input type="hidden" name="amountValue" value={String(quote.amountValue)} />
               <SubmitButton className="btn btn-primary btn-block min-h-12">
                 {t(locale, "account.fundPayNow")}
               </SubmitButton>
             </form>
           </section>
         ) : null}
-      </dialog>
-    </>
+    </FormModal>
   )
 }

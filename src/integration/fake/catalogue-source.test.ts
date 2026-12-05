@@ -3,24 +3,41 @@ import { createFakeCatalogueSource } from "./catalogue-source"
 import { product } from "@/catalogue"
 
 describe("createFakeCatalogueSource", () => {
-  it("returns the four fake mlbb products with exact ids, costs and currency", async () => {
+  it("returns the eight fake mlbb products with exact ids, costs and currency", async () => {
     const source = createFakeCatalogueSource()
     const products = await source("mlbb")
-    expect(products).toHaveLength(4)
+    expect(products).toHaveLength(8)
     expect(products.map((p) => p.id)).toEqual([
       "mlbb:fake-86",
       "mlbb:fake-172",
       "mlbb:fake-257",
       "mlbb:fake-706",
+      "mlbb:fake-3503",
+      "mlbb:fake-2819",
+      "mlbb:fake-3502",
+      "mlbb:fake-2811",
     ])
     expect(products.map((p) => p.distributorId)).toEqual([
       "fake-86",
       "fake-172",
       "fake-257",
       "fake-706",
+      "fake-3503",
+      "fake-2819",
+      "fake-3502",
+      "fake-2811",
     ])
-    expect(products.map((p) => p.name)).toEqual(["86 جوهرة", "172 جوهرة", "257 جوهرة", "706 جوهرة"])
-    expect(products.map((p) => p.cost.minor)).toEqual([99, 199, 299, 799])
+    expect(products.map((p) => p.name)).toEqual([
+      "86",
+      "172",
+      "257",
+      "706",
+      "Weekly Elite Pack",
+      "Weekly",
+      "Monthly Elite Pack",
+      "Twilight",
+    ])
+    expect(products.map((p) => p.cost.value)).toEqual([99, 199, 299, 799, 75, 141, 367, 747])
     for (const p of products) {
       expect(p.cost.currency).toBe("USD")
       expect(p.game).toBe("mlbb")

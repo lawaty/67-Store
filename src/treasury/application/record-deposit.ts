@@ -14,7 +14,7 @@ import { createQuoteDeposit, depositFromQuote } from "./deposit-quote"
 export type RecordDepositInput = {
   readonly clientId: string
   readonly currency: CurrencyCode
-  readonly amountMinor: number
+  readonly amountValue: number
 }
 
 export type RecordDepositOutcome =
@@ -27,8 +27,9 @@ export function createRecordDeposit(deps: {
   wallets: Pick<WalletRepository, "credit">
   coinSupply: CoinSupplyRepository
   recordedUsdt: () => Promise<number>
+  liveUsdtValue?: () => Promise<number | null>
   settings: SettingsRepository
-  coinValueMinor: () => Promise<number>
+  coinValue: () => Promise<number>
   newId: () => string
   now: () => string
 }): (input: RecordDepositInput) => Promise<RecordDepositOutcome> {
@@ -36,8 +37,9 @@ export function createRecordDeposit(deps: {
     treasury: deps.treasury,
     coinSupply: deps.coinSupply,
     recordedUsdt: deps.recordedUsdt,
+    liveUsdtValue: deps.liveUsdtValue ?? (async () => null),
     settings: deps.settings,
-    coinValueMinor: deps.coinValueMinor,
+    coinValue: deps.coinValue,
   })
 
   return async (input: RecordDepositInput): Promise<RecordDepositOutcome> => {
@@ -45,7 +47,7 @@ export function createRecordDeposit(deps: {
       return { ok: false, error: "amount" }
     }
 
-    const quoted = await quote({ currency: input.currency, amountMinor: input.amountMinor })
+    const quoted = await quote({ currency: input.currency, amountValue: input.amountValue })
     if (!quoted.ok) {
       return quoted
     }

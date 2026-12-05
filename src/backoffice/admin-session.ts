@@ -7,6 +7,8 @@ import { ADMIN_COOKIE } from "@/shared/session-cookie"
 
 export { ADMIN_COOKIE }
 
+export const ADMIN_ACTOR = "admin"
+
 export function adminToken(password: string): string {
   if (password === "") {
     throw new Error("ADMIN_PASSWORD is required")
