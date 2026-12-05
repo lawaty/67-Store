@@ -82,7 +82,6 @@ import {
   readCoinValue,
   readDepositRate,
   readEgpRate,
-  egpRateFromWac,
   readP2pLatestRate,
   readP2pManualOverride,
   readP2pSettings,
@@ -91,9 +90,10 @@ import {
   writeCoinIndexCap,
   writeP2pSettings,
 } from "@/treasury"
-import { priceWithPricing } from "@/api/pricing"
+import { priceWithPricing, wacEgpPrice } from "@/api/pricing"
 import { normalizeCode, type PromoKind } from "@/promos"
 import { milliFromIsoMinor, money, toEgp, type CurrencyCode } from "@/shared/money"
+import type { MoneyDto } from "@/api/contracts/money"
 import { startOfMonthInTimeZone } from "@/shared/calendar"
 import { percentFromDisplay } from "@/shared/percent"
 import { decodePathSegment } from "@/shared/path"
@@ -1757,8 +1757,12 @@ export async function readProductPricingView(
 
   const market = p2p?.egpPerUsdtValue ?? null
   const wac = milliFromIsoMinor(snapshot.wacEgpValue, "EGP")
-  const egpRate = egpRateFromWac(snapshot.wacEgpValue)
-  if (egpRate === null) {
+  const wacEgpValue = snapshot.wacEgpValue
+  if (wacEgpValue <= 0) {
+    throw new Error("WAC unavailable: cannot compute product EGP price")
+  }
+  const costEgp = wacEgpPrice(product.cost, wacEgpValue)
+  if (costEgp === null) {
     throw new Error("WAC unavailable: cannot compute product EGP price")
   }
   const guardPercent = guardMarkupPercent(market, wac, guardConfig)
@@ -1784,7 +1788,7 @@ export async function readProductPricingView(
       formula: pricing,
       guardPercent,
       maxEffectivePercent,
-      egpRate,
+      wacEgpValue,
       coinValue: coinIndex.coinValue,
     })
     const draft = resolveDraftPricing({
@@ -1826,7 +1830,7 @@ export async function readProductPricingView(
       guardExempt: pricing.guardExempt,
     },
     maxEffectivePercent,
-    egpRate,
+    costEgp,
     guard: {
       passThroughPercent: guardConfig.passThroughPercent,
       capPercent: guardConfig.capPercent,
@@ -1838,6 +1842,30 @@ export async function readProductPricingView(
     },
     tiers,
   }
+}
+
+export async function previewProductSellPriceEgp(
+  c: Container,
+  amounts: readonly number[],
+): Promise<MoneyDto[] | null> {
+  let snapshot: Awaited<ReturnType<Container["treasury"]["snapshot"]>>
+  try {
+    snapshot = await c.treasury.snapshot()
+  } catch {
+    return null
+  }
+  const wacEgpValue = snapshot.wacEgpValue
+  if (!Number.isSafeInteger(wacEgpValue) || wacEgpValue <= 0) return null
+  const out: MoneyDto[] = []
+  for (const amount of amounts) {
+    if (!Number.isSafeInteger(amount) || amount < 0) {
+      throw new RangeError()
+    }
+    const egp = wacEgpPrice(money(amount, "USD"), wacEgpValue)
+    if (egp === null) return null
+    out.push({ value: egp.value, currency: egp.currency })
+  }
+  return out
 }
 
 export async function readPricingRulesView(c: Container, game: string): Promise<PricingRulesDto> {

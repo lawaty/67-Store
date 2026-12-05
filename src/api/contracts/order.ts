@@ -20,7 +20,7 @@ export type OrderDto = {
   readonly productName: string
   readonly player: { readonly userId: string; readonly serverId: string }
   readonly price: MoneyDto
-  readonly egp: MoneyDto
+  readonly egp: MoneyDto | null
   readonly discountEgp: MoneyDto | null
   readonly promoCode: string | null
   readonly playerName: string | null

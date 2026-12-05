@@ -32,7 +32,7 @@ const view: ProductPricingViewDto = {
   bandId: null,
   pricing: { markupMultiplierPercent: 12500, markupAdjustmentPercent: 250, guardExempt: false },
   maxEffectivePercent: 20000,
-  egpRate: 48.5,
+  costEgp: { value: 48500, currency: "EGP" },
   guard: { passThroughPercent: 800, capPercent: 1500, floorPercent: 1000, baseReservePercent: 500, marketEgpPerUsdtValue: 4850, wacEgpPerUsdtValue: 4700, guardPercent: 120 },
 
   tiers: [

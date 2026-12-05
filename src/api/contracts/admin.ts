@@ -301,7 +301,7 @@ export type ProductPricingViewDto = {
   readonly bandId: string | null
   readonly pricing: ProductPricingDto
   readonly maxEffectivePercent: number
-  readonly egpRate: number
+  readonly costEgp: MoneyDto
   readonly guard: {
     readonly passThroughPercent: number
     readonly capPercent: number

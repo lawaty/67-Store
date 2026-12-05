@@ -18,6 +18,7 @@ import {
   listUsers,
   orderAction,
   presentAdminProduct,
+  previewProductSellPriceEgp,
   priceAllProducts,
   readAdminStats,
   readProductReserveView,
@@ -3631,12 +3632,38 @@ describe("readProductPricingView", () => {
     })
   }
 
-  it("uses WAC only for egpRate", async () => {
+  it("uses WAC to compute server cost EGP, not a float rate", async () => {
     const view = await readProductPricingView(pricingContainer(4850), "p1")
-    expect(view?.egpRate).toBe(48.5)
+    expect(view?.costEgp).toEqual({ value: 49000, currency: "EGP" })
+    expect("egpRate" in (view as object)).toBe(false)
   })
 
   it("throws when WAC is unavailable", async () => {
     await expect(readProductPricingView(pricingContainer(0), "p1")).rejects.toThrow()
+  })
+})
+
+describe("previewProductSellPriceEgp", () => {
+  it("converts USD amounts to whole EGP using WAC and allows zero", async () => {
+    const c = fakeContainer({
+      treasury: { snapshot: async () => ({ usdtValue: 0, basisEgpValue: 0, wacEgpValue: 4850 }) } as any,
+    })
+    await expect(previewProductSellPriceEgp(c, [1000, 0, 2500])).resolves.toEqual([
+      { value: 49000, currency: "EGP" },
+      { value: 0, currency: "EGP" },
+      { value: 122000, currency: "EGP" },
+    ])
+  })
+
+  it("returns null when WAC is invalid or unavailable", async () => {
+    const zero = fakeContainer({
+      treasury: { snapshot: async () => ({ usdtValue: 0, basisEgpValue: 0, wacEgpValue: 0 }) } as any,
+    })
+    await expect(previewProductSellPriceEgp(zero, [1000])).resolves.toBeNull()
+
+    const failing = fakeContainer({
+      treasury: { snapshot: async () => { throw new Error("down") } } as any,
+    })
+    await expect(previewProductSellPriceEgp(failing, [1000])).resolves.toBeNull()
   })
 })

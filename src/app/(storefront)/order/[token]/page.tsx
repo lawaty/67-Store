@@ -42,7 +42,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     })
 
   const usd = `${formatMinor(order.price.value, order.price.currency)} ${displayCurrency(order.price.currency)}`
-  const egp = `${formatMinor(order.egp.value, order.egp.currency)} ${order.egp.currency}`
+  const egp = order.egp === null ? null : `${formatMinor(order.egp.value, order.egp.currency)} ${order.egp.currency}`
   const currency = t(locale, "common.currency")
   const discount = order.discountEgp === null ? "" : `${formatMinor(order.discountEgp.value, order.discountEgp.currency)} ${currency}`
   const monogram = (order.playerName ?? "").trim().charAt(0).toUpperCase() || "?"
@@ -162,7 +162,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             <div className="mt-4 border-t border-line pt-4">
               <p className="card-kicker">{t(locale, "order.price")}</p>
               <p className="price mt-1">{usd}</p>
-              <p className="mt-1 text-sm text-muted" dir="ltr">{egp}</p>
+              {egp !== null ? <p className="mt-1 text-sm text-muted" dir="ltr">{egp}</p> : null}
             </div>
             {order.discountEgp !== null ? (
               <div className="mt-3 flex items-center justify-between gap-4 border-t border-line pt-3">

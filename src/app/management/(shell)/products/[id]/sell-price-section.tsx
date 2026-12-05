@@ -66,6 +66,7 @@ export function ProductSellPriceSection({
         reserveValue: tier.recommended.reserveValue,
         profitValue: tier.recommended.markupValue,
       }),
+      serverEgp: tier.egp,
     }
   })
 
@@ -103,7 +104,8 @@ export function ProductSellPriceSection({
         <SellPriceMatrix
           levels={levels}
           currency={currency}
-          egpRate={view.egpRate}
+          costEgp={view.costEgp}
+          previewEndpoint="/api/admin/pricing-preview"
           onSubmit={saveProductSellPrice.bind(null, productId)}
         />
       </article>

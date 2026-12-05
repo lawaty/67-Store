@@ -1,11 +1,24 @@
 import { describe, expect, it, vi } from "vitest"
 import { money } from "@/shared/money"
 import { DEFAULT_PRODUCT_PRICING, markup, productPricing } from "@/ordering"
-import { priceProduct, priceWithPricing } from "./pricing"
+import { priceProduct, priceWithPricing, wacEgpPrice } from "./pricing"
 import { readEgpRate } from "@/treasury"
 import { readCoinValue } from "@/treasury"
 import type { SettingsRepository } from "@/shared/settings-repository"
 import type { Product } from "@/catalogue"
+
+describe("wacEgpPrice", () => {
+  it("converts USD to whole EGP using the WAC value, rounding up to the next pound", () => {
+    // 4850 WAC = 48.5 EGP/USD; 12500 milli-USD * 48.5 = 606250 milli-EGP -> 607000.
+    expect(wacEgpPrice(money(12500, "USD"), 4850)).toEqual(money(607000, "EGP"))
+  })
+
+  it("returns null for zero, negative, or non-integer WAC values", () => {
+    expect(wacEgpPrice(money(12500, "USD"), 0)).toBeNull()
+    expect(wacEgpPrice(money(12500, "USD"), -1)).toBeNull()
+    expect(wacEgpPrice(money(12500, "USD"), 4850.5)).toBeNull()
+  })
+})
 
 describe("priceProduct", () => {
   it("applies default 2000bp markup to USD cost", () => {
@@ -67,11 +80,11 @@ describe("priceWithPricing", () => {
     game: "g1",
   }
 
-  it("with default formula, guardPercent 0, maxEffectivePercent 10000 matches priceProduct", () => {
+  it("with default formula, guardPercent 0, maxEffectivePercent 10000 matches priceProduct EGP via WAC", () => {
     const resolvedPercent = 2000
-    const egpRate = 48.5
+    const wacEgpValue = 4850
     const coinValue = 100
-    const expected = priceProduct(baseProduct.cost, markup(resolvedPercent), egpRate, coinValue, baseProduct.costValue)
+    const expected = priceProduct(baseProduct.cost, markup(resolvedPercent), 48.5, coinValue, baseProduct.costValue)
     const result = priceWithPricing({
       product: baseProduct,
       resolvedPercent,
@@ -79,11 +92,11 @@ describe("priceWithPricing", () => {
       formula: DEFAULT_PRODUCT_PRICING,
       guardPercent: 0,
       maxEffectivePercent: 10000,
-      egpRate,
+      wacEgpValue,
       coinValue,
     })
     expect(result.price).toEqual(expected.price)
-    expect(result.egp).toEqual(expected.egp)
+    expect(result.egp).toEqual(wacEgpPrice(expected.price, wacEgpValue))
     expect(result.coins).toBe(expected.coins)
   })
 
@@ -94,7 +107,7 @@ describe("priceWithPricing", () => {
       markupLayer: "base" as const,
       guardPercent: 0,
       maxEffectivePercent: 10000,
-      egpRate: 48.5,
+      wacEgpValue: 4850,
       coinValue: 100,
     }
     const defaultResult = priceWithPricing({ ...input, formula: DEFAULT_PRODUCT_PRICING })
@@ -113,7 +126,7 @@ describe("priceWithPricing", () => {
       formula: DEFAULT_PRODUCT_PRICING,
       guardPercent: 0,
       maxEffectivePercent: 10000,
-      egpRate: 48.5,
+      wacEgpValue: 4850,
       coinValue: 100,
     })
     const guardedResult = priceWithPricing({
@@ -123,14 +136,12 @@ describe("priceWithPricing", () => {
       formula: DEFAULT_PRODUCT_PRICING,
       guardPercent: 500,
       maxEffectivePercent: 10000,
-      egpRate: 48.5,
+      wacEgpValue: 4850,
       coinValue: 100,
     })
     expect(guardedResult.price.value).toBeGreaterThan(defaultResult.price.value)
     expect(guardedResult.trace.guardSurchargeValue).toBeGreaterThan(0)
   })
-
-
 
   it("trace.markupLayer and trace.inputs.markupLayer reflect the passed layer", () => {
     const result = priceWithPricing({
@@ -140,7 +151,7 @@ describe("priceWithPricing", () => {
       formula: DEFAULT_PRODUCT_PRICING,
       guardPercent: 0,
       maxEffectivePercent: 10000,
-      egpRate: 48.5,
+      wacEgpValue: 4850,
       coinValue: 100,
     })
     expect(result.trace.inputs.markupLayer).toBe("vip")
@@ -156,9 +167,24 @@ describe("priceWithPricing", () => {
         formula: DEFAULT_PRODUCT_PRICING,
         guardPercent: 0,
         maxEffectivePercent: 10000,
-        egpRate: 48.5,
+        wacEgpValue: 4850,
         coinValue: 0,
       }),
     ).toThrow(RangeError)
+  })
+
+  it("throws when WAC is unavailable", () => {
+    expect(() =>
+      priceWithPricing({
+        product: baseProduct,
+        resolvedPercent: 2000,
+        markupLayer: "base",
+        formula: DEFAULT_PRODUCT_PRICING,
+        guardPercent: 0,
+        maxEffectivePercent: 10000,
+        wacEgpValue: 0,
+        coinValue: 100,
+      }),
+    ).toThrow("WAC unavailable")
   })
 })

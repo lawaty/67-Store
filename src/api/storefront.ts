@@ -5,11 +5,12 @@
  */
 import type { Container } from "@/container"
 import { productAvailability, readStorefrontDefaultMethod, type Product, type StorefrontMethod } from "@/catalogue"
-import { money, toWholeEgpCeil, type CurrencyCode } from "@/shared/money"
+import { money, type CurrencyCode } from "@/shared/money"
 import { sellPriceAmounts } from "@/shared/sell-price"
-import { coinsForLegacyUsd, egpRateFromWac, readAvailableUsdtValue, readCoinIndex, readCoinValue } from "@/treasury"
+import { coinsForLegacyUsd, readAvailableUsdtValue, readCoinIndex, readCoinValue } from "@/treasury"
 import { readQualifyingVolume, readVipLevels, resolveLevelKey, type ProductSellPrice } from "@/ordering"
 import type { ProfileDto, StorefrontDto, StorefrontGatewaysDto, StorefrontProductDto } from "./contracts"
+import { wacEgpPrice } from "./pricing"
 
 export type Viewer = {
   readonly accountId: string | null
@@ -57,10 +58,11 @@ function pickConfirmedRow(rows: readonly ProductSellPrice[], levelKey: string, c
   return rows.reduce((best, r) => (derivedPriceValue(costValue, r) < derivedPriceValue(costValue, best) ? r : best), rows[0])
 }
 
-function toDisplayPrice(row: ProductSellPrice, costValue: number, egpRate: number, coinIndexValue: number): DisplayPrice {
+function toDisplayPrice(row: ProductSellPrice, costValue: number, wacEgpValue: number, coinIndexValue: number): DisplayPrice | null {
   const priceValue = derivedPriceValue(costValue, row)
   const price = money(priceValue, "USD")
-  const egpMoney = toWholeEgpCeil(price, egpRate)
+  const egpMoney = wacEgpPrice(price, wacEgpValue)
+  if (egpMoney === null) return null
   return {
     levelKey: row.levelKey,
     priceValue,
@@ -71,10 +73,9 @@ function toDisplayPrice(row: ProductSellPrice, costValue: number, egpRate: numbe
   }
 }
 
-async function readWacEgpRate(c: Pick<Container, "treasury">): Promise<number | null> {
+async function readWacEgpValue(c: Pick<Container, "treasury">): Promise<number | null> {
   try {
-    const { wacEgpValue } = await c.treasury.snapshot()
-    return egpRateFromWac(wacEgpValue)
+    return (await c.treasury.snapshot()).wacEgpValue
   } catch {
     return null
   }
@@ -92,38 +93,38 @@ export async function resolveDisplayPrice(
   viewer: Viewer,
   now: Date = new Date(),
 ): Promise<DisplayPrice | null> {
-  const [rows, coinsConsumed, egpRate, coinIndex, products] = await Promise.all([
+  const [rows, coinsConsumed, wacEgpValue, coinIndex, products] = await Promise.all([
     c.sellPrices.listByProduct(productId),
     readQualifyingVolume(c.activity, viewer.clientId, now),
-    readWacEgpRate(c),
+    readWacEgpValue(c),
     readCoinIndex(c.settings),
     c.products.listAll("mlbb"),
   ])
   if (rows.length === 0) return null
-  if (egpRate === null) return null
+  if (wacEgpValue === null) return null
   const found = products.find((product) => product.id === productId)
   if (found === undefined) return null
   const levelKey = await resolveLevelKey(c.settings, "mlbb", coinsConsumed)
-  return toDisplayPrice(pickConfirmedRow(rows, levelKey, found.cost.value), found.cost.value, egpRate, coinIndex.coinValue)
+  return toDisplayPrice(pickConfirmedRow(rows, levelKey, found.cost.value), found.cost.value, wacEgpValue, coinIndex.coinValue)
 }
 
 export async function resolveLowestDisplayPrice(
   c: Pick<Container, "products" | "settings" | "sellPrices" | "treasury">,
   productId: string,
 ): Promise<DisplayPrice | null> {
-  const [rows, levels, egpRate, coinIndex, products] = await Promise.all([
+  const [rows, levels, wacEgpValue, coinIndex, products] = await Promise.all([
     c.sellPrices.listByProduct(productId),
     readVipLevels(c.settings, "mlbb"),
-    readWacEgpRate(c),
+    readWacEgpValue(c),
     readCoinIndex(c.settings),
     c.products.listAll("mlbb"),
   ])
   if (rows.length === 0) return null
-  if (egpRate === null) return null
+  if (wacEgpValue === null) return null
   const found = products.find((product) => product.id === productId)
   if (found === undefined) return null
   const levelKey = lowestConfirmedLevelKey(levels)
-  return toDisplayPrice(pickConfirmedRow(rows, levelKey, found.cost.value), found.cost.value, egpRate, coinIndex.coinValue)
+  return toDisplayPrice(pickConfirmedRow(rows, levelKey, found.cost.value), found.cost.value, wacEgpValue, coinIndex.coinValue)
 }
 
 /**
@@ -144,10 +145,10 @@ export async function resolveDisplayPriceForCurrentVisitor(
 
 export async function readStorefront(c: Container, viewer: Viewer, audience: Audience, now: Date = new Date()): Promise<StorefrontDto> {
   void audience
-  const [products, levels, wacRate, coinIndex, defaultMethod, gatewaySettings] = await Promise.all([
+  const [products, levels, wacEgpValue, coinIndex, defaultMethod, gatewaySettings] = await Promise.all([
     c.products.listActive("mlbb"),
     readVipLevels(c.settings, "mlbb"),
-    readWacEgpRate(c),
+    readWacEgpValue(c),
     readCoinIndex(c.settings),
     readStorefrontDefaultMethod(c.settings),
     c.gatewaySettings(),
@@ -189,9 +190,9 @@ export async function readStorefront(c: Container, viewer: Viewer, audience: Aud
   // coin price, independent of the treasury's direct-pay headroom.
   const coinBalance = viewer.clientId === null ? null : (await c.wallets.getOrCreate(viewer.clientId)).coinBalance
 
-  const productDtos = wacRate === null
+  const productDtos = wacEgpValue === null
     ? []
-    : purchasable.map(({ product, rows }) => {
+    : purchasable.flatMap(({ product, rows }) => {
         const availability = productAvailability({
           active: true,
           costValue: product.cost.value,
@@ -203,14 +204,13 @@ export async function readStorefront(c: Container, viewer: Viewer, audience: Aud
           unavailableReason: availability.unavailableReason === "inactive" ? null : availability.unavailableReason,
         }
         // Listing shows the product's lowest confirmed level price (starting price).
-        const display = toDisplayPrice(pickConfirmedRow(rows, lowestLevelKey, product.cost.value), product.cost.value, wacRate, coinIndex.coinValue)
-        return presentProduct(product, display, storefrontAvailability, coinBalance)
+        const display = toDisplayPrice(pickConfirmedRow(rows, lowestLevelKey, product.cost.value), product.cost.value, wacEgpValue, coinIndex.coinValue)
+        return display === null ? [] : [presentProduct(product, display, storefrontAvailability, coinBalance)]
       })
 
   return {
     signedIn: viewer.accountId !== null,
     products: productDtos,
-    rate: wacRate ?? 0,
     coinValue,
     profiles: profiles.map(presentProfile),
     defaultMethod,
@@ -237,7 +237,7 @@ export function presentProduct(
 export function presentProduct(
   product: Product,
   row: ProductSellPrice,
-  rate: number,
+  wacEgpValue: number,
   coinIndexValue: number,
   availability: StorefrontAvailability,
   coinBalance?: number | null,
@@ -245,7 +245,7 @@ export function presentProduct(
 export function presentProduct(
   product: Product,
   priceOrRow: DisplayPrice | ProductSellPrice,
-  availabilityOrRate: StorefrontAvailability | number,
+  availabilityOrWacEgpValue: StorefrontAvailability | number,
   coinIndexValueOrCoinBalance?: number | null,
   availabilityArg?: StorefrontAvailability,
   coinBalanceArg?: number | null,
@@ -253,13 +253,15 @@ export function presentProduct(
   let display: DisplayPrice
   let availability: StorefrontAvailability
   let coinBalance: number | null
-  if (typeof availabilityOrRate === "number") {
-    display = toDisplayPrice(priceOrRow as ProductSellPrice, product.cost.value, availabilityOrRate, coinIndexValueOrCoinBalance ?? 0)
+  if (typeof availabilityOrWacEgpValue === "number") {
+    const rowDisplay = toDisplayPrice(priceOrRow as ProductSellPrice, product.cost.value, availabilityOrWacEgpValue, coinIndexValueOrCoinBalance ?? 0)
+    if (rowDisplay === null) throw new RangeError()
+    display = rowDisplay
     availability = availabilityArg as StorefrontAvailability
     coinBalance = coinBalanceArg ?? null
   } else {
     display = priceOrRow as DisplayPrice
-    availability = availabilityOrRate
+    availability = availabilityOrWacEgpValue
     coinBalance = coinIndexValueOrCoinBalance ?? null
   }
   // A coin balance is a prepaid reserve: spending coins releases that reserve, so

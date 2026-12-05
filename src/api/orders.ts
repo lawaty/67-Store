@@ -1,15 +1,30 @@
 /**
  * Reads and presents an order as an API DTO for the boundary.
- * Resolves the promo code and converts price/discount to EGP using the current treasury rate.
+ * Resolves the promo code and derives price/discount EGP from the order's
+ * snapshotted WAC (not the current configured rate).
  */
 import type { Container } from "@/container"
 import type { Order } from "@/ordering"
 import { apply, attachPayment } from "@/ordering"
 import { payment } from "@/payments"
-import { coinsForUsdValue, readCoinValue, readEgpRate } from "@/treasury"
-import { money, toEgp } from "@/shared/money"
+import { coinsForUsdValue, readCoinValue } from "@/treasury"
+import { money, type Money } from "@/shared/money"
+import { wacEgpPrice } from "./pricing"
 import type { OrderDto, ResumePaymentMethod, ResumePaymentResultDto } from "./contracts"
 import type { RequestSession } from "./auth"
+
+function orderEgp(price: Money, wacEgpValue: number | null): Money | null {
+  if (price.currency === "EGP") return price
+  if (price.currency !== "USD") return null
+  if (wacEgpValue === null) return null
+  return wacEgpPrice(price, wacEgpValue)
+}
+
+function orderDiscountEgp(order: Order): Money | null {
+  const discountValue = order.discountValue ?? null
+  if (discountValue === null || discountValue <= 0) return null
+  return orderEgp(money(discountValue, order.price.currency), order.wacEgpValue)
+}
 
 export async function readOrder(c: Container, token: string): Promise<OrderDto | null> {
   const order = await c.orders.findByToken(token)
@@ -21,15 +36,10 @@ export async function readOrder(c: Container, token: string): Promise<OrderDto |
       ? null
       : promos.find((promo) => promo.id === order.promoCodeId)?.code ?? order.promoCodeId
 
-  return presentOrder(order, await readEgpRate(c.settings), promoCode)
+  return presentOrder(order, promoCode)
 }
 
-export function presentOrder(order: Order, rate: number, promoCode: string | null): OrderDto {
-  const discountEgp =
-    order.discountValue !== undefined && order.discountValue !== null && order.discountValue > 0
-      ? toEgp(money(order.discountValue, order.price.currency), rate)
-      : null
-
+export function presentOrder(order: Order, promoCode: string | null): OrderDto {
   return {
     token: order.token,
     status: order.status,
@@ -39,8 +49,8 @@ export function presentOrder(order: Order, rate: number, promoCode: string | nul
       serverId: order.player.serverId,
     },
     price: order.price,
-    egp: toEgp(order.price, rate),
-    discountEgp,
+    egp: orderEgp(order.price, order.wacEgpValue),
+    discountEgp: orderDiscountEgp(order),
     promoCode,
     playerName: order.playerName ?? null,
   }

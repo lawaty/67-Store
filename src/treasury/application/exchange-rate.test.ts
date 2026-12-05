@@ -1,6 +1,6 @@
-import { describe, expect, it, test } from "vitest"
+import { describe, expect, test } from "vitest"
 import { SettingsRepository } from "@/shared/settings-repository"
-import { DEFAULT_EGP_RATE, EGP_RATE_KEY, egpRateFromWac, readEgpRate } from "./exchange-rate"
+import { DEFAULT_EGP_RATE, EGP_RATE_KEY, readEgpRate } from "./exchange-rate"
 import { money, toEgp, toWholeEgpCeil } from "@/shared/money"
 
 function createInMemorySettingsRepository(initial: Record<string, string> = {}): SettingsRepository {
@@ -50,21 +50,6 @@ describe("exchange-rate", () => {
     expect(() => toEgp(money(100, "USD"), 0)).toThrow(RangeError)
     expect(() => toEgp(money(100, "USD"), NaN)).toThrow(RangeError)
     expect(() => toEgp(money(100, "USD"), Infinity)).toThrow(RangeError)
-  })
-})
-
-describe("egpRateFromWac", () => {
-  test("4850 -> 48.5", () => {
-    expect(egpRateFromWac(4850)).toBe(48.5)
-  })
-  test("0 -> null", () => {
-    expect(egpRateFromWac(0)).toBeNull()
-  })
-  test("-1 -> null", () => {
-    expect(egpRateFromWac(-1)).toBeNull()
-  })
-  test("1.5 -> null", () => {
-    expect(egpRateFromWac(1.5)).toBeNull()
   })
 })
 

@@ -10,7 +10,6 @@ export function buildStorefrontDto(overrides: Partial<Omit<StorefrontDto, "gatew
   return {
     signedIn: false,
     products: [],
-    rate: 48.5,
     coinValue: 0.01,
     profiles: [],
     defaultMethod: "paymob",

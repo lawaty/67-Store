@@ -7,9 +7,9 @@
  * and slider. The sell price is centred at the bottom; recommended values are
  * reachable from the reset-button title and the bar's ghost markers.
  */
-import { useState, useTransition } from "react"
+import { useCallback, useEffect, useRef, useState, useTransition } from "react"
 import { currencySymbol, formatPercent, formatMinor } from "@/frontend/format"
-import { money, toEgp } from "@/shared/money"
+import type { MoneyDto } from "@/api/contracts"
 import { VIZ_TONE } from "@/frontend/viz/types"
 import { percentFromAmount, recommendedSellPrice } from "@/shared/sell-price"
 import { FormModal } from "@/app/form-modal"
@@ -42,6 +42,7 @@ export type SellPriceMatrixLevel = {
   readonly recommended: MatrixSplit
   readonly confirmed: MatrixSplit | null
   readonly limits: SellPriceLimits
+  readonly serverEgp: MoneyDto
 }
 
 export type SellPriceMatrixPayload = {
@@ -55,7 +56,8 @@ export type SellPriceMatrixPayload = {
 export type SellPriceMatrixProps = {
   readonly levels: readonly SellPriceMatrixLevel[]
   readonly currency: string
-  readonly egpRate: number
+  readonly costEgp: MoneyDto
+  readonly previewEndpoint?: string
   readonly onSubmit: (payload: SellPriceMatrixPayload) => Promise<void> | void
 }
 
@@ -76,10 +78,6 @@ function markerOffset(fraction: number): { left: string; marginLeft: string } {
 
 function formatAmount(value: number, currency: string): string {
   return formatMinor(value, currency)
-}
-
-function egpOf(value: number, egpRate: number): number {
-  return toEgp(money(value, "USD"), egpRate).value
 }
 
 function DiffRow({
@@ -122,7 +120,6 @@ function NumberField({
   max,
   recommendedValue,
   currency,
-  egpRate,
   ratePercent,
   testId,
   onChange,
@@ -137,7 +134,6 @@ function NumberField({
   readonly max: number
   readonly recommendedValue: number
   readonly currency: string
-  readonly egpRate: number
   readonly ratePercent: number
   readonly testId: string
   readonly onChange: (next: number) => void
@@ -155,9 +151,6 @@ function NumberField({
           {label} <span className="text-[10px] font-normal text-muted">{currencySymbol(currency)}</span>
         </label>
         <div className="flex items-center gap-2" dir="ltr">
-          <span className={`num ${tone}`} data-testid={`${testId}-egp`}>
-            {formatAmount(egpOf(value, egpRate), "EGP")} {currencySymbol("EGP")}
-          </span>
           <span className={`num ${tone}`} data-testid={`${testId}-rate`}>
             {formatPercent(ratePercent)}
           </span>
@@ -231,7 +224,7 @@ function LockedValue({
   tone,
   value,
   currency,
-  egpRate,
+  egpValue,
   ratePercent,
   testId,
   onEdit,
@@ -240,7 +233,7 @@ function LockedValue({
   readonly tone: string
   readonly value: number
   readonly currency: string
-  readonly egpRate: number
+  readonly egpValue: number | null
   readonly ratePercent: number
   readonly testId: string
   readonly onEdit: () => void
@@ -252,9 +245,11 @@ function LockedValue({
         <span className={`num font-bold ${tone}`} data-testid={`${testId}-value`}>
           {formatAmount(value, currency)} {currencySymbol(currency)}
         </span>
-        <span className={`num ${tone}`} data-testid={`${testId}-egp`}>
-          {formatAmount(egpOf(value, egpRate), "EGP")} {currencySymbol("EGP")}
-        </span>
+        {egpValue !== null ? (
+          <span className={`num ${tone}`} data-testid={`${testId}-egp`}>
+            {formatAmount(egpValue, "EGP")} {currencySymbol("EGP")}
+          </span>
+        ) : null}
         <span className={`num ${tone}`} data-testid={`${testId}-rate`}>
           {formatPercent(ratePercent)}
         </span>
@@ -277,12 +272,16 @@ function LockedValue({
 function MatrixRow({
   level,
   currency,
-  egpRate,
+  costEgpValue,
+  previewEgp,
+  onDraftPrice,
   onSubmit,
 }: {
   readonly level: SellPriceMatrixLevel
   readonly currency: string
-  readonly egpRate: number
+  readonly costEgpValue: number
+  readonly previewEgp: MoneyDto | null | undefined
+  readonly onDraftPrice: (levelKey: string, priceValue: number | null) => void
   readonly onSubmit: SellPriceMatrixProps["onSubmit"]
 }) {
   const levelKey = level.levelKey
@@ -290,6 +289,7 @@ function MatrixRow({
   const confirmed = level.confirmed
   const costValue = recommended.costValue
   const limits = level.limits
+  const initialPrice = (level.confirmed ?? level.recommended).priceValue
 
   const [editing, setEditing] = useState<null | "reserve" | "profit">(null)
   const [draft, setDraft] = useState(() => {
@@ -310,6 +310,10 @@ function MatrixRow({
   const sourceProfitRate = profitValue === source.profitValue ? source.profitPercent : Number.NaN
   const reserveRate = Number.isFinite(sourceReserveRate) ? sourceReserveRate : percentFromAmount(reserveValue, costValue)
   const profitRate = Number.isFinite(sourceProfitRate) ? sourceProfitRate : percentFromAmount(profitValue, costValue)
+
+  useEffect(() => {
+    onDraftPrice(levelKey, priceValue === initialPrice ? null : priceValue)
+  }, [levelKey, priceValue, initialPrice, onDraftPrice])
 
   const scale = Math.max(priceValue, recommended.priceValue, costValue, 1)
   const pct = (value: number): number => Math.min(100, Math.max(0, (value / scale) * 100))
@@ -434,7 +438,7 @@ function MatrixRow({
             {formatAmount(costValue, currency)} {currencySymbol(currency)}
           </span>
           <span className="num text-danger" data-testid={`sell-matrix-cost-egp-${levelKey}`}>
-            {formatAmount(egpOf(costValue, egpRate), "EGP")} {currencySymbol("EGP")}
+            {formatAmount(costEgpValue, "EGP")} {currencySymbol("EGP")}
           </span>
         </span>
       </div>
@@ -450,7 +454,6 @@ function MatrixRow({
             max={Math.max(limits.guardMax, 0)}
             recommendedValue={recommended.reserveValue}
             currency={currency}
-            egpRate={egpRate}
             ratePercent={reserveRate}
             testId={`sell-matrix-reserve-${levelKey}`}
             onChange={updateReserve}
@@ -463,7 +466,7 @@ function MatrixRow({
             tone="text-sky-strong dark:text-sky"
             value={reserveValue}
             currency={currency}
-            egpRate={egpRate}
+            egpValue={null}
             ratePercent={reserveRate}
             testId={`sell-matrix-reserve-${levelKey}`}
             onEdit={() => setEditing("reserve")}
@@ -479,7 +482,6 @@ function MatrixRow({
             max={Math.max(limits.markupMax, 0)}
             recommendedValue={recommended.profitValue}
             currency={currency}
-            egpRate={egpRate}
             ratePercent={profitRate}
             testId={`sell-matrix-markup-${levelKey}`}
             onChange={updateProfit}
@@ -492,7 +494,7 @@ function MatrixRow({
             tone="text-jade"
             value={profitValue}
             currency={currency}
-            egpRate={egpRate}
+            egpValue={null}
             ratePercent={profitRate}
             testId={`sell-matrix-markup-${levelKey}`}
             onEdit={() => setEditing("profit")}
@@ -506,7 +508,15 @@ function MatrixRow({
           <span className="ms-1 align-middle text-sm font-bold text-muted">{currencySymbol(currency)}</span>
         </p>
         <p className="num text-xs text-muted" dir="ltr" data-testid={`sell-matrix-price-egp-${levelKey}`}>
-          {formatAmount(egpOf(priceValue, egpRate), "EGP")} {currencySymbol("EGP")}
+          {(() => {
+            if (priceValue === initialPrice) {
+              return `${formatAmount(level.serverEgp.value, level.serverEgp.currency)} ${currencySymbol(level.serverEgp.currency)}`
+            }
+            if (previewEgp != null) {
+              return `${formatAmount(previewEgp.value, previewEgp.currency)} ${currencySymbol(previewEgp.currency)}`
+            }
+            return "—"
+          })()}
         </p>
         <div className="mt-2 flex justify-center">
         {draftEqualsConfirmed ? (
@@ -579,7 +589,119 @@ function MatrixRow({
   )
 }
 
-export default function SellPriceMatrix({ levels, currency, egpRate, onSubmit }: SellPriceMatrixProps) {
+function isMoneyDto(value: unknown): value is MoneyDto {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false
+  const record = value as Record<string, unknown>
+  return typeof record.value === "number" && Number.isFinite(record.value) && typeof record.currency === "string"
+}
+
+export default function SellPriceMatrix({ levels, currency, costEgp, previewEndpoint, onSubmit }: SellPriceMatrixProps) {
+  const [draftPrices, setDraftPrices] = useState<Record<string, number>>({})
+  const [previewEgp, setPreviewEgp] = useState<Record<string, MoneyDto | null>>({})
+  const draftPricesRef = useRef(draftPrices)
+  draftPricesRef.current = draftPrices
+
+  const onDraftPrice = useCallback((levelKey: string, priceValue: number | null) => {
+    let priceChanged = false
+    setDraftPrices((prev) => {
+      const current = prev[levelKey]
+      if (priceValue === null) {
+        if (current !== undefined) {
+          priceChanged = true
+          const next = { ...prev }
+          delete next[levelKey]
+          return next
+        }
+        return prev
+      }
+      if (current === priceValue) return prev
+      priceChanged = true
+      return { ...prev, [levelKey]: priceValue }
+    })
+    setPreviewEgp((prev) => {
+      if (!(levelKey in prev)) return prev
+      if (priceChanged || priceValue === null) {
+        const next = { ...prev }
+        delete next[levelKey]
+        return next
+      }
+      return prev
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!previewEndpoint) return
+    const entries = levels.map((level) => [level.levelKey, draftPrices[level.levelKey]] as const)
+      .filter((entry): entry is readonly [string, number] => typeof entry[1] === "number")
+    if (entries.length === 0) return
+
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      let success = false
+      let nextPreview: Record<string, MoneyDto | null> | null = null
+      try {
+        const amounts = entries.map(([, amount]) => amount)
+        const response = await fetch(previewEndpoint, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ amounts }),
+          signal: controller.signal,
+        })
+        if (response.ok) {
+          const body = (await response.json()) as unknown
+          if (body !== null && typeof body === "object" && !Array.isArray(body)) {
+            const egp = (body as { egp?: unknown }).egp
+            if (Array.isArray(egp) && egp.length >= entries.length) {
+              const next: Record<string, MoneyDto | null> = {}
+              let valid = true
+              for (let i = 0; i < entries.length; i += 1) {
+                const [levelKey] = entries[i]
+                const value = egp[i]
+                if (!isMoneyDto(value)) {
+                  valid = false
+                  break
+                }
+                next[levelKey] = value
+              }
+              if (valid) {
+                nextPreview = next
+                success = true
+              }
+            }
+          }
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return
+      }
+
+      // Apply only if the request still matches the latest draft snapshot for these keys.
+      const latest = draftPricesRef.current
+      const stillMatches = entries.every(([levelKey, amount]) => latest[levelKey] === amount)
+      if (!stillMatches) return
+
+      if (success && nextPreview) {
+        setPreviewEgp((prev) => ({ ...prev, ...nextPreview }))
+      } else {
+        setPreviewEgp((prev) => {
+          let changed = false
+          const next = { ...prev }
+          for (const [levelKey] of entries) {
+            if (levelKey in next) {
+              delete next[levelKey]
+              changed = true
+            }
+          }
+          return changed ? next : prev
+        })
+      }
+    }, 250)
+
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [previewEndpoint, levels, draftPrices])
+
   if (levels.length === 0) {
     return (
       <section className="mt-3" aria-label="مصفوفة أسعار البيع">
@@ -594,7 +716,15 @@ export default function SellPriceMatrix({ levels, currency, egpRate, onSubmit }:
     <section className="mt-3" aria-label="مصفوفة أسعار البيع">
       <ul className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="sell-matrix-levels">
         {levels.map((level) => (
-            <MatrixRow key={level.levelKey} level={level} currency={currency} egpRate={egpRate} onSubmit={onSubmit} />
+          <MatrixRow
+            key={level.levelKey}
+            level={level}
+            currency={currency}
+            costEgpValue={costEgp.value}
+            previewEgp={previewEgp[level.levelKey]}
+            onDraftPrice={onDraftPrice}
+            onSubmit={onSubmit}
+          />
         ))}
       </ul>
     </section>

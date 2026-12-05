@@ -32,7 +32,6 @@ export type StorefrontProductDto = {
 export type StorefrontDto = {
   readonly signedIn: boolean
   readonly products: readonly StorefrontProductDto[]
-  readonly rate: number
   readonly coinValue: number
   readonly profiles: readonly ProfileDto[]
   readonly defaultMethod: StorefrontMethodDto

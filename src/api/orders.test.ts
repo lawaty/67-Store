@@ -20,6 +20,7 @@ const sample = order({
   discountValue: 500,
   playerName: "Player One",
   markupPercent: 0,
+  wacEgpValue: 4850,
 })
 
 function fakeContainer(found: typeof sample | null): Container {
@@ -85,7 +86,7 @@ function fakeContainer(found: typeof sample | null): Container {
 }
 
 describe("readOrder", () => {
-  it("returns the order DTO with resolved promo code and EGP amounts", async () => {
+  it("returns the order DTO with resolved promo code and EGP amounts derived from snapshotted WAC", async () => {
     const dto = await readOrder(fakeContainer(sample), "t1")
 
     expect(dto).not.toBeNull()
@@ -94,8 +95,9 @@ describe("readOrder", () => {
     expect(dto?.promoCode).toBe("SAVE")
     expect(dto?.player).toEqual({ userId: "1", serverId: "2" })
     expect(dto?.price).toEqual(money(1000, "USD"))
-    expect(dto?.egp).toEqual(money(48500, "EGP"))
-    expect(dto?.discountEgp).toEqual(money(24250, "EGP"))
+    // 1000 milli-USD * 48.5 EGP/USD = 48500 milli-EGP, rounded up to whole pound = 49000.
+    expect(dto?.egp).toEqual(money(49000, "EGP"))
+    expect(dto?.discountEgp).toEqual(money(25000, "EGP"))
     expect(dto?.playerName).toBe("Player One")
   })
 
@@ -105,9 +107,10 @@ describe("readOrder", () => {
 })
 
 describe("presentOrder", () => {
-  it("omits the discount when there is none", () => {
-    const dto = presentOrder(sample, 48.5, null)
-    expect(dto.discountEgp).toEqual(money(24250, "EGP"))
+  it("derives EGP from the order snapshot and omits EGP when snapshot is missing", () => {
+    const dto = presentOrder(sample, null)
+    expect(dto.discountEgp).toEqual(money(25000, "EGP"))
+    expect(dto.egp).toEqual(money(49000, "EGP"))
 
     const undiscounted = presentOrder(
       order({
@@ -121,11 +124,31 @@ describe("presentOrder", () => {
         status: "CREATED",
         markupPercent: 0,
       }),
-      48.5,
       null,
     )
 
     expect(undiscounted.discountEgp).toBeNull()
+    expect(undiscounted.egp).toBeNull()
+  })
+
+  it("keeps EGP price when the order price is already EGP", () => {
+    const egpOrder = presentOrder(
+      order({
+        id: "o3",
+        token: "t3",
+        profileId: "p1",
+        client: client("c1"),
+        product: sample.product,
+        player: sample.player,
+        price: money(50000, "EGP"),
+        status: "CREATED",
+        markupPercent: 0,
+        wacEgpValue: null,
+      }),
+      null,
+    )
+
+    expect(egpOrder.egp).toEqual(money(50000, "EGP"))
   })
 })
 

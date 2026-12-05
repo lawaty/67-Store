@@ -88,13 +88,13 @@ function fakeContainer(overrides: Partial<Container> = {}): Container {
     let price = created.price
     if (args?.confirmedSellPrice) {
       price = money(args.confirmedSellPrice.priceValue, args.confirmedSellPrice.currency)
-    } else if (args?.product && args?.markup) {
-      if (args.pricing) {
-        price = priceWithPricing({ product: args.product, resolvedPercent: args.markup.percent, markupLayer: args.pricing.layer, formula: args.pricing.formula, guardPercent: args.pricing.guardPercent, maxEffectivePercent: args.pricing.maxEffectivePercent, egpRate: 48.5, coinValue: cv }).price
-      } else {
-        price = { ...args.product.cost, value: Math.ceil(args.product.cost.value * (1 + args.markup.percent / 10000)) } as any
+      } else if (args?.product && args?.markup) {
+        if (args.pricing) {
+          price = priceWithPricing({ product: args.product, resolvedPercent: args.markup.percent, markupLayer: args.pricing.layer, formula: args.pricing.formula, guardPercent: args.pricing.guardPercent, maxEffectivePercent: args.pricing.maxEffectivePercent, wacEgpValue: 4850, coinValue: cv }).price
+        } else {
+          price = { ...args.product.cost, value: Math.ceil(args.product.cost.value * (1 + args.markup.percent / 10000)) } as any
+        }
       }
-    }
     const confirmed = args?.confirmedSellPrice ?? null
     const o = Object.freeze({
       ...created,

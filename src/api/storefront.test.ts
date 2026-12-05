@@ -292,7 +292,7 @@ describe("readStorefront", () => {
     // cost 84, reservePercent 0 => reserve 0; profitPercent 13809 => marked=ceil(84*23809/100000)*10=200, profit 116, price 200
     // coinsForLegacyUsd(200, coinValue=100 ($0.01/coin)) = ceil(200/100)=2
     const row = { productId: "p", levelKey: "epic", reservePercent: 0, profitPercent: 13809, currency: "USD", confirmedAt: "2026-01-01T00:00:00.000Z" }
-    expect(presentProduct(p, row, 48.5, 100, { buyable: true, fundingGapValue: 0, unavailableReason: null }).coins).toBe(2)
+    expect(presentProduct(p, row, 4850, 100, { buyable: true, fundingGapValue: 0, unavailableReason: null }).coins).toBe(2)
   })
 
   it("marks available-affordable products buyable with no funding gap", async () => {    const container = fakeContainer({
