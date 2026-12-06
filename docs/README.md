@@ -1,15 +1,15 @@
-# 67 Store — Documentation
+# 4FuN — Documentation
 
 `Docs`
 
 ## What this is
 
-Documentation for **67 Store**, a games topup store. The product will ship as a
+Documentation for **4FuN**, a games topup store. The product will ship as a
 web app, mobile apps and supporting scripts; the **web app is built first**.
 
 ## 00 — Method
 
-How we build 67 Store.
+How we build 4FuN.
 
 | Page | Answers |
 | --- | --- |
@@ -19,12 +19,12 @@ How we build 67 Store.
 
 ## 01 — Domain
 
-What 67 Store sells and how the business works.
+What 4FuN sells and how the business works.
 
 | Page | Answers |
 | --- | --- |
-| [README](01-domain/README.md) | What does 67 Store sell and how does the business work? |
-| [01 Overview](01-domain/01-overview.md) | What is 67 Store and what are its bounded contexts? |
+| [README](01-domain/README.md) | What does 4FuN sell and how does the business work? |
+| [01 Overview](01-domain/01-overview.md) | What is 4FuN and what are its bounded contexts? |
 | [02 Distributors](01-domain/02-distributors.md) | Who supplies topups to us? |
 | [03 Glossary](01-domain/03-glossary.md) | What is the ubiquitous language? |
 | [04 Pricing and markup](01-domain/04-pricing-markup.md) | How are the coin index, sell markup, and coin price resolved and snapshotted? |

@@ -71,6 +71,33 @@ install -m 0755 scripts/migrate-products.sh /usr/local/bin/67-migrate-products
 
 The P2P refresh cadence is the **P2P sync interval** in the dashboard settings: default 300 seconds (5 minutes), minimum 300 seconds, maximum 10,800 seconds (3 hours). The app decides when P2P sync runs via the tick; Binance is called only when the sync interval expires. Lower the interval within bounds if you want more frequent samples.
 
+
+## Second site: 4FuN City
+
+The 4FuN storefront runs as a second PM2 process on the same host, isolated from the original deployment.
+
+| Concern | 4FuN site |
+| --- | --- |
+| Public URL | `https://moba-4fun.drolez-apps.cloud` |
+| App directory | `/home/moba-4fun.drolez-apps.cloud/app` |
+| PM2 process | `moba-4fun` |
+| Port | `3102` (loopback only) |
+| Database | dedicated `fourfun` database and user |
+| Mode | sandbox: fake payments and fake fulfilment, no real provider charges |
+| Brand | all `NEXT_PUBLIC_BRAND_*` values pinned to 4FuN in that site's `.env` |
+
+Deploy with the same staged build script as the original site, overriding the defaults:
+
+```bash
+APP_DIR=/home/moba-4fun.drolez-apps.cloud/app \
+PM2_APP=moba-4fun \
+HEALTH_URL=http://127.0.0.1:3102 \
+LOCK_FILE=/tmp/moba-4fun-deploy.lock \
+bash scripts/deploy.sh
+```
+
+The OpenLiteSpeed vhost proxies `/` to `127.0.0.1:3102`, like the original site, and terminates TLS. Health checks use `/` and `/api/storefront`. The original `67-store` PM2 process, vhost, database, and autodeploy watcher are not touched by a 4FuN deploy.
+
 ## Deploy checklist
 
 1. `npm ci`

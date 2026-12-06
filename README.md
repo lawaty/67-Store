@@ -1,4 +1,4 @@
-# 67 Store
+# 4FuN
 
 A **games topup store**. Customers buy game topups; resellers fulfil them through
 their APIs.

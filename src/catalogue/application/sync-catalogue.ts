@@ -32,7 +32,7 @@ export function createCatalogueSync(deps: {
 
     const now = new Date().toISOString()
     const entries: ProductActivityEntry[] = []
-    for (const p of products) {
+    for (const p of stored) {
       if (previousActive.get(p.id) !== true) {
         entries.push({ productId: p.id, kind: "AVAILABLE", createdAt: now })
       }

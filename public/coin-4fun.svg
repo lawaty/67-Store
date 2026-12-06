@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="FuN coin">
+  <defs>
+    <linearGradient id="c" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fde68a"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="d" x1="24" y1="20" x2="40" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff7d6"/><stop offset="1" stop-color="#fef3c7"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="28" fill="url(#c)"/>
+  <circle cx="32" cy="32" r="23" fill="none" stroke="#fff7d6" stroke-opacity=".65" stroke-width="2"/>
+  <path d="M32 17l13 13-13 13-13-13z" fill="url(#d)"/>
+  <path d="M32 23l7 7-7 7-7-7z" fill="#fbbf24"/>
+</svg>

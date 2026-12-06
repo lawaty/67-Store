@@ -20,6 +20,7 @@ const USERS_FILE = process.env.GATE_USERS_FILE || join(process.cwd(), "gate-user
 const COOKIE_NAME = "gate_session";
 const COOKIE_TTL = Math.max(60, parseInt(process.env.GATE_COOKIE_TTL || "7200", 10) || 7200);
 const COOKIE_SECRET = process.env.GATE_COOKIE_SECRET || process.env.AUTH_SECRET || "";
+const BRAND_NAME = process.env.NEXT_PUBLIC_BRAND_NAME || "4FuN";
 const LOGIN_PATH = "/gate-login";
 const LOGOUT_PATH = "/gate-logout";
 const GATE_FLAG_FILE = process.env.GATE_FLAG_FILE || join(process.cwd(), "gate-enabled");
@@ -144,7 +145,7 @@ function loginPage(next: string, error: string | null): NextResponse {
   const body = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>67 Store — Sign in</title>
+<title>${BRAND_NAME} — Sign in</title>
 <style>
 :root{color-scheme:dark}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0f14;color:#e8eef6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -159,7 +160,7 @@ button:hover{background:#2f6fd6}
 </style></head>
 <body>
 <form method="post" action="${LOGIN_PATH}">
-<h1>67 Store — Sign in</h1>
+<h1>${BRAND_NAME} — Sign in</h1>
 ${err}
 <input type="hidden" name="next" value="${htmlEscape(next)}">
 <label for="u">Username</label>

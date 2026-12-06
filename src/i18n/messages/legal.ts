@@ -19,10 +19,10 @@ export const ar = {
 
   // Terms
   "legal.terms.title": "شروط الاستخدام",
-  "legal.terms.intro": "يبيع متجر 67 Store عملات ومواد رقمية داخل الألعاب، ومنها ألماسات Mobile Legends: Bang Bang.",
+  "legal.terms.intro": "يبيع متجر 4FuN عملات ومواد رقمية داخل الألعاب، ومنها ألماسات Mobile Legends: Bang Bang.",
 
   "legal.terms.s1.title": "من نحن",
-  "legal.terms.s1.body": "67 Store متجر إلكتروني يبيع شحنات رقمية للألعاب ويعمل من مصر.",
+  "legal.terms.s1.body": "4FuN متجر إلكتروني يبيع شحنات رقمية للألعاب ويعمل من مصر.",
 
   "legal.terms.s2.title": "ما الذي تشتريه",
   "legal.terms.s2.body": "كل ما نبيعه سلع رقمية تُضاف إلى معرّف اللاعب والخادم الذي تُدخله، ولا يوجد أي شحن مادي. قبل الدفع نتحقق من وجود معرّف اللاعب الذي أدخلته داخل اللعبة. هذا التحقق وسيلة مساعدة لتقليل الأخطاء الإملائية، لكنه ليس ضمانًا، وتبقى أنت المسؤول عن معرّف اللاعب والخادم اللذين ترسلهما.",
@@ -31,7 +31,7 @@ export const ar = {
   "legal.terms.s3.body": "يلتزم باستخدامك لمعلومات دقيقة وحديثة، والحفاظ على سرية بيانات الدخول إلى حسابك. يُسمح بحساب واحد لكل شخص. ويحق لنا تعليق أو إيقاف أي حساب يُستخدم في احتيال أو إساءة استخدام أو أي نشاط مخالف لهذه الشروط.",
 
   "legal.terms.s4.title": "الأسعار والعملات",
-  "legal.terms.s4.body": "تُعرض الأسعار بالجنيه المصري (EGP) مع ما يعادلها من USDT، ويمكن أيضًا الدفع من رصيد عميل 67 Coins في محفظتك. المبلغ الظاهر عند إتمام الدفع هو المبلغ المعتمد على الطلب. تُحسب قيم USDT و67 Coins وفق السعر الظاهر في تلك اللحظة وقد تتغير بين الزيارات.",
+  "legal.terms.s4.body": "تُعرض الأسعار بالجنيه المصري (EGP) مع ما يعادلها من USDT، ويمكن أيضًا الدفع من رصيد عميل FuN Coins في محفظتك. المبلغ الظاهر عند إتمام الدفع هو المبلغ المعتمد على الطلب. تُحسب قيم USDT وFuN Coins وفق السعر الظاهر في تلك اللحظة وقد تتغير بين الزيارات.",
 
   "legal.terms.s5.title": "الاستخدام المقبول",
   "legal.terms.s5.body": "يُحظر استخدام وسائل دفع احتيالية أو مسروقة، أو إساءة استخدام عمليات الاسترجاع البنكي (Chargeback)، أو إعادة بيع خدماتنا دون إذن، أو إرسال طلبات آلية أو مسيئة. كما يُحظر أي محاولة للاحتيال علينا أو على عملائنا الآخرين، ويُحظر شحن حساب لعبة لا تملكه أو غير مُخوَّل لك شحنه.",
@@ -44,10 +44,10 @@ export const ar = {
 
   // Privacy
   "legal.privacy.title": "سياسة الخصوصية",
-  "legal.privacy.intro": "توضح هذه السياسة كيفية جمعنا لبياناتك الشخصية واستخدامها وحمايتها عند استخدامك لمتجر 67 Store. نحن ملتزمون بالتعامل مع بياناتك بشفافية ووفقًا للقانون المصري.",
+  "legal.privacy.intro": "توضح هذه السياسة كيفية جمعنا لبياناتك الشخصية واستخدامها وحمايتها عند استخدامك لمتجر 4FuN. نحن ملتزمون بالتعامل مع بياناتك بشفافية ووفقًا للقانون المصري.",
 
   "legal.privacy.s1.title": "من المسؤول عن بياناتك",
-  "legal.privacy.s1.body": "متجر 67 Store هو المسؤول عن البيانات الشخصية الموضحة في هذه السياسة. للتواصل بخصوص بياناتك: support@67-store.online.",
+  "legal.privacy.s1.body": "متجر 4FuN هو المسؤول عن البيانات الشخصية الموضحة في هذه السياسة. للتواصل بخصوص بياناتك: support@67-store.online.",
 
   "legal.privacy.s2.title": "البيانات التي نجمعها",
   "legal.privacy.s2.body": "نجمع بريدك الإلكتروني ومعرّفات حسابك، وتفاصيل الطلبات مثل المنتج ومعرّف اللاعب والمبلغ والعملة ورمز الطلب. كما نتلقى مراجع الدفع من Paymob دون أن نستلم أو نحتفظ بأرقام البطاقات. وقد نجمع بيانات تقنية لازمة لتقديم الموقع بأمان، وتفضيلاتك مثل اللغة والمظهر وطريقة الدفع المفضلة، إضافة إلى الرسائل التي ترسلها إلى فريق الدعم، بما في ذلك رسائل واتساب وعنوان التواصل البديل.",
@@ -88,7 +88,7 @@ export const ar = {
 
   // Delivery
   "legal.delivery.title": "سياسة التسليم",
-  "legal.delivery.intro": "توضح هذه السياسة كيفية تسليم السلع الرقمية التي تشتريها من متجر 67 Store والوقت المتوقع لإتمام التسليم.",
+  "legal.delivery.intro": "توضح هذه السياسة كيفية تسليم السلع الرقمية التي تشتريها من متجر 4FuN والوقت المتوقع لإتمام التسليم.",
   "legal.delivery.s1.title": "ما الذي تستلمه",
   "legal.delivery.s1.body": "تستلم شحنًا رقميًا أو عملة داخل اللعبة أو كودًا يُضاف إلى معرّف اللاعب الذي تُدخله. ولا يتم شحن أي منتج مادي. قبل الدفع نتحقق من وجود معرّف اللاعب كوسيلة مساعدة، ولا يعني هذا التحقق أن المعرّف يعود إلى اللاعب المقصود.",
   "legal.delivery.s2.title": "الوقت المتوقع",
@@ -102,7 +102,7 @@ export const ar = {
 
   // Cookies
   "legal.cookies.title": "سياسة ملفات تعريف الارتباط",
-  "legal.cookies.intro": "توضح هذه السياسة ملفات تعريف الارتباط (الكوكيز) التي يستخدمها متجر 67 Store والغرض منها.",
+  "legal.cookies.intro": "توضح هذه السياسة ملفات تعريف الارتباط (الكوكيز) التي يستخدمها متجر 4FuN والغرض منها.",
   "legal.cookies.s1.title": "ما ملفات تعريف الارتباط التي نستخدمها",
   "legal.cookies.s1.body": "نستخدم فقط ما يحتاجه المتجر ليعمل بشكل صحيح. ولا نستخدم حاليًا أي ملفات تعريف ارتباط إعلانية أو تتبعية.",
   "legal.cookies.s2.title": "ملفات تعريف الارتباط التي نضعها",
@@ -124,7 +124,7 @@ export const ar = {
   "legal.contact.s3.title": "ما الذي يجب تضمينه",
   "legal.contact.s3.body": "أرسل رمز الطلب ومعرّف اللاعب المستخدم ومرجع الدفع إن وُجد، ولقطة شاشة عند الحاجة. لا ترسل أرقام البطاقات أبدًا.",
   "legal.contact.s4.title": "من نحن",
-  "legal.contact.s4.body": "67 Store متجر يعمل من مصر. تتلقى قنوات التواصل نفسها طلبات الخصوصية والاستفسارات القانونية.",
+  "legal.contact.s4.body": "4FuN متجر يعمل من مصر. تتلقى قنوات التواصل نفسها طلبات الخصوصية والاستفسارات القانونية.",
 
   // Consent
   "legal.consent.before": "أوافق على",
@@ -152,10 +152,10 @@ export const en: Record<keyof typeof ar, string> = {
 
   // Terms
   "legal.terms.title": "Terms of use",
-  "legal.terms.intro": "67 Store sells in-game currency and digital items for games, including Mobile Legends: Bang Bang diamonds.",
+  "legal.terms.intro": "4FuN sells in-game currency and digital items for games, including Mobile Legends: Bang Bang diamonds.",
 
   "legal.terms.s1.title": "Who we are",
-  "legal.terms.s1.body": "67 Store is an online store selling digital game top-ups, operating from Egypt.",
+  "legal.terms.s1.body": "4FuN is an online store selling digital game top-ups, operating from Egypt.",
 
   "legal.terms.s2.title": "What you are buying",
   "legal.terms.s2.body": "We sell digital goods credited to the player ID and server you enter; nothing is shipped. Before payment we look up the player ID you entered to check that it exists in the game. This is a convenience that helps catch typos — it is not a guarantee, and you remain responsible for the player ID and server you submit.",
@@ -164,7 +164,7 @@ export const en: Record<keyof typeof ar, string> = {
   "legal.terms.s3.body": "You must provide accurate information and keep your account credentials secure. Only one account per person is allowed. We may suspend or disable accounts used for fraud, abuse, or any activity that violates these terms.",
 
   "legal.terms.s4.title": "Prices and currencies",
-  "legal.terms.s4.body": "Prices are shown in Egyptian pounds (EGP) together with their USDT equivalent, and can also be paid from the customer's 67 Coins wallet balance. The amount displayed at checkout when payment is made is the amount that applies. USDT and 67 Coins values are calculated at the rate shown at that moment and can change between visits.",
+  "legal.terms.s4.body": "Prices are shown in Egyptian pounds (EGP) together with their USDT equivalent, and can also be paid from the customer's FuN Coins wallet balance. The amount displayed at checkout when payment is made is the amount that applies. USDT and FuN Coins values are calculated at the rate shown at that moment and can change between visits.",
 
   "legal.terms.s5.title": "Acceptable use",
   "legal.terms.s5.body": "You must not use fraudulent or stolen payment methods, abuse chargebacks, resell our services without authorization, or send automated or abusive requests. Any attempt to defraud us or other customers is strictly prohibited. Do not top up a game account you do not own or are not authorised to top up.",
@@ -177,10 +177,10 @@ export const en: Record<keyof typeof ar, string> = {
 
   // Privacy
   "legal.privacy.title": "Privacy policy",
-  "legal.privacy.intro": "This policy explains how we collect, use, and protect your personal data when you use 67 Store. We are committed to handling your data transparently and in accordance with Egyptian law.",
+  "legal.privacy.intro": "This policy explains how we collect, use, and protect your personal data when you use 4FuN. We are committed to handling your data transparently and in accordance with Egyptian law.",
 
   "legal.privacy.s1.title": "Who is responsible for your data",
-  "legal.privacy.s1.body": "67 Store is responsible for the personal data described here. Contact: support@67-store.online.",
+  "legal.privacy.s1.body": "4FuN is responsible for the personal data described here. Contact: support@67-store.online.",
 
   "legal.privacy.s2.title": "What we collect",
   "legal.privacy.s2.body": "We collect your email address and account identifiers, order details such as the product, player ID, amount, currency, and order token, and payment references from Paymob (we do not receive or store card numbers). We may also collect technical data needed to serve the site securely, your preferences such as language, theme, and preferred payment method, and any messages you send to support, including WhatsApp messages and the alternative contact address.",
@@ -221,7 +221,7 @@ export const en: Record<keyof typeof ar, string> = {
 
   // Delivery
   "legal.delivery.title": "Delivery policy",
-  "legal.delivery.intro": "This policy explains how we deliver the digital goods you buy from 67 Store and the expected delivery time.",
+  "legal.delivery.intro": "This policy explains how we deliver the digital goods you buy from 4FuN and the expected delivery time.",
   "legal.delivery.s1.title": "What you receive",
   "legal.delivery.s1.body": "You receive a digital top-up, in-game currency, or a code credited to the player ID you enter. Nothing is shipped physically. Before charging, we check that the player ID exists as a convenience, and this check does not guarantee the ID belongs to the intended player.",
   "legal.delivery.s2.title": "Expected time",
@@ -235,7 +235,7 @@ export const en: Record<keyof typeof ar, string> = {
 
   // Cookies
   "legal.cookies.title": "Cookie policy",
-  "legal.cookies.intro": "This policy explains which cookies 67 Store uses and why.",
+  "legal.cookies.intro": "This policy explains which cookies 4FuN uses and why.",
   "legal.cookies.s1.title": "What cookies we use",
   "legal.cookies.s1.body": "We use only the cookies the store needs to work. We do not use advertising or tracking cookies today.",
   "legal.cookies.s2.title": "The cookies we set",
@@ -257,7 +257,7 @@ export const en: Record<keyof typeof ar, string> = {
   "legal.contact.s3.title": "What to include",
   "legal.contact.s3.body": "Include your order token, the player ID used, the payment reference if you have one, and a screenshot when useful. Never send card numbers.",
   "legal.contact.s4.title": "Who we are",
-  "legal.contact.s4.body": "67 Store is a store operating from Egypt. The same channels handle privacy and legal requests.",
+  "legal.contact.s4.body": "4FuN is a store operating from Egypt. The same channels handle privacy and legal requests.",
 
   // Consent
   "legal.consent.before": "I agree to the",

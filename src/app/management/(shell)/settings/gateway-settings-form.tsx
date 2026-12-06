@@ -3,6 +3,7 @@
 import { SubmitButton } from "@/app/submit-button"
 import { FormModal } from "@/app/form-modal"
 import { saveGateways } from "./actions"
+import { brand } from "@/shared/brand"
 
 type GatewaySettingsFormProps = {
   readonly card: boolean
@@ -53,8 +54,8 @@ export function GatewaySettingsForm({
         <label className="flex items-start gap-3">
           <input type="checkbox" name="coins" defaultChecked={coins} className="mt-1" />
           <span>
-            <span className="block font-medium text-ink">عملات ٦٧</span>
-            <span className="hint">الدفع من رصيد محفظة عملات ٦٧</span>
+            <span className="block font-medium text-ink">{brand.coinAr}</span>
+            <span className="hint">الدفع من رصيد محفظة {brand.coinAr}</span>
           </span>
         </label>
 
@@ -93,7 +94,7 @@ export function GatewaySettingsSummary({
     { label: "البطاقات", enabled: card },
     { label: "المحافظ", enabled: wallet },
     { label: "العملات الرقمية", enabled: crypto },
-    { label: "عملات ٦٧", enabled: coins },
+    { label: brand.coinAr, enabled: coins },
     { label: "التنفيذ التلقائي", enabled: fulfilmentEnabled },
   ]
 

@@ -4,7 +4,7 @@
 
 Status: draft
 
-## What 67 Store is
+## What 4FuN is
 
 A **games topup store**. Clients buy topups and have them delivered to a
 player's game account.

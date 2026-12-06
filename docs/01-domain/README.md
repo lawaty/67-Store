@@ -2,7 +2,7 @@
 
 `Docs / 01 Domain`
 
-What 67 Store sells and how the business works.
+What 4FuN sells and how the business works.
 
 | Page | Topic | Status |
 | --- | --- | --- |

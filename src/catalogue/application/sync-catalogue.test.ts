@@ -201,6 +201,9 @@ describe("createCatalogueSync", () => {
     expect(productsRepo.calls.appendCostHistory[0]).toEqual([
       { productId: "db-uuid-1", costValue: 73, amountValue: null, currency: "USD" },
     ])
+    expect(productsRepo.calls.productActivityAppend[0]).toEqual([
+      { productId: "db-uuid-1", kind: "AVAILABLE", createdAt: expect.any(String) },
+    ])
   })
 
   it("re-syncing the same catalogue product reuses its persisted id", async () => {

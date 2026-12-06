@@ -4,7 +4,7 @@
 
 Status: ready
 
-Operations scripts from the checkout. Both read `APP_DIR` (default `/home/67-store.online/app`) and its `.env`; `APP_BASE_URL` overrides the local base URL — do not use `BASE_URL`. Only `migrate-products.sh` is installed; `scheduler.sh` runs from the checkout as a manual tick caller.
+Operations scripts from the checkout. Both read `APP_DIR` (default `/home/67-store.online/app`; the 4FuN site sets it to `/home/moba-4fun.drolez-apps.cloud/app`) and its `.env`; `APP_BASE_URL` overrides the local base URL — do not use `BASE_URL`. Only `migrate-products.sh` is installed; `scheduler.sh` runs from the checkout as a manual tick caller.
 
 ## `scripts/migrate-products.sh`
 

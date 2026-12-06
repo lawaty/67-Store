@@ -3,6 +3,7 @@
  * identity, SLA and policy version from this module so they never drift.
  */
 import type { CurrencyCode } from "./money"
+import { brand } from "./brand"
 
 export const POLICY_VERSION = "2026-11-11"
 
@@ -18,7 +19,7 @@ export const LEGAL_ROUTES = {
 export type LegalRouteKey = keyof typeof LEGAL_ROUTES
 
 export const LEGAL_FACTS = {
-  operatorName: "67 Store",
+  operatorName: brand.name,
   country: "Egypt",
   supportEmail: "support@67-store.online",
   contactEmail: "ssixsevven1@gmail.com",

@@ -30,7 +30,7 @@ export default async function LoginPage({
               <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-ember/30 bg-ember/10 text-ember">
                 <Icon name="flame" size={18} />
               </span>
-              <span className="font-display text-base font-extrabold"><span className="text-ember">{brand.short}</span> {brand.suffix}</span>
+              <span className="font-display text-base font-extrabold"><span className="text-ember">{brand.short}</span>{brand.suffix ? ` ${brand.suffix}` : null}</span>
             </div>
 
             <p className="eyebrow mt-6"><Icon name="user" size={12} />{t(locale, "account.loginTitle")}</p>

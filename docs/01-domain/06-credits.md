@@ -10,7 +10,7 @@ Coins, the wallet, deposits and deposit rates, the pre-funding rule, coverage, t
 
 ## Coin
 
-A [coin (67 Coins)](03-glossary.md) is a whole integer of prepaid credit. Its value is the [coin value](04-pricing-markup.md#coin-index): `index` USD cents, initially 1 cent (0.01 USDT). A coin is a claim on catalogue purchasing power, not a claim on USDT.
+A [coin (FuN Coins)](03-glossary.md) is a whole integer of prepaid credit. Its value is the [coin value](04-pricing-markup.md#coin-index): `index` USD cents, initially 1 cent (0.01 USDT). A coin is a claim on catalogue purchasing power, not a claim on USDT.
 
 ## Wallet
 

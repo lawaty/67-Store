@@ -4,7 +4,7 @@
 import { brand } from "@/shared/brand"
 export const ar = {
   "topup.title": "موبايل ليجندز: بانج بانج",
-  "topup.lede": "اختار طريقة الدفع واكتب بيانات اللاعب، هنتأكد منها ونوريك اسم اللاعب جوه اللعبة قبل ما تدفع. إحنا بنبيع منتجات رقمية للألعاب، والمنتج بيوصل على معرّف اللاعب اللي تدخله. عملات المتجر رصيد مدفوع مقدمًا للشراء داخل 67 Store فقط، وغير قابلة للسحب أو التحويل، والطلبات المدفوعة بالعملات تُسترد على شكل عملات متجر.",
+  "topup.lede": "اختار طريقة الدفع واكتب بيانات اللاعب، هنتأكد منها ونوريك اسم اللاعب جوه اللعبة قبل ما تدفع. إحنا بنبيع منتجات رقمية للألعاب، والمنتج بيوصل على معرّف اللاعب اللي تدخله. عملات المتجر رصيد مدفوع مقدمًا للشراء داخل 4FuN فقط، وغير قابلة للسحب أو التحويل، والطلبات المدفوعة بالعملات تُسترد على شكل عملات متجر.",
   "topup.methodAria": "طريقة الدفع",
   "topup.total": "الإجمالي",
   "topup.product": "المنتج",
@@ -13,7 +13,7 @@ export const ar = {
   "topup.login": "تسجيل الدخول",
   "topup.promoCodeOptional": "كود الخصم (اختياري)",
   "topup.continueToPayment": "كمّل للدفع",
-  "topup.coinsDeducted": "هنخصم عملات المتجر من رصيد متجرك. عملات المتجر رصيد مدفوع مقدمًا للشراء داخل 67 Store فقط، وغير قابلة للسحب أو التحويل. المبالغ المستردة للطلبات المدفوعة بعملات المتجر تُعاد على شكل عملات متجر، أما المدفوعات بالبطاقة أو المحفظة الإلكترونية فتُعاد إلى وسيلة الدفع الأصلية حيثما أمكن.",
+  "topup.coinsDeducted": "هنخصم عملات المتجر من رصيد متجرك. عملات المتجر رصيد مدفوع مقدمًا للشراء داخل 4FuN فقط، وغير قابلة للسحب أو التحويل. المبالغ المستردة للطلبات المدفوعة بعملات المتجر تُعاد على شكل عملات متجر، أما المدفوعات بالبطاقة أو المحفظة الإلكترونية فتُعاد إلى وسيلة الدفع الأصلية حيثما أمكن.",
   "topup.backToCatalogue": "ارجع للكتالوج",
   "topup.errorCoinsInsufficient": "عملات المتجر غير كافية",
   "topup.errorPlayerCheck": "ما قدرناش نتأكد من معرّف اللاعب أو المنطقة. راجع البيانات وجرّب تاني.",
@@ -58,7 +58,7 @@ export const ar = {
 
 export const en: Record<keyof typeof ar, string> = {
   "topup.title": "Mobile Legends: Bang Bang",
-  "topup.lede": "Choose a payment method and enter your player details. We'll verify them and show your in-game name before payment. We sell digital game products, delivered to the player ID you enter. Store coins are prepaid credit usable only on 67 Store, non-withdrawable and non-transferable, and orders paid with store coins are refunded as store coins.",
+  "topup.lede": "Choose a payment method and enter your player details. We'll verify them and show your in-game name before payment. We sell digital game products, delivered to the player ID you enter. Store coins are prepaid credit usable only on 4FuN, non-withdrawable and non-transferable, and orders paid with store coins are refunded as store coins.",
   "topup.methodAria": "Payment method",
   "topup.total": "Total",
   "topup.product": "Product",
@@ -67,7 +67,7 @@ export const en: Record<keyof typeof ar, string> = {
   "topup.login": "Log in",
   "topup.promoCodeOptional": "Promo code (optional)",
   "topup.continueToPayment": "Continue to payment",
-  "topup.coinsDeducted": "Store coins will be deducted from your store credit balance. Store coins are prepaid credit usable only on 67 Store; they are non-withdrawable and non-transferable. Refunds for orders paid with store coins are returned as store coins. Refunds for card or e-wallet payments go to the original payment method where possible, in accordance with the Refund Policy.",
+  "topup.coinsDeducted": "Store coins will be deducted from your store credit balance. Store coins are prepaid credit usable only on 4FuN; they are non-withdrawable and non-transferable. Refunds for orders paid with store coins are returned as store coins. Refunds for card or e-wallet payments go to the original payment method where possible, in accordance with the Refund Policy.",
   "topup.backToCatalogue": "Back to catalogue",
   "topup.errorCoinsInsufficient": "Not enough store coins",
   "topup.errorPlayerCheck": "We couldn't verify your player ID or zone/server. Check your details and try again.",

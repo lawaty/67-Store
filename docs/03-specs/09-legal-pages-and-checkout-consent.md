@@ -17,7 +17,7 @@ Storefront legal pages and per-order acceptance of the published policy version.
 - `LegalRouteKey`.
 - `LEGAL_FACTS` — operator, country, contact channels, SLAs, refund window, delivery target, currency and policy version used by legal copy, navigation and checkout consent.
 
-Operator facts: 67 Store operating from Egypt (no individual, sole trader, freelancer or company wording). Contact channels: `support@67-store.online` (primary), `ssixsevven1@gmail.com` (alternative), WhatsApp `+20 10 4139 1513` (messages only, no phone calls), 24/7 with a 24-hour reply target.
+Operator facts: 4FuN operating from Egypt (no individual, sole trader, freelancer or company wording). Contact channels: `support@67-store.online` (primary), `ssixsevven1@gmail.com` (alternative), WhatsApp `+20 10 4139 1513` (messages only, no phone calls), 24/7 with a 24-hour reply target.
 
 ## Copy
 
@@ -64,7 +64,7 @@ The client never supplies the policy version or acceptance timestamp.
 
 ## Content decisions
 
-- The store is described only as 67 Store operating from Egypt. No individual, sole trader, freelancer or company wording.
+- The store is described only as 4FuN operating from Egypt. No individual, sole trader, freelancer or company wording.
 - Player-ID check: before payment the checkout looks the entered player ID up in the game as a convenience that catches typos; it is not a guarantee and the customer remains responsible for the player ID and server.
 - Liability is specific, not boilerplate: we owe delivery of the paid digital goods and refunds under the policy; we do not accept responsibility for a wrong player ID/server, topping up an account the customer does not own, game-publisher actions on the account caused by the customer's conduct or an unauthorised top-up, or publisher/payment-provider outages outside our control; liability for an affected order is limited to the amount paid; Egyptian consumer-protection rights are preserved.
 - Refunds are manual, within 7 days; failed/undelivered/duplicate orders only; none after successful delivery or a wrong player ID.
@@ -85,11 +85,11 @@ The charged price for Paymob is shown and charged in Egyptian pounds (EGP).
 
 A USDT equivalent is displayed at the rate shown at the moment of payment and is used for crypto rails when enabled.
 
-### 67 Coins
+### FuN Coins
 
-A customer can pay from their 67 Coins wallet balance.
+A customer can pay from their FuN Coins wallet balance.
 
-The checkout amount at the moment of payment applies; USDT and 67 Coins values are calculated at the rate shown then and can change between visits.
+The checkout amount at the moment of payment applies; USDT and FuN Coins values are calculated at the rate shown then and can change between visits.
 
 ## Boundaries and follow-ups
 

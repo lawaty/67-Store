@@ -9,11 +9,11 @@ Ubiquitous language. A term enters code only after it is defined here.
 | Term | Meaning |
 | --- | --- |
 | Distributor | The upstream provider that delivers topups to us and is paid wholesale. |
-| Client | Anyone who buys from 67 Store. |
+| Client | Anyone who buys from 4FuN. |
 | Client account | A registered client's record: credentials, saved preferences and order history. |
 | Gaming profile | A saved player identity on a client account: a label, a user id and a server id, reused for repeat topups. |
-| Wallet | A client's balance in 67 Coins. It is shown in the account and credited by the back office. |
-| Coin (67 Coins) | The customer's prepaid credit in the wallet. One coin is worth the coin value, initially 1 cent (0.01 USDT); the coin index moves it with distributor costs. |
+| Wallet | A client's balance in FuN Coins. It is shown in the account and credited by the back office. |
+| Coin (FuN Coins) | The customer's prepaid credit in the wallet. One coin is worth the coin value, initially 1 cent (0.01 USDT); the coin index moves it with distributor costs. |
 | Coin index | A dimensionless multiplier that tracks changes in distributor product costs. Coin value = index USD cents. Defined in [Pricing and markup](04-pricing-markup.md#coin-index). |
 | Preference | A value a client saves on its account, such as a player id or a currency. |
 | Player | The in-game account that receives a topup. For MLBB it is the pair `userId` and `serverId` (zone). |

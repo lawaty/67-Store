@@ -23,3 +23,14 @@ export type CheckoutError =
 export type CheckoutResultDto =
   | { readonly ok: true; readonly redirectUrl: string }
   | { readonly ok: false; readonly error: CheckoutError; readonly redirectUrl?: string }
+
+export type CheckoutRequestDto = {
+  readonly productId: string
+  readonly method: "egp" | "usdt" | "coins"
+  readonly profileId: string
+  readonly userId: string
+  readonly serverId: string
+  readonly promoCode: string
+  readonly locale: string
+  readonly termsAccepted: boolean
+}

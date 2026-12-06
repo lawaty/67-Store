@@ -21,7 +21,7 @@ export default {
       },
       fontFamily: {
         sans: ['"Cairo Variable"', '"Noto Sans Arabic Variable"', "Tahoma", "ui-sans-serif", "system-ui", "sans-serif"],
-        display: ['"Space Grotesk Variable"', '"Cairo Variable"', "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ['"Baloo Bhaijaan 2 Variable"', '"Cairo Variable"', "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
       },
       boxShadow: {

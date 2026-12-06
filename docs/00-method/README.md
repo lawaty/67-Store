@@ -2,7 +2,7 @@
 
 `Docs / 00 Method`
 
-How we build 67 Store.
+How we build 4FuN.
 
 | Page | Topic |
 | --- | --- |

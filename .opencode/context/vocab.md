@@ -1,5 +1,6 @@
 # Vocabulary
-- 67 Store
+- 4FuN
+- 4FuN City
 - Storefront
 - Management
 - MLBB

@@ -26,16 +26,16 @@ the mobile apps and the scripts are thin front ends over it.
 
 ## Level 1 — System context
 
-Who uses 67 Store and what it depends on.
+Who uses 4FuN and what it depends on.
 
-Solid arrows are calls 67 Store makes; dotted arrows are calls the other side makes
+Solid arrows are calls 4FuN makes; dotted arrows are calls the other side makes
 to it.
 
 ```mermaid
 flowchart LR
   C["Client<br/><i>buys topups</i>"]
   O["Operator<br/><i>runs the back office</i>"]
-  S["<b>67 Store</b><br/>sells topups, follows each order"]
+  S["<b>4FuN</b><br/>sells topups, follows each order"]
   G["G2Bulk<br/><i>distributor</i>"]
   PM["Paymob<br/><i>EGP payments</i>"]
   CR["Crypto provider<br/><i>USD payments</i>"]
@@ -55,7 +55,7 @@ flowchart LR
 flowchart LR
   C["Client"]
   O["Operator"]
-  subgraph store["67 Store"]
+  subgraph store["4FuN"]
     WEB["<b>Web app</b><br/>Next.js, Node 20<br/><i>storefront, accounts, back office, webhooks</i>"]
     JOB["<b>Scheduler</b><br/>systemd timer<br/><i>catalogue sync, payment recheck, order polling</i>"]
     DB[("<b>Database</b><br/>MariaDB<br/><i>clients, catalogue, orders, payments</i>")]

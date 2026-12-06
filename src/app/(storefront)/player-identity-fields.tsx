@@ -8,7 +8,7 @@ import { Icon } from "@/app/icons"
 import { Spinner } from "@/app/skeleton"
 import { t } from "@/i18n/dictionary"
 import type { Locale } from "@/i18n/locale"
-import { usePlayerCheck } from "./player-check"
+import { usePlayerCheck } from "@/frontend/player-check"
 
 export function PlayerIdentityFields({
   locale,

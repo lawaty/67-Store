@@ -70,6 +70,7 @@ function normalizePath(p: string): string {
 const FEATURES = ["accounts", "alerts", "backoffice", "cart", "catalogue", "checkout", "fulfilment", "jobs", "ordering", "payments", "promos", "tracking", "treasury", "wallet", "workers"]
 
 function getZone(relPath: string): string {
+  if (relPath.startsWith("src/world-client")) return "world-client"
   if (relPath.startsWith("src/shared")) return "shared"
   if (relPath.startsWith("src/env")) return "env"
   if (relPath.startsWith("src/i18n")) return "i18n"
@@ -374,6 +375,7 @@ describe("architecture boundaries", () => {
           if (resolvedRel?.startsWith("src/shared")) continue
           if (resolvedRel && resolvedRel.startsWith("src/")) { violations.push(`${relPath} → ${specifier} (rule)`); continue }
         } else if (zone === "app") {
+          if (resolvedRel?.startsWith("src/world-client")) continue
           if (resolvedRel?.startsWith("src/api")) continue
           if (resolvedRel?.startsWith("src/frontend")) continue
           if (resolvedRel?.startsWith("src/i18n")) continue
