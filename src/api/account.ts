@@ -122,7 +122,7 @@ export async function readAccount(c: Container, viewer: AccountViewer): Promise<
     clientId: viewer.clientId,
     coinsConsumed: volume30d,
   })
-  const fundingAvailable = true
+  const fundingAvailable = c.coinPurchasesEnabled()
   const target = preferredTarget(preferences)
 
   return {

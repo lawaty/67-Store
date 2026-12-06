@@ -107,6 +107,7 @@ import { Distributor } from "@/fulfilment"
 import { createBinanceP2p } from "./integration/binance-p2p/client"
 import { createP2pRateReader } from "@/treasury"
 import { readRuntimeFlag } from "./shared/runtime-flag"
+import { coinPurchasesEnabled } from "./shared/coin-purchases"
 import { readGatewaySettings, type GatewaySettings } from "@/payments"
 import { createPollOrders } from "@/jobs"
 import { runCatalogueSync } from "@/catalogue"
@@ -181,6 +182,8 @@ export type Container = {
   readonly fakeFulfilmentEnabled: () => boolean
   // Fake rails exist for development only; a real provider mode must not expose them.
   readonly fakeRailsEnabled: () => boolean
+  // Customer coin purchases; off by default.
+  readonly coinPurchasesEnabled: () => boolean
   readonly paymentProviderAvailable: (provider: PaymentProviderName) => Promise<boolean>
   readonly gatewaySettings: () => Promise<GatewaySettings>
   readonly liveReady: boolean
@@ -231,6 +234,7 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
   // treasury, funding gates) uses the real adapters.
   const fakePayments = (): boolean => readRuntimeFlag("fake-payments", env.allowFakePayments)
   const fakeFulfilment = (): boolean => readRuntimeFlag("fake-fulfilment", env.allowFakeFulfilment)
+  const coinPurchases = (): boolean => coinPurchasesEnabled(env.coinPurchasesEnabled)
 
   const fakePaymentsEnabled = async (): Promise<boolean> => fakePayments()
   // Fake payment routes are exposed only while the fake-payments flag is on.
@@ -240,7 +244,9 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
   const fakeDistributor = createFakeDistributor()
   const pickFulfilmentDistributor = () => (fakeFulfilment() ? fakeDistributor : liveDistributor)
   const distributor: Distributor = {
+    // Player checks and balance always use the live distributor, even when fake fulfilment is enabled.
     checkPlayer: async (input) => liveDistributor.checkPlayer(input),
+    // Order placement and lookup use the fake distributor when fake fulfilment is enabled.
     placeOrder: async (input) => pickFulfilmentDistributor().placeOrder(input),
     getOrder: async (input) => pickFulfilmentDistributor().getOrder(input),
     getBalance: async () => liveDistributor.getBalance(),
@@ -607,6 +613,7 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
     fakePaymentsEnabled,
     fakeFulfilmentEnabled: fakeFulfilment,
     fakeRailsEnabled,
+    coinPurchasesEnabled: coinPurchases,
     paymentProviderAvailable,
     gatewaySettings,
     liveReady,

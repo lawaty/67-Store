@@ -44,5 +44,6 @@ export function isAdminRequest(request: Request): boolean {
   if (env.adminPassword === "") return false;
   const cookies = parseCookieHeader(request.headers.get("cookie"));
   const token = cookies[ADMIN_COOKIE] ?? "";
-  return isAdminToken(token, env.adminPassword);
+  const ok = isAdminToken(token, env.adminPassword);
+  return ok;
 }

@@ -1,5 +1,5 @@
 /**
- * Computes sell price by applying a basis-point markup to product cost.
+ * Computes sell price by applying a percent markup to product cost.
  * The formula result is ceiled to the nearest cent and returned in milli (a multiple of 10).
  */
 import { CurrencyCode, Money, money } from "../../shared/money"

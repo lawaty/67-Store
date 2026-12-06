@@ -39,12 +39,16 @@ export async function POST(request: Request): Promise<Response> {
 
   const data = (record.data ?? record) as Record<string, unknown>
   const distributorOrderId = data.order_id ?? data.id
-  if (typeof distributorOrderId === "string" || typeof distributorOrderId === "number") {
-    const order = await container.orders.findByDistributorOrderId(String(distributorOrderId))
-    if (order !== null) {
-      await container.syncFulfilment(order)
-    }
+  if (!(typeof distributorOrderId === "string" || typeof distributorOrderId === "number")) {
+    return new Response("missing order id", { status: 400 })
   }
+
+  const order = await container.orders.findByDistributorOrderId(String(distributorOrderId))
+  if (order === null) {
+    return new Response("order not found", { status: 404 })
+  }
+
+  await container.syncFulfilment(order)
 
   // Record only after the event has been applied: recording first turns a
   // retry of a failed sync into a duplicate that is acked and dropped. The

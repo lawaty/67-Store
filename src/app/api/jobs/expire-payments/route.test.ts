@@ -58,7 +58,7 @@ describe("POST /api/jobs/expire-payments", () => {
     expect(expirePaymentsMock).not.toHaveBeenCalled()
   })
 
-  it("returns 200 with the correct secret and calls expirePayments once", async () => {
+  it("returns 200 with the correct secret and expires payments", async () => {
     expirePaymentsMock.mockResolvedValue({ expired: 3 })
 
     const response = await POST(

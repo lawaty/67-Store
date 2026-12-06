@@ -108,6 +108,60 @@ export default async function UserDetailPage({
           </section>
 
           <section className="mt-4 rounded-2xl border border-line bg-surface p-5 shadow-e1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-ink">بروفايلات اللاعبين</h2>
+              {data.profiles.length > 0 ? (
+                <span className="num text-sm text-muted" dir="ltr">{data.profiles.length}</span>
+              ) : null}
+            </div>
+            {data.profiles.length === 0 ? (
+              <p className="empty mt-4">لا توجد بروفايلات</p>
+            ) : (
+              <>
+                <div className="table-desktop mt-4 overflow-hidden rounded-2xl border border-line">
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>اللعبة</th>
+                        <th>اللاعب</th>
+                        <th>معرّف اللاعب</th>
+                        <th>السيرفر</th>
+                        <th>تاريخ الإضافة</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.profiles.map((profile) => (
+                        <tr key={profile.id}>
+                          <td className="font-semibold uppercase" dir="ltr">{profile.game}</td>
+                          <td className="font-semibold">{profile.playerName && profile.playerName.trim() !== "" ? profile.playerName : "—"}</td>
+                          <td className="num text-sm text-muted" dir="ltr">{profile.userId}</td>
+                          <td className="num text-sm text-muted" dir="ltr">{profile.serverId}</td>
+                          <td className="num text-sm text-muted">{profile.createdAt ? formatDate(profile.createdAt) : "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="table-cards mt-4">
+                  {data.profiles.map((profile) => (
+                    <div key={profile.id} className="rounded-2xl border border-line bg-surface p-4 shadow-e1">
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="text-sm font-bold text-ink uppercase" dir="ltr">{profile.game}</span>
+                        <span className="num text-xs text-muted">{profile.createdAt ? formatDate(profile.createdAt) : "—"}</span>
+                      </div>
+                      <p className="mt-2 text-sm font-semibold text-ink">{profile.playerName && profile.playerName.trim() !== "" ? profile.playerName : "—"}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+                        <span className="num text-muted" dir="ltr">{profile.userId}</span>
+                        <span className="num text-muted" dir="ltr">{profile.serverId}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+
+          <section className="mt-4 rounded-2xl border border-line bg-surface p-5 shadow-e1">
             <h2 className="text-base font-bold text-ink">سجل الطلبات</h2>
             <div className="mt-4">
               <UserOrdersTable orders={data.orders} />

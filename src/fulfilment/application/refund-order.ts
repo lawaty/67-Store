@@ -21,7 +21,8 @@ export function createRefundOrder(deps: {
     if (order.status !== "FAILED") {
       return order
     }
-    await deps.wallets.credit(order.client.id, order.coinsCharged, "refund:" + order.id, "refund:" + order.id)
+    const amount = order.coinsCharged
+    await deps.wallets.credit(order.client.id, amount, "refund:" + order.id, "refund:" + order.id)
     const transitioned = apply(order, "REFUNDED")
     const next = Object.freeze({
       ...transitioned,

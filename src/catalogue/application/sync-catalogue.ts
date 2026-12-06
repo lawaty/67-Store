@@ -2,7 +2,6 @@
  * Syncs a game's catalogue by upserting fetched products and deactivating
  * missing ones, refusing to sync when the fetched catalogue is empty.
  */
-import { Product } from "../domain/product"
 import { ProductRepository } from "../ports/product-repository"
 import { CatalogueSource } from "../ports/catalogue-source"
 import { ProductActivityRepository } from "../ports/product-activity-repository"
@@ -21,15 +20,14 @@ export function createCatalogueSync(deps: {
     }
     const previous = await deps.products.listAll(game)
     const previousActive = new Map(previous.map((p) => [p.id, p.active === true]))
-    const keepIds = new Set(products.map((p) => p.id))
-
-    await deps.products.upsertMany(products)
+    const stored = await deps.products.upsertMany(products)
+    const keepIds = new Set(stored.map((p) => p.id))
     const deactivated = await deps.products.deactivateExcept(
       game,
-      products.map((p) => p.id)
+      stored.map((p) => p.id)
     )
     await deps.products.appendCostHistory(
-      products.map((p) => ({ productId: p.id, costValue: p.cost.value, amountValue: p.costValue ?? null, currency: p.cost.currency }))
+      stored.map((p) => ({ productId: p.id, costValue: p.cost.value, amountValue: p.costValue ?? null, currency: p.cost.currency }))
     )
 
     const now = new Date().toISOString()
@@ -51,7 +49,7 @@ export function createCatalogueSync(deps: {
     if (deps.afterHistory) {
       await deps.afterHistory()
     }
-    return { synced: products.length, deactivated }
+    return { synced: stored.length, deactivated }
   }
 
   const locks = new Map<string, Promise<unknown>>()

@@ -17,6 +17,7 @@ vi.mock("@/api/container", () => ({
     fakePaymentsEnabled: (...args: unknown[]) => fakePaymentsEnabledMock(...args),
     fakeFulfilmentEnabled: (...args: unknown[]) => fakeFulfilmentEnabledMock(...args),
     fakeRailsEnabled: (...args: unknown[]) => fakeRailsEnabledMock(...args),
+    coinPurchasesEnabled: () => true,
     payments: {
       findByProviderReference: (...args: unknown[]) => paymentsFindByProviderReferenceMock(...args),
       saveIfAbsent: async () => true,

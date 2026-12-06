@@ -83,7 +83,7 @@ describe("POST /api/jobs/p2p", () => {
     expect(readMock).not.toHaveBeenCalled()
   })
 
-  it("returns 200 with the correct secret and calls p2pRate.read once", async () => {
+  it("returns 200 with the correct secret", async () => {
     readMock.mockResolvedValue({
       egpPerUsdtValue: 48500,
       fetchedAt: "2026-11-07T10:00:00.000Z",

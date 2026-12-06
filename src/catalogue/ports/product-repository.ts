@@ -3,7 +3,7 @@
  * deactivating products no longer present in a synced catalogue.
  */
 export interface ProductRepository {
-  upsertMany(products: readonly Product[]): Promise<void>
+  upsertMany(products: readonly Product[]): Promise<Product[]>
   listActive(game: string): Promise<Product[]>
   listAll(game: string): Promise<Product[]>
   /** Returns matching products by id; duplicate ids are ignored (one result per matching product). */

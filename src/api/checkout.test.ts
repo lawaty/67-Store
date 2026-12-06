@@ -172,7 +172,16 @@ const curve = JSON.stringify({ breakpoints: [{ coins: 0, percent: 2000 }, { coin
 
 describe("checkout", () => {
   it("rejects an unknown product", async () => {
-    const container = fakeContainer({ products: { listActive: async () => [], listAll: async () => [], findByIds: async () => [], upsertMany: async () => {}, deactivateExcept: async () => 0, appendCostHistory: async () => {} } })
+    const container = fakeContainer({
+      products: {
+        listActive: async () => [],
+        listAll: async () => [],
+        findByIds: async () => [],
+        upsertMany: async (products: readonly import("@/catalogue").Product[]) => [...products],
+        deactivateExcept: async () => 0,
+        appendCostHistory: async () => {},
+      },
+    })
     expect(await checkout(container, guest, input, deps)).toEqual({ ok: false, error: "product" })
   })
 
@@ -359,7 +368,7 @@ describe("checkout", () => {
   it("creates and passes a profile for a signed-in new player", async () => {
     const add = vi.fn(async (value: any) => ({ id: "prof-new", clientId: value.clientId, accountId: value.accountId, userId: value.userId, serverId: value.serverId, game: value.game, playerName: value.playerName ?? null, createdAt: null }))
     const placeOrder = vi.fn(async (args: any) => ({ order: { ...created, profileId: args.profileId }, promoError: null as null }))
-    const container = fakeContainer({ gamingProfiles: { listByAccount: async () => [], findByClientAndPlayer: async () => null, add, remove: async () => {} }, placeOrder: placeOrder as never })
+    const container = fakeContainer({ gamingProfiles: { listByAccount: async () => [], findByClientAndPlayer: async () => null, listByClient: async () => [], add, remove: async () => {} }, placeOrder: placeOrder as never })
     await checkout(container, member, input, deps)
     expect(add).toHaveBeenCalledWith(expect.objectContaining({ id: "id", clientId: "c1", accountId: "a1", game: "mlbb", userId: "1", serverId: "2", playerName: "Player" }))
     expect(placeOrder).toHaveBeenCalledWith(expect.objectContaining({ profileId: "prof-new" }))
@@ -368,7 +377,7 @@ describe("checkout", () => {
   it("creates and passes a profile for a guest with anonymous buyer", async () => {
     const add = vi.fn(async (value: any) => ({ id: "prof-guest", clientId: value.clientId, accountId: value.accountId, userId: value.userId, serverId: value.serverId, game: value.game, playerName: value.playerName ?? null, createdAt: null }))
     const placeOrder = vi.fn(async (args: any) => ({ order: { ...created, profileId: args.profileId }, promoError: null as null }))
-    const container = fakeContainer({ gamingProfiles: { listByAccount: async () => [], findByClientAndPlayer: async () => null, add, remove: async () => {} }, clients: { findById: async () => null, save: async () => {} }, placeOrder: placeOrder as never })
+    const container = fakeContainer({ gamingProfiles: { listByAccount: async () => [], findByClientAndPlayer: async () => null, listByClient: async () => [], add, remove: async () => {} }, clients: { findById: async () => null, save: async () => {} }, placeOrder: placeOrder as never })
     await checkout(container, guest, input, deps)
     expect(add).toHaveBeenCalledWith(expect.objectContaining({ id: "id", clientId: "id", accountId: null, game: "mlbb", userId: "1", serverId: "2", playerName: "Player" }))
     expect(placeOrder).toHaveBeenCalledWith(expect.objectContaining({ profileId: "prof-guest" }))
@@ -378,7 +387,7 @@ describe("checkout", () => {
     const add = vi.fn(async (value: any) => ({ id: "new", ...value, playerName: value.playerName ?? null, createdAt: null }))
     const placeOrder = vi.fn(async (args: any) => ({ order: { ...created, profileId: args.profileId }, promoError: null as null }))
     const saved = { id: "p-saved", clientId: "c1", accountId: "a1", userId: "9", serverId: "8", game: "mlbb", playerName: "Saved", createdAt: null }
-    const container = fakeContainer({ gamingProfiles: { listByAccount: async () => [saved], findByClientAndPlayer: async () => null, add, remove: async () => {} }, placeOrder: placeOrder as never })
+    const container = fakeContainer({ gamingProfiles: { listByAccount: async () => [saved], findByClientAndPlayer: async () => null, listByClient: async () => [saved], add, remove: async () => {} }, placeOrder: placeOrder as never })
     await checkout(container, member, { ...input, profileId: "p-saved" }, deps)
     expect(add).not.toHaveBeenCalled()
     expect(placeOrder).toHaveBeenCalledWith(expect.objectContaining({ profileId: "p-saved" }))
@@ -600,4 +609,171 @@ describe("checkout", () => {
     await checkout(container, guest, input, deps)
     expect(placeOrder).toHaveBeenCalledWith(expect.objectContaining({ coinValue: 3 }))
   })
+
+  it("returns payment error and creates no order when provider is unavailable", async () => {
+    const placeOrder = vi.fn(async () => ({ order: created, promoError: null as "unknown" | "inactive" | "expired" | "exhausted" | null }))
+    const container = fakeContainer({
+      paymentProviderAvailable: async () => false,
+      placeOrder: placeOrder as never,
+    })
+
+    expect(await checkout(container, guest, input, deps)).toEqual({ ok: false, error: "payment" })
+    expect(placeOrder).not.toHaveBeenCalled()
+  })
+
+  it("returns payment error with order link when startPayment throws and persists the order", async () => {
+    const update = vi.fn(async () => {})
+    const container = fakeContainer({
+      orders: {
+        update,
+        save: async () => {},
+        findById: async () => created,
+        findByToken: async () => created,
+        listRecent: async () => [],
+        listByClient: async () => [],
+        countByClient: async () => 0,
+        findByDistributorOrderId: async () => null,
+        listByStatus: async () => [],
+        search: async () => ({ rows: [], total: 0 }),
+        sumCoinsChargedSince: async () => 0,
+        summarizeByClient: async () => ({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }),
+        summarizeByProduct: async () => ({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }),
+        listFailedUnrefundedCoinOrders: async () => [],
+      },
+      startPayment: async () => {
+        throw new Error("boom")
+      },
+    })
+
+    const result = await checkout(container, guest, input, deps)
+    expect(result).toEqual({ ok: false, error: "payment", redirectUrl: "/order/t1" })
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ status: "AWAITING_PAYMENT" }), undefined)
+  })
+
+  it("creates and passes a profile for a signed-in new player", async () => {
+    const add = vi.fn(async (value: any) => ({
+      id: "prof-new",
+      clientId: value.clientId,
+      accountId: value.accountId,
+      userId: value.userId,
+      serverId: value.serverId,
+      game: value.game,
+      playerName: value.playerName ?? null,
+      createdAt: null,
+    }))
+    const placeOrder = vi.fn(async (args: Record<string, unknown>) => ({ order: { ...created, profileId: args.profileId as string }, promoError: null as null }))
+    const container = fakeContainer({
+      gamingProfiles: { listByAccount: async () => [], findByClientAndPlayer: async () => null, listByClient: async () => [], add, remove: async () => {} },
+      placeOrder: placeOrder as never,
+      orders: {
+        update: async () => {},
+        save: async () => {},
+        findById: async () => created,
+        findByToken: async () => created,
+        listRecent: async () => [],
+        listByClient: async () => [],
+        countByClient: async () => 0,
+        findByDistributorOrderId: async () => null,
+        listByStatus: async () => [],
+        search: async () => ({ rows: [], total: 0 }),
+        sumCoinsChargedSince: async () => 0,
+        summarizeByClient: async () => ({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }),
+        summarizeByProduct: async () => ({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }),
+        listFailedUnrefundedCoinOrders: async () => [],
+      },
+    })
+
+    await checkout(container, member, input, deps)
+
+    expect(add).toHaveBeenCalledWith({
+      id: "id",
+      clientId: "c1",
+      accountId: "a1",
+      game: "mlbb",
+      userId: "1",
+      serverId: "2",
+      playerName: "Player",
+    })
+    expect(placeOrder).toHaveBeenCalledWith(expect.objectContaining({ profileId: "prof-new" }))
+  })
+
+  it("creates and passes a profile for a guest with anonymous buyer", async () => {
+    const add = vi.fn(async (value: any) => ({
+      id: "prof-guest",
+      clientId: value.clientId,
+      accountId: value.accountId,
+      userId: value.userId,
+      serverId: value.serverId,
+      game: value.game,
+      playerName: value.playerName ?? null,
+      createdAt: null,
+    }))
+    const placeOrder = vi.fn(async (args: Record<string, unknown>) => ({ order: { ...created, profileId: args.profileId as string }, promoError: null as null }))
+    const container = fakeContainer({
+      gamingProfiles: { listByAccount: async () => [], findByClientAndPlayer: async () => null, listByClient: async () => [], add, remove: async () => {} },
+      clients: { findById: async () => null, save: async () => {} },
+      placeOrder: placeOrder as never,
+      orders: {
+        update: async () => {},
+        save: async () => {},
+        findById: async () => created,
+        findByToken: async () => created,
+        listRecent: async () => [],
+        listByClient: async () => [],
+        countByClient: async () => 0,
+        findByDistributorOrderId: async () => null,
+        listByStatus: async () => [],
+        search: async () => ({ rows: [], total: 0 }),
+        sumCoinsChargedSince: async () => 0,
+        summarizeByClient: async () => ({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }),
+        summarizeByProduct: async () => ({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }),
+        listFailedUnrefundedCoinOrders: async () => [],
+      },
+    })
+
+    await checkout(container, guest, input, deps)
+
+    expect(add).toHaveBeenCalledWith({
+      id: "id",
+      clientId: "id",
+      accountId: null,
+      game: "mlbb",
+      userId: "1",
+      serverId: "2",
+      playerName: "Player",
+    })
+    expect(placeOrder).toHaveBeenCalledWith(expect.objectContaining({ profileId: "prof-guest" }))
+  })
+
+  it("passes existing selected profile id and does not create a duplicate", async () => {
+    const add = vi.fn(async (value: any) => ({ id: "new", ...value, playerName: value.playerName ?? null, createdAt: null }))
+    const placeOrder = vi.fn(async (args: Record<string, unknown>) => ({ order: { ...created, profileId: args.profileId as string }, promoError: null as null }))
+    const saved = { id: "p-saved", clientId: "c1", accountId: "a1", userId: "9", serverId: "8", game: "mlbb", playerName: "Saved", createdAt: null }
+    const container = fakeContainer({
+      gamingProfiles: { listByAccount: async () => [saved], findByClientAndPlayer: async () => null, listByClient: async () => [], add, remove: async () => {} },
+      placeOrder: placeOrder as never,
+      orders: {
+        update: async () => {},
+        save: async () => {},
+        findById: async () => created,
+        findByToken: async () => created,
+        listRecent: async () => [],
+        listByClient: async () => [],
+        countByClient: async () => 0,
+        findByDistributorOrderId: async () => null,
+        listByStatus: async () => [],
+        search: async () => ({ rows: [], total: 0 }),
+        sumCoinsChargedSince: async () => 0,
+        summarizeByClient: async () => ({ totalOrders: 0, totalPaidCoins: 0, monthlyPaidCoins: 0 }),
+        summarizeByProduct: async () => ({ lifetime: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 }, thisMonth: { orders: 0, cogsValue: 0, profitValue: 0, cogsEgpValue: 0, profitEgpValue: 0 } }),
+        listFailedUnrefundedCoinOrders: async () => [],
+      },
+    })
+
+    await checkout(container, member, { ...input, profileId: "p-saved" }, deps)
+
+    expect(add).not.toHaveBeenCalled()
+    expect(placeOrder).toHaveBeenCalledWith(expect.objectContaining({ profileId: "p-saved" }))
+  })
+
 })

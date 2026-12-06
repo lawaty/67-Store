@@ -16,6 +16,7 @@ export type Env = {
   readonly allowFakePayments: boolean
   readonly workersAutostart: boolean
   readonly workersTickIntervalMs: number
+  readonly coinPurchasesEnabled: boolean
   // Required only when PAYMENT_PROVIDER="paymob", validated by the adapter, not at boot.
   readonly paymobApiKey: string
   readonly paymobPublicKey: string
@@ -60,6 +61,7 @@ export function readEnv(source: Record<string, string | undefined>): Env {
     Number.isInteger(parsedWorkersTickIntervalMs) && parsedWorkersTickIntervalMs > 0
       ? parsedWorkersTickIntervalMs
       : 60_000
+  const coinPurchasesEnabled = source.ALLOW_COIN_PURCHASES?.trim().toLowerCase() === "true"
 
   // Required only when PAYMENT_PROVIDER="paymob", validated by the adapter, not at boot.
   const paymobApiKey = source.PAYMOB_API_KEY?.trim() || ""
@@ -95,6 +97,7 @@ export function readEnv(source: Record<string, string | undefined>): Env {
     allowFakePayments,
     workersAutostart,
     workersTickIntervalMs,
+    coinPurchasesEnabled,
     paymobApiKey,
     paymobPublicKey,
     paymobIntegrationIdCard,

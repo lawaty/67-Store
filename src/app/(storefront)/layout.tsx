@@ -4,7 +4,6 @@
  */
 import type { ReactNode } from "react"
 import { getLocale } from "@/i18n/server"
-import { t } from "@/i18n/dictionary"
 import { ChatWidget } from "@/app/chat-widget"
 import { NavigationProgress } from "@/app/navigation-progress"
 import { SiteHeader } from "./site-header"
@@ -21,10 +20,6 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
   return (
     <>
       <NavigationProgress />
-      <div className="review-bar">
-        <strong>{t(locale, "review.underReview")}</strong>
-        <span className="en">{t(locale, "review.everythingUnderReview")}</span>
-      </div>
       <div className="site-chrome">
         <SiteHeader locale={locale} method={method} />
       </div>

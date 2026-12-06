@@ -209,6 +209,7 @@ export function createPrismaOrderRepository(db: PrismaClient | Prisma.Transactio
     countByClient: async (clientId: string, since: string | null) => {
       // Achievement progress must reflect actual purchases, not abandoned or
       // refunded checkouts, so only paid/fulfilling/delivered orders count.
+      // Customer-facing/achievement volume is global across treasuries.
       return db.order.count({
         where: {
           clientId,
@@ -228,7 +229,13 @@ export function createPrismaOrderRepository(db: PrismaClient | Prisma.Transactio
       return toOrder(row)
     },
     listByStatus: async (status: OrderStatus, limit: number, skip = 0) => {
-      const rows = await db.order.findMany({ where: { status: status as never }, orderBy: { createdAt: "asc" }, take: limit, skip, include: { client: true, product: true } })
+      const rows = await db.order.findMany({
+        where: { status: status as never },
+        orderBy: { createdAt: "asc" },
+        take: limit,
+        skip,
+        include: { client: true, product: true },
+      })
       return rows.map((row) => toOrder(row))
     },
     listRecentByProduct: async (productId: string, statuses: readonly OrderStatus[], limit: number) => {
@@ -293,6 +300,7 @@ export function createPrismaOrderRepository(db: PrismaClient | Prisma.Transactio
       return { rows: rows.map((row) => toOrder(row)), total }
     },
       sumCoinsChargedSince: async (since: string) => {
+        // Customer/VIP/achievement volume is global across treasuries.
         const agg = await db.order.aggregate({
           _sum: { coinsCharged: true },
           where: { status: "DELIVERED", createdAt: { gte: new Date(since) } },
@@ -305,6 +313,7 @@ export function createPrismaOrderRepository(db: PrismaClient | Prisma.Transactio
         return sum
       },
       summarizeByClient: async (clientId: string, monthStart: string) => {
+        // Customer-facing account summary is global across treasuries.
         const [totalOrders, totalAgg, monthlyAgg] = await Promise.all([
           db.order.count({ where: { clientId } }),
           db.order.aggregate({
@@ -313,7 +322,11 @@ export function createPrismaOrderRepository(db: PrismaClient | Prisma.Transactio
           }),
           db.order.aggregate({
             _sum: { coinsCharged: true },
-            where: { clientId, status: { in: ["PAID", "FULFILLING", "DELIVERED"] }, createdAt: { gte: new Date(monthStart) } },
+            where: {
+              clientId,
+              status: { in: ["PAID", "FULFILLING", "DELIVERED"] },
+              createdAt: { gte: new Date(monthStart) },
+            },
           }),
         ])
         const totalSum = totalAgg._sum.coinsCharged

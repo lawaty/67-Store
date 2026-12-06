@@ -19,8 +19,7 @@ goes through the distributor. Stack and deployment:
 Arabic is the site's language and the document carries `lang="ar"` with
 `dir="rtl"`. Navigation, tables and layout read right to left; amounts stay
 left to right so digits and currency codes read correctly. Interface copy is
-Arabic, and a fixed bar above the header states that the site is under review and
-that nothing is fully verified. The interface ships its own Arabic typeface, Cairo,
+Arabic. The interface ships its own Arabic typeface, Cairo,
 with Noto Sans Arabic as its fallback, so text renders the same on every machine
 instead of falling back to a system font.
 

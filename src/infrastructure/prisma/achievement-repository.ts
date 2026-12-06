@@ -83,7 +83,9 @@ export function createPrismaAchievementRepository(db: PrismaClient): Achievement
       await db.achievement.delete({ where: { id } })
     },
     listProgress: async (clientId: string): Promise<ClientAchievementProgress[]> => {
-      const rows = await db.clientAchievement.findMany({ where: { clientId } })
+      const rows = await db.clientAchievement.findMany({
+        where: { clientId },
+      })
       return rows.map((row) => ({
         achievementId: row.achievementId,
         count: row.count,

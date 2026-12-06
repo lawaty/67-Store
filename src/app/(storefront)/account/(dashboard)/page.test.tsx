@@ -136,15 +136,15 @@ describe("AccountPage", () => {
     await renderPage("wallet")
 
     const heading = screen.getByRole("heading", { level: 1 })
-    expect(heading.textContent?.toLowerCase()).toContain("wallet")
+    expect(heading.textContent?.toLowerCase()).toContain("store coins")
     expect(screen.getAllByText("250").length).toBeGreaterThan(0)
     expect(screen.getAllByText("topup").length).toBeGreaterThan(0)
     expect(screen.getAllByText("order").length).toBeGreaterThan(0)
-    expect(screen.getByRole("button", { name: /fund wallet/i })).not.toBeNull()
+    expect(screen.getByRole("button", { name: /buy store coins/i })).not.toBeNull()
   })
 
   it("renders the funded toast when ?funded=1", async () => {
     const { container } = await renderPage("wallet", "1")
-    expect(container.querySelector('[role="status"]')?.textContent).toContain("Coins added to your wallet")
+    expect(container.querySelector('[role="status"]')?.textContent).toContain("Store coins added to your store credit")
   })
 })

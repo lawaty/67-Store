@@ -135,6 +135,7 @@ function fakeContainer(overrides: Partial<Container> = {}): Container {
     gamingProfiles: {
       listByAccount: async () => [],
       findByClientAndPlayer: async () => null,
+      listByClient: async () => [],
       add: async (input: any) => ({ id: input.id ?? "gp1", clientId: input.clientId, accountId: input.accountId ?? null, userId: input.userId, serverId: input.serverId, game: input.game, playerName: input.playerName ?? null, createdAt: null }),
       remove: async () => {},
     },
@@ -168,8 +169,8 @@ function fakeContainer(overrides: Partial<Container> = {}): Container {
         product({ id: "p2", distributorId: "d2", name: "expensive", cost: money(200000, "USD"), game: "mlbb" }),
       ],
       listAll: async () => [],
-            findByIds: async () => [],
-upsertMany: async () => {},
+      findByIds: async () => [],
+      upsertMany: async (products: readonly import("@/catalogue").Product[]) => [...products],
       deactivateExcept: async () => 0,
       appendCostHistory: async () => {},
     },
@@ -1115,8 +1116,8 @@ describe("listProducts", () => {
               product({ id: "short", distributorId: "d2", name: "shortfall", cost: money(250, "USD"), game: "mlbb", active: true }),
               product({ id: "off", distributorId: "d3", name: "inactive", cost: money(50, "USD"), game: "mlbb", active: false, syncedAt: new Date("2026-11-10T00:00:00.000Z") }),
             ],
-                        findByIds: async () => [],
-upsertMany: async () => {},
+            findByIds: async () => [],
+            upsertMany: async (products) => [...products],
             deactivateExcept: async () => 0,
             appendCostHistory: async () => {},
           },
@@ -1195,8 +1196,8 @@ upsertMany: async () => {},
             product({ id: "short", distributorId: "d2", name: "shortfall", cost: money(250, "USD"), game: "mlbb", active: true }),
             product({ id: "off", distributorId: "d3", name: "inactive", cost: money(50, "USD"), game: "mlbb", active: false }),
           ],
-                    findByIds: async () => [],
-upsertMany: async () => {},
+          findByIds: async () => [],
+          upsertMany: async (products: readonly import("@/catalogue").Product[]) => [...products],
           deactivateExcept: async () => 0,
           appendCostHistory: async () => {},
         },
@@ -1251,8 +1252,8 @@ upsertMany: async () => {},
           listAll: async () => [
             product({ id: "p1", distributorId: "d1", name: "cheap", cost: money(50, "USD"), game: "mlbb", active: true }),
           ],
-                    findByIds: async () => [],
-upsertMany: async () => {},
+          findByIds: async () => [],
+          upsertMany: async (products: readonly import("@/catalogue").Product[]) => [...products],
           deactivateExcept: async () => 0,
           appendCostHistory: async () => {},
         },
@@ -1288,8 +1289,8 @@ upsertMany: async () => {},
             product({ id: "aff", distributorId: "d1", name: "affordable", cost: money(100, "USD"), game: "mlbb", active: true }),
             product({ id: "short", distributorId: "d2", name: "shortfall", cost: money(250, "USD"), game: "mlbb", active: true }),
           ],
-                    findByIds: async () => [],
-upsertMany: async () => {},
+          findByIds: async () => [],
+          upsertMany: async (products) => [...products],
           deactivateExcept: async () => 0,
           appendCostHistory: async () => {},
         },
@@ -2051,6 +2052,18 @@ describe("users", () => {
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
       markupPercent: 0,
     })
+    const listByClient = vi.fn(async () => [
+      {
+        id: "gp1",
+        clientId: "c1",
+        accountId: "a1",
+        userId: "123",
+        serverId: "45",
+        game: "mlbb",
+        playerName: "PlayerOne",
+        createdAt: "2026-01-02T00:00:00.000Z",
+      },
+    ])
     const container = fakeContainer({
       accounts: {
         list: async () => ({ rows: [], total: 0 }),
@@ -2073,6 +2086,13 @@ describe("users", () => {
         creditOnce: async () => "credited" as const,
       },
       activity: { sumQualifiedVolumeSince: async (clientId: string) => (clientId === "c1" ? 1200 : 0) },
+      gamingProfiles: {
+        listByAccount: async () => [],
+        findByClientAndPlayer: async () => null,
+        listByClient,
+        add: async (input: any) => input as any,
+        remove: async () => {},
+      },
       orders: {
         listRecent: async () => [placedWithAccount],
         search: async () => ({ rows: [placedWithAccount], total: 1 }),
@@ -2115,6 +2135,17 @@ describe("users", () => {
         createdAt: "2026-01-01T00:00:00.000Z",
       },
     ])
+    expect(user?.profiles).toEqual([
+      {
+        id: "gp1",
+        game: "mlbb",
+        userId: "123",
+        serverId: "45",
+        playerName: "PlayerOne",
+        createdAt: "2026-01-02T00:00:00.000Z",
+      },
+    ])
+    expect(listByClient).toHaveBeenCalledWith("c1")
   })
 
   it("reads VIP fields from the MLBB curve", async () => {
@@ -2136,6 +2167,13 @@ describe("users", () => {
         updateAvatar: async () => {},
       },
       activity: { sumQualifiedVolumeSince: async () => 5000 },
+      gamingProfiles: {
+        listByAccount: async () => [],
+        findByClientAndPlayer: async () => null,
+        listByClient: async () => [],
+        add: async (input: any) => input as any,
+        remove: async () => {},
+      },
       orders: {
         listRecent: async () => [placed],
         search: async () => ({ rows: [placed], total: 1 }),
@@ -2163,6 +2201,7 @@ describe("users", () => {
     expect(user?.markupPercent).toBe(1500)
     expect(user?.nextBreakpoint).toEqual({ coins: 10000, percent: 1000 })
     expect(user?.override).toBeNull()
+    expect(user?.profiles).toEqual([])
   })
 
   it("reads an active markup override", async () => {
@@ -2185,6 +2224,13 @@ describe("users", () => {
         updateAvatar: async () => {},
       },
       activity: { sumQualifiedVolumeSince: async () => 5000 },
+      gamingProfiles: {
+        listByAccount: async () => [],
+        findByClientAndPlayer: async () => null,
+        listByClient: async () => [],
+        add: async (input: any) => input as any,
+        remove: async () => {},
+      },
       orders: {
         listRecent: async () => [placed],
         search: async () => ({ rows: [placed], total: 1 }),
@@ -2215,6 +2261,7 @@ describe("users", () => {
     expect(user?.markupPercent).toBe(700)
     expect(user?.nextBreakpoint).toEqual({ coins: 10000, percent: 1000 })
     expect(user?.override).toEqual({ percent: 700, note: "VIP", updatedAt: "2026-01-02T00:00:00.000Z" })
+    expect(user?.profiles).toEqual([])
   })
 
   it("returns null for an unknown user", async () => {

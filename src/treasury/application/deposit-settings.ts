@@ -1,5 +1,5 @@
 /**
- * Reads per-currency deposit rate and fee basis-point settings
+ * Reads per-currency deposit rate and fee percent settings
  * (`deposit:rate:*`, `deposit:fee_percent:*`), applying defaults when missing or
  * invalid.
  */

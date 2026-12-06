@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest"
+import { describe, it, expect, beforeEach, vi } from "vitest"
 import { signSession } from "@/accounts"
 import { adminToken } from "@/backoffice"
 import { sessionFromRequest, isAdminRequest } from "./auth"
@@ -6,6 +6,7 @@ import { issueSession } from "./auth-account"
 
 describe("auth", () => {
   beforeEach(() => {
+    vi.clearAllMocks()
     process.env.G2BULK_API_KEY = "test"
     process.env.AUTH_SECRET = "secret"
     process.env.ADMIN_PASSWORD = "admin"

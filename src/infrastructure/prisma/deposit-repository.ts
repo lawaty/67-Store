@@ -58,6 +58,7 @@ export function createPrismaDepositRepository(db: PrismaClient): DepositReposito
     },
     listByClient: async (clientId: string, limit: number) => {
       assertPositiveSafeInteger(limit)
+      // Customer-facing funding history is global across treasuries.
       const rows = await db.deposit.findMany({
         where: { clientId },
         orderBy: { createdAt: "asc" },

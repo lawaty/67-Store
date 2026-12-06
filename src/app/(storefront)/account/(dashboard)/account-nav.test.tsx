@@ -37,11 +37,11 @@ function renderNav(path: string, query = "") {
 }
 
 describe("AccountNav", () => {
-  it("renders the three items in the order Overview, Wallet, Profiles", () => {
+  it("renders the three items in the order Overview, Store coins, Profiles", () => {
     renderNav("/account")
     expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
       "Overview",
-      "Wallet",
+      "Store coins",
       "Profiles",
     ])
   })
@@ -49,13 +49,13 @@ describe("AccountNav", () => {
   it("marks Overview active on /account", () => {
     renderNav("/account")
     expect(screen.getByRole("link", { name: /overview/i }).getAttribute("aria-current")).toBe("page")
-    expect(screen.getByRole("link", { name: /wallet/i }).getAttribute("aria-current")).toBeNull()
+    expect(screen.getByRole("link", { name: /store coins/i }).getAttribute("aria-current")).toBeNull()
     expect(screen.getByRole("link", { name: /profiles/i }).getAttribute("aria-current")).toBeNull()
   })
 
-  it("marks Wallet active for ?tab=wallet", () => {
+  it("marks Store coins active for ?tab=wallet", () => {
     renderNav("/account", "tab=wallet")
-    expect(screen.getByRole("link", { name: /wallet/i }).getAttribute("aria-current")).toBe("page")
+    expect(screen.getByRole("link", { name: /store coins/i }).getAttribute("aria-current")).toBe("page")
     expect(screen.getByRole("link", { name: /overview/i }).getAttribute("aria-current")).toBeNull()
     expect(screen.getByRole("link", { name: /profiles/i }).getAttribute("aria-current")).toBeNull()
   })
@@ -64,6 +64,6 @@ describe("AccountNav", () => {
     renderNav("/account/profiles")
     expect(screen.getByRole("link", { name: /profiles/i }).getAttribute("aria-current")).toBe("page")
     expect(screen.getByRole("link", { name: /overview/i }).getAttribute("aria-current")).toBeNull()
-    expect(screen.getByRole("link", { name: /wallet/i }).getAttribute("aria-current")).toBeNull()
+    expect(screen.getByRole("link", { name: /store coins/i }).getAttribute("aria-current")).toBeNull()
   })
 })

@@ -36,7 +36,7 @@ function toProduct(r: {
     game: r.game,
     active: r.active,
     syncedAt: r.syncedAt ?? undefined,
-    costValue: costValue,
+    costValue,
   })
 }
 
@@ -44,15 +44,14 @@ export function createPrismaProductRepository(db: PrismaClient): ProductReposito
   return {
     upsertMany: async (products: readonly Product[]) => {
       if (products.length === 0) {
-        return
+        return []
       }
       await db.$transaction(
         products.map((p) => {
-          const game = p.id.includes(":") ? p.id.split(":")[0] : ""
+          const game = p.id.includes(":") ? p.id.split(":")[0] : p.game
           return db.product.upsert({
-            where: { id: p.id },
+            where: { game_distributorId: { game, distributorId: p.distributorId } },
             create: {
-              id: p.id,
               game,
               distributorId: p.distributorId,
               name: p.name,
@@ -63,7 +62,6 @@ export function createPrismaProductRepository(db: PrismaClient): ProductReposito
               syncedAt: new Date(),
             },
             update: {
-              distributorId: p.distributorId,
               name: p.name,
               costValue: ceilUsdMilliToMinor(p.cost.value),
               amountValue: p.cost.value,
@@ -74,6 +72,21 @@ export function createPrismaProductRepository(db: PrismaClient): ProductReposito
           })
         })
       )
+      const rows = await db.product.findMany({
+        where: {
+          OR: products.map((p) => {
+            const game = p.id.includes(":") ? p.id.split(":")[0] : p.game
+            return { game, distributorId: p.distributorId }
+          }),
+        },
+      })
+      const byKey = new Map(rows.map((r) => [`${r.game}:${r.distributorId}`, r]))
+      return products.map((p) => {
+        const game = p.id.includes(":") ? p.id.split(":")[0] : p.game
+        const row = byKey.get(`${game}:${p.distributorId}`)
+        if (!row) throw new Error(`Persisted product missing for ${game}:${p.distributorId}`)
+        return toProduct(row)
+      })
     },
     listActive: async (game: string) => {
       const rows = await db.product.findMany({
@@ -160,7 +173,9 @@ export function createPrismaProductRepository(db: PrismaClient): ProductReposito
       })) as readonly ProductCostHistoryRow[]
     },
     latestCostRecordedAt: async () => {
-      const result = await db.productCostHistory.aggregate({ _max: { recordedAt: true } })
+      const result = await db.productCostHistory.aggregate({
+        _max: { recordedAt: true },
+      })
       const max = result._max.recordedAt
       return max ? max.toISOString() : null
     },

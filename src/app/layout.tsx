@@ -15,10 +15,23 @@ import { FakePaymentsBar } from "./fake-payments-bar"
 
 export async function generateMetadata() {
   const locale = await getLocale()
+  const title = t(locale, "meta.title")
+  const description = t(locale, "meta.description")
   return {
-    title: brand.name,
-    description: t(locale, "meta.description"),
+    title,
+    description,
     icons: { icon: brand.icon },
+    openGraph: {
+      title,
+      description,
+      siteName: brand.name,
+      type: "website",
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description,
+    },
   }
 }
 

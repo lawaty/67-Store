@@ -17,7 +17,7 @@ function fakeContainer(overrides: Partial<Container> = {}): Container {
     clients: { findById: async () => null, save: async () => {} },
     orders: { listRecent: async () => [], search: async () => ({ rows: [], total: 0 }), save: async () => {}, findById: async () => null, findByToken: async () => null, update: async () => {}, listByClient: async () => [], findByDistributorOrderId: async () => null, listByStatus: async () => [] },
     distributor: { getBalance: async () => ({ balanceValue: 10000 }), checkPlayer: async () => ({ valid: true, name: "P" }), placeOrder: async () => ({ distributorOrderId: "d", status: "PENDING" }), getOrder: async () => ({ distributorOrderId: "d", status: "COMPLETED" }) },
-    products: { listActive: async () => [], listAll: async () => [], findByIds: async () => [], upsertMany: async () => {}, deactivateExcept: async () => 0 },
+    products: { listActive: async () => [], listAll: async () => [], findByIds: async () => [], upsertMany: async (products: readonly import("@/catalogue").Product[]) => [...products], deactivateExcept: async () => 0, appendCostHistory: async () => {} },
     treasury: {
       snapshot: async () => ({ usdtValue: 10000, basisEgpValue: 0, wacEgpValue: 5000 }),
       recordFunding: async () => ({ id: "f", egpPaidValue: 0, usdtValue: 0, createdAt: now }),

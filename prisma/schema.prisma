@@ -147,7 +147,7 @@ model Checkout {
 }
 
 model Product {
-  id              String                @id
+  id              String                @id @default(uuid())
   game            String
   distributorId   String
   name            String
