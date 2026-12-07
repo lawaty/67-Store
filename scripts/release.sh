@@ -114,6 +114,11 @@ done
   mariadb-dump -u root --single-transaction --quick fourfun | gzip -c > "$BACKUP_DIR/predeploy-$DEPLOY_TAG.sql.gz"
   gzip -t "$BACKUP_DIR/predeploy-$DEPLOY_TAG.sql.gz"
 
+  # Push the pre-deploy dump off-box before any migration runs.
+  if [ -x /usr/local/bin/moba-4fun-offbox.sh ]; then
+    /usr/local/bin/moba-4fun-offbox.sh || echo "WARN: off-box pre-deploy upload failed" >&2
+  fi
+
   if [ "$CHECK_ONLY" = "1" ]; then
     echo "CHECK_ONLY=1: would deploy tag=$DEPLOY_TAG from BUILD_SRC=$BUILD_SRC using SRC_DIR=$BUILD_SRC APP_DIR=$APP_DIR -> bash $APP_DIR/scripts/deploy.sh"
     cleanup_build_src
