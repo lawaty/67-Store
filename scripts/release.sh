@@ -84,6 +84,10 @@ main() {
   BUILD_SRC=$(mktemp -d /tmp/moba-release-XXXX)
   git -C "$APP_DIR" archive "$DEPLOY_TAG" | tar -x -C "$BUILD_SRC"
   cp -a "$APP_DIR/.env" "$BUILD_SRC/.env"
+# carry untracked runtime flag/env files that are not in the tag archive
+for f in .env gate-users.txt gate-enabled fake-payments fake-fulfilment coin-purchases-enabled; do
+  [ -f "$APP_DIR/$f" ] && cp -a "$APP_DIR/$f" "$BUILD_SRC/$f"
+done
 
   if [ ! -f "$BUILD_SRC/server.js" ]; then
     echo "exported build missing server.js in $BUILD_SRC" >&2
