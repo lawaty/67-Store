@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
-# Safe deploy for 67-store.
+# Safe deploy for 4FuN (moba-4fun).
 # Builds in a staging copy (never into the live app/.next), swaps .next only
 # after a successful build, then restarts PM2 with backoff and health-checks.
 # On failure it restores the previous .next and restarts the old build.
 set -euo pipefail
 
-APP_DIR="${APP_DIR:-/home/67-store.online/app}"
-PM2_APP="${PM2_APP:-67-store}"
-HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3100}"
+APP_DIR="${APP_DIR:-/home/moba-4fun.drolez-apps.cloud/app}"
+PM2_APP="${PM2_APP:-moba-4fun}"
+HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3102}"
 HEALTH_PATHS="${HEALTH_PATHS:-/ /api/storefront}"
-LOCK_FILE="${LOCK_FILE:-/tmp/67-store-deploy.lock}"
+LOCK_FILE="${LOCK_FILE:-/tmp/moba-4fun-deploy.lock}"
+
+if [ ! -d "$APP_DIR" ]; then
+  echo "APP_DIR does not exist: $APP_DIR" >&2; exit 1
+fi
 
 if [ -z "${PM2_HOME:-}" ]; then
   export PM2_HOME="/root/.pm2"

@@ -54,7 +54,7 @@ export function createLiveEventBus(): LiveEventBus {
   }
 }
 
-const LIVE_EVENTS_KEY = Symbol.for("67-store.live-events")
+const LIVE_EVENTS_KEY = Symbol.for("moba-4fun.live-events")
 
 function isLiveEventBus(value: unknown): value is LiveEventBus {
   if (typeof value !== "object" || value === null) return false

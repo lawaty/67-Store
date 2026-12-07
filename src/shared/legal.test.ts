@@ -16,7 +16,9 @@ describe("legal", () => {
   })
 
   it("LEGAL_FACTS core fields are correct", () => {
-    expect(LEGAL_FACTS.supportEmail).toBe("support@67-store.online")
+    const expectedDomain = process.env.NEXT_PUBLIC_BRAND_DOMAIN || "moba-4fun.drolez-apps.cloud"
+    expect(LEGAL_FACTS.supportEmail.startsWith("support@")).toBe(true)
+    expect(LEGAL_FACTS.supportEmail).toBe(`support@${expectedDomain}`)
     expect(LEGAL_FACTS.country).toBe("Egypt")
     expect(LEGAL_FACTS.refundWindowDays).toBe(7)
     expect(LEGAL_FACTS.deliverySlaMinutes).toBe(15)

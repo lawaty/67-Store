@@ -1,3 +1,3 @@
 # Contributing
 
-Guidelines for contributing to 67 Store.
+Guidelines for contributing to 4FuN (moba-4fun).

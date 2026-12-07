@@ -4,7 +4,7 @@
 
 Status: ready
 
-Operations scripts from the checkout. Both read `APP_DIR` (default `/home/67-store.online/app`; the 4FuN site sets it to `/home/moba-4fun.drolez-apps.cloud/app`) and its `.env`; `APP_BASE_URL` overrides the local base URL — do not use `BASE_URL`. Only `migrate-products.sh` is installed; `scheduler.sh` runs from the checkout as a manual tick caller.
+Operations scripts from the checkout. Both read `APP_DIR` (defaults now point at `/home/moba-4fun.drolez-apps.cloud/app`; the 4FuN site uses that path) and its `.env`; `APP_BASE_URL` overrides the local base URL — do not use `BASE_URL`. Only `migrate-products.sh` is installed; `scheduler.sh` runs from the checkout as a manual tick caller.
 
 ## `scripts/migrate-products.sh`
 
@@ -29,7 +29,7 @@ Controls: `CURL_MAX_TIME_SECONDS` (default 3600). `LOG_TAG` overrides the syslog
 ## Install
 
 ```bash
-install -m 0755 scripts/migrate-products.sh /usr/local/bin/67-migrate-products
+install -m 0755 scripts/migrate-products.sh /usr/local/bin/moba-4fun-migrate-products
 ```
 
-Run `/usr/local/bin/67-migrate-products` once after the app is running.
+Run `/usr/local/bin/moba-4fun-migrate-products` once after the app is running.

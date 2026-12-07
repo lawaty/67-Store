@@ -4,7 +4,7 @@
  * Node-only modules pulled in here.
  */
 
-const WORKER_LOOP_KEY = Symbol.for("67-store.worker-loop")
+const WORKER_LOOP_KEY = Symbol.for("moba-4fun.worker-loop")
 
 export async function registerNode(): Promise<void> {
   if (process.env.NEXT_PHASE === "phase-production-build") return

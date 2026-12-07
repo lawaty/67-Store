@@ -8,6 +8,7 @@ export type Env = {
   readonly g2bulkApiKey: string
   readonly g2bulkBaseUrl: string
   readonly g2bulkWebhookSecret: string
+  readonly supportEmail: string
   readonly paymentMode: PaymentMode
   readonly authSecret: string
   readonly adminPassword: string
@@ -40,6 +41,11 @@ export function readEnv(source: Record<string, string | undefined>): Env {
   const g2bulkBaseUrl = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl
 
   const g2bulkWebhookSecret = source.G2BULK_WEBHOOK_SECRET?.trim() || ""
+
+  const supportEmail = source.SUPPORT_EMAIL?.trim().toLowerCase() || ""
+  if (supportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail)) {
+    throw new Error("SUPPORT_EMAIL must be a valid email address")
+  }
 
   const paymentMode = (source.PAYMENT_PROVIDER?.trim().toLowerCase() || "fake") as PaymentMode
   if (!PAYMENT_MODES.includes(paymentMode)) {
@@ -89,6 +95,7 @@ export function readEnv(source: Record<string, string | undefined>): Env {
     g2bulkApiKey,
     g2bulkBaseUrl,
     g2bulkWebhookSecret,
+    supportEmail,
     paymentMode,
     authSecret,
     adminPassword,

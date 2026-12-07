@@ -2,6 +2,8 @@
  * Translates Paymob intention creation HTTP API for hosted checkout.
  */
 
+import { LEGAL_FACTS } from "@/shared/legal"
+
 export type PaymobFetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{
   ok: boolean
   status: number
@@ -66,7 +68,7 @@ export function createPaymobClient(options: PaymobConfig & { fetch?: PaymobFetch
         throw new PaymobError(500, "Paymob integration id is not configured")
       }
 
-      const email = input.email ?? "customer@67-store.online"
+      const email = input.email ?? LEGAL_FACTS.supportEmail
       const res = await fetchImpl(`${baseUrl}/v1/intention/`, {
         method: "POST",
         headers: {

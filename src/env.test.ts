@@ -14,6 +14,7 @@ describe("readEnv", () => {
       g2bulkApiKey: "api-key",
       g2bulkBaseUrl: "https://api.example.com",
       g2bulkWebhookSecret: "webhook-secret",
+      supportEmail: "",
       paymentMode: "instapay",
       authSecret: "",
       adminPassword: "",
@@ -129,6 +130,7 @@ describe("readEnv", () => {
       g2bulkApiKey: "api-key",
       g2bulkBaseUrl: "https://api.example.com",
       g2bulkWebhookSecret: "webhook-secret",
+      supportEmail: "",
       paymentMode: "instapay",
       authSecret: "",
       adminPassword: "",
@@ -175,9 +177,9 @@ describe("readEnv", () => {
   it("should strip trailing slash from APP_URL", () => {
     const env = readEnv({
       G2BULK_API_KEY: "api-key",
-      APP_URL: "https://67-store.online/",
+      APP_URL: "https://moba-4fun.lol/",
     });
-    expect(env.appUrl).toBe("https://67-store.online");
+    expect(env.appUrl).toBe("https://moba-4fun.lol");
   });
 
   it("should default APP_URL to empty when absent or blank", () => {
@@ -187,8 +189,26 @@ describe("readEnv", () => {
 
   it("should throw if APP_URL is non-empty and not absolute http(s)", () => {
     expect(() =>
-      readEnv({ G2BULK_API_KEY: "api-key", APP_URL: "67-store.online" })
+      readEnv({ G2BULK_API_KEY: "api-key", APP_URL: "moba-4fun.lol" })
     ).toThrow("APP_URL must be an absolute http(s) URL");
+  });
+
+  it("should normalize and return SUPPORT_EMAIL when valid", () => {
+    const env = readEnv({
+      G2BULK_API_KEY: "api-key",
+      SUPPORT_EMAIL: "  Support@Example.COM  ",
+    });
+    expect(env.supportEmail).toBe("support@example.com");
+  });
+
+  it("should throw if SUPPORT_EMAIL is invalid", () => {
+    expect(() =>
+      readEnv({ G2BULK_API_KEY: "api-key", SUPPORT_EMAIL: "not-an-email" })
+    ).toThrow("SUPPORT_EMAIL must be a valid email address");
+  });
+
+  it("should default SUPPORT_EMAIL to empty when absent", () => {
+    expect(readEnv({ G2BULK_API_KEY: "api-key" }).supportEmail).toBe("");
   });
 
   it("should default all Paymob fields to empty when absent", () => {

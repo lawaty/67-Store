@@ -6,8 +6,8 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 
 if [[ -n "${APP_DIR:-}" ]]; then
   :
-elif [[ -f /home/67-store.online/app/.env ]]; then
-  APP_DIR=/home/67-store.online/app
+elif [[ -f /home/moba-4fun.drolez-apps.cloud/app/.env ]]; then
+  APP_DIR=/home/moba-4fun.drolez-apps.cloud/app
 else
   APP_DIR="$(cd -- "$script_dir/.." >/dev/null 2>&1 && pwd)"
 fi
@@ -17,7 +17,7 @@ DRY_RUN="${DRY_RUN:-0}"
 SKIP_MIGRATE="${SKIP_MIGRATE:-0}"
 WAIT_SECONDS="${WAIT_SECONDS:-60}"
 CURL_MAX_TIME_SECONDS="${CURL_MAX_TIME_SECONDS:-3600}"
-LOG_TAG="${LOG_TAG:-67-migrate-products}"
+LOG_TAG="${LOG_TAG:-moba-4fun-migrate-products}"
 
 log() {
   if command -v logger >/dev/null 2>&1; then

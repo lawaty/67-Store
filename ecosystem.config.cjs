@@ -1,8 +1,8 @@
-// PM2 process definition. Defaults preserve the 67-store process; a second
-// site overrides APP_DIR, PM2_APP and PORT (for example 4FuN on 3102).
-const appDir = process.env.APP_DIR || "/home/67-store.online/app"
-const name = process.env.PM2_APP || "67-store"
-const port = process.env.PORT || "3100"
+// PM2 process definition. Defaults target the 4FuN (moba-4fun) app; other
+// checkouts must override APP_DIR, PM2_APP, and PORT.
+const appDir = process.env.APP_DIR || "/home/moba-4fun.drolez-apps.cloud/app"
+const name = process.env.PM2_APP || "moba-4fun"
+const port = process.env.PORT || "3102"
 
 module.exports = {
   apps: [

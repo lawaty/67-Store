@@ -27,7 +27,7 @@ How the web app is built, migrated, scheduled, and switched between live and san
 | `PAYMOB_INTEGRATION_ID_WALLET` | Optional; at least one integration ID is required for a Paymob charge. |
 | `PAYMOB_HMAC_SECRET` | Optional; verifies Paymob callbacks. |
 | `PAYMOB_BASE_URL` | Paymob base URL; default `https://accept.paymob.com`. |
-| `APP_URL` | Optional absolute public base URL (e.g. `https://67-store.online`), used for payment return/callback URLs; required for a Paymob charge. |
+| `APP_URL` | Optional absolute public base URL (production `https://moba-4fun.lol`; staging uses `https://moba-4fun.drolez-apps.cloud`), used for payment return/callback URLs; required for a Paymob charge. |
 | `OPERATIONS_MODE` | `live` or `sandbox`; default `sandbox`. Initial mode until an admin saves a choice. |
 | `AUTH_SECRET` | Signs customer session cookies; empty disables sessions. |
 | `ADMIN_PASSWORD` | Back-office login password. |
@@ -66,7 +66,7 @@ All endpoints are `POST` and require `x-jobs-secret: $JOBS_SECRET`. An empty sec
 The server starts an in-process worker loop from `src/instrumentation.ts` when the Node.js runtime boots; no cron is required. The loop calls the same tick as `POST /api/jobs/tick` every `WORKERS_TICK_INTERVAL_MS` (default 60000). Set `WORKERS_AUTOSTART=false` to disable it. The tick also prunes tracking windows older than each series' retention once an hour. `scripts/scheduler.sh` remains as a manual tick caller. The app owns the worker registry, due times, sequential execution, lease, and run history; a failed worker is scheduled again at its next interval. Existing per-job endpoints remain manual/admin entry points. See [04 — Scripts](../03-specs/04-scripts.md) for behavior.
 
 ```bash
-install -m 0755 scripts/migrate-products.sh /usr/local/bin/67-migrate-products
+install -m 0755 scripts/migrate-products.sh /usr/local/bin/moba-4fun-migrate-products
 ```
 
 The P2P refresh cadence is the **P2P sync interval** in the dashboard settings: default 300 seconds (5 minutes), minimum 300 seconds, maximum 10,800 seconds (3 hours). The app decides when P2P sync runs via the tick; Binance is called only when the sync interval expires. Lower the interval within bounds if you want more frequent samples.
@@ -96,7 +96,7 @@ LOCK_FILE=/tmp/moba-4fun-deploy.lock \
 bash scripts/deploy.sh
 ```
 
-The OpenLiteSpeed vhost proxies `/` to `127.0.0.1:3102`, like the original site, and terminates TLS. Health checks use `/` and `/api/storefront`. The original `67-store` PM2 process, vhost, database, and autodeploy watcher are not touched by a 4FuN deploy.
+The OpenLiteSpeed vhost proxies `/` to `127.0.0.1:3102` and terminates TLS. Health checks use `/` and `/api/storefront`. The legacy `67-store` PM2 process has been retired and its vhost removed; the 4FuN deploy manages only the `moba-4fun` app.
 
 ## Deploy checklist
 
@@ -106,6 +106,6 @@ The OpenLiteSpeed vhost proxies `/` to `127.0.0.1:3102`, like the original site,
 4. `npm run build`
 5. Restart the app systemd unit.
 6. `GET /api/storefront` returns 200 (public, database-backed).
-7. After the app is running, run `/usr/local/bin/67-migrate-products` (or `SKIP_MIGRATE=1` if migrations already ran) and verify `GET /api/storefront` returns products.
+7. After the app is running, run `/usr/local/bin/moba-4fun-migrate-products` (or `SKIP_MIGRATE=1` if migrations already ran) and verify `GET /api/storefront` returns products.
 8. For a live deployment, set `OPERATIONS_MODE=live` (or use the dashboard switch) and run the catalogue sync from the Products page; verify `GET /api/storefront` returns the G2Bulk catalogue (MLBB: 101 numeric diamonds plus the four named packs), not the sandbox products.
 9. Invoke each scheduled job once with the secret and check its JSON result.

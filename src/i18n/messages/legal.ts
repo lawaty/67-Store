@@ -47,7 +47,7 @@ export const ar = {
   "legal.privacy.intro": "توضح هذه السياسة كيفية جمعنا لبياناتك الشخصية واستخدامها وحمايتها عند استخدامك لمتجر 4FuN. نحن ملتزمون بالتعامل مع بياناتك بشفافية ووفقًا للقانون المصري.",
 
   "legal.privacy.s1.title": "من المسؤول عن بياناتك",
-  "legal.privacy.s1.body": "متجر 4FuN هو المسؤول عن البيانات الشخصية الموضحة في هذه السياسة. للتواصل بخصوص بياناتك: support@67-store.online.",
+  "legal.privacy.s1.body": "متجر 4FuN هو المسؤول عن البيانات الشخصية الموضحة في هذه السياسة. للتواصل بخصوص بياناتك: {supportEmail}.",
 
   "legal.privacy.s2.title": "البيانات التي نجمعها",
   "legal.privacy.s2.body": "نجمع بريدك الإلكتروني ومعرّفات حسابك، وتفاصيل الطلبات مثل المنتج ومعرّف اللاعب والمبلغ والعملة ورمز الطلب. كما نتلقى مراجع الدفع من Paymob دون أن نستلم أو نحتفظ بأرقام البطاقات. وقد نجمع بيانات تقنية لازمة لتقديم الموقع بأمان، وتفضيلاتك مثل اللغة والمظهر وطريقة الدفع المفضلة، إضافة إلى الرسائل التي ترسلها إلى فريق الدعم، بما في ذلك رسائل واتساب وعنوان التواصل البديل.",
@@ -65,7 +65,7 @@ export const ar = {
   "legal.privacy.s6.body": "نحتفظ بسجلات الطلبات والمدفوعات للمدة التي تقتضيها قوانين المحاسبة والضرائب. ونحتفظ بمراسلات الدعم للمدة اللازمة لحل الطلب وتوثيقه. أما تفضيلاتك فنحتفظ بها إلى أن تقوم بتغييرها.",
 
   "legal.privacy.s7.title": "حقوقك",
-  "legal.privacy.s7.body": "يحق لك طلب الوصول إلى بياناتك وتصحيحها أو حذفها، وتقييد معالجتها أو الاعتراض عليها، وسحب موافقتك حيثما استندت المعالجة إليها. للتواصل معنا: support@67-store.online. وقد يكون لك أيضًا الحق في تقديم شكوى إلى الجهة المختصة في مصر حيثما ينطبق ذلك.",
+  "legal.privacy.s7.body": "يحق لك طلب الوصول إلى بياناتك وتصحيحها أو حذفها، وتقييد معالجتها أو الاعتراض عليها، وسحب موافقتك حيثما استندت المعالجة إليها. للتواصل معنا: {supportEmail}. وقد يكون لك أيضًا الحق في تقديم شكوى إلى الجهة المختصة في مصر حيثما ينطبق ذلك.",
 
   "legal.privacy.s8.title": "الأمان والأطفال",
   "legal.privacy.s8.body": "نحمي بياناتك بتشفيرها أثناء النقل، ونقصر الوصول إليها على ما يلزم لتشغيل المتجر فقط. المتجر غير موجّه للأطفال دون سن 18 عامًا إلا بموافقة أحد الوالدين أو الوصي القانوني.",
@@ -80,7 +80,7 @@ export const ar = {
   "legal.refund.s3.title": "مهلة 7 أيام",
   "legal.refund.s3.body": "يجب أن يصلنا طلب الاسترداد خلال 7 أيام من تاريخ الطلب، ونوضح هذه المهلة بوضوح. بعد انقضاء هذه المدة قد نستمر في مساعدتك متى ما تطلب القانون المصري ذلك.",
   "legal.refund.s4.title": "كيفية تقديم الطلب",
-  "legal.refund.s4.body": "راسلنا على البريد الإلكتروني support@67-store.online أو عبر واتساب على +20 10 4139 1513 واذكر رمز الطلب ومعرّف اللاعب المستخدم. قد نطلب منك مرجع الدفع أو لقطة شاشة.",
+  "legal.refund.s4.body": "راسلنا على البريد الإلكتروني {supportEmail} أو عبر واتساب على +20 10 4139 1513 واذكر رمز الطلب ومعرّف اللاعب المستخدم. قد نطلب منك مرجع الدفع أو لقطة شاشة.",
   "legal.refund.s5.title": "طريقة استرداد المبلغ",
   "legal.refund.s5.body": "تتم مراجعة طلبات الاسترداد وتنفيذها يدويًا بواسطة فريقنا، ولا تتم تلقائيًا أبدًا. وحيثما أمكن نُعيد المبلغ إلى وسيلة الدفع الأصلية، وإلا فقد نعرض عليك رصيدًا في محفظة المتجر بموافقتك. وتعتمد عمليات الاسترداد إلى البطاقات على البنك وPaymob وقد تستغرق عدة أيام عمل.",
   "legal.refund.s6.title": "الاسترجاع البنكي (Chargeback)",
@@ -96,7 +96,7 @@ export const ar = {
   "legal.delivery.s3.title": "أين ترى طلبك",
   "legal.delivery.s3.body": "تعرض صفحة حالة الطلب (الرابط الذي يحتوي على رمز طلبك) الحالة الحالية ونتيجة التسليم. احتفظ بهذا الرابط.",
   "legal.delivery.s4.title": "إذا تأخر التسليم أو فشل",
-  "legal.delivery.s4.body": "انتظر حتى مرور 15 دقيقة بعد الدفع، ثم راسلنا على support@67-store.online مع رمز الطلب. سنعيد محاولة التسليم أو نسترد المبلغ وفقًا لسياسة الاسترداد.",
+  "legal.delivery.s4.body": "انتظر حتى مرور 15 دقيقة بعد الدفع، ثم راسلنا على {supportEmail} مع رمز الطلب. سنعيد محاولة التسليم أو نسترد المبلغ وفقًا لسياسة الاسترداد.",
   "legal.delivery.s5.title": "معرّف لاعب خاطئ",
   "legal.delivery.s5.body": "تحقق من معرّف اللاعب والخادم قبل الدفع؛ لا يمكن التراجع عن التسليم إلى معرّف لاعب خاطئ أو استرداد قيمته.",
 
@@ -112,13 +112,13 @@ export const ar = {
   "legal.cookies.s4.title": "إدارة ملفات تعريف الارتباط",
   "legal.cookies.s4.body": "يمكنك مسح ملفات تعريف الارتباط أو حظرها من إعدادات المتصفح. وقد يؤدي حظر `locale` أو `theme` أو ملف تعريف ارتباط الجلسة إلى تعطّل بعض أجزاء المتجر.",
   "legal.cookies.s5.title": "التواصل",
-  "legal.cookies.s5.body": "لأي أسئلة، راسلنا على support@67-store.online.",
+  "legal.cookies.s5.body": "لأي أسئلة، راسلنا على {supportEmail}.",
 
   // Contact
   "legal.contact.title": "تواصل معنا",
   "legal.contact.intro": "إذا احتجت إلى مساعدة بخصوص طلب أو دفعة أو أي استفسار آخر، يمكنك التواصل معنا عبر القنوات الموضحة أدناه. نوفر الدعم على مدار الساعة طوال أيام الأسبوع ونهدف إلى الرد خلال 24 ساعة.",
   "legal.contact.s1.title": "البريد الإلكتروني",
-  "legal.contact.s1.body": "يمكنك مراسلتنا على support@67-store.online أو ssixsevven1@gmail.com.",
+  "legal.contact.s1.body": "يمكنك مراسلتنا على {supportEmail} أو ssixsevven1@gmail.com.",
   "legal.contact.s2.title": "ساعات العمل ووقت الرد",
   "legal.contact.s2.body": "يعمل فريق الدعم على مدار 24 ساعة يوميًا، 7 أيام في الأسبوع، ونهدف إلى الرد خلال 24 ساعة. يمكن التواصل أيضًا عبر واتساب على +20 10 4139 1513 (لا نوفر مكالمات هاتفية).",
   "legal.contact.s3.title": "ما الذي يجب تضمينه",
@@ -180,7 +180,7 @@ export const en: Record<keyof typeof ar, string> = {
   "legal.privacy.intro": "This policy explains how we collect, use, and protect your personal data when you use 4FuN. We are committed to handling your data transparently and in accordance with Egyptian law.",
 
   "legal.privacy.s1.title": "Who is responsible for your data",
-  "legal.privacy.s1.body": "4FuN is responsible for the personal data described here. Contact: support@67-store.online.",
+  "legal.privacy.s1.body": "4FuN is responsible for the personal data described here. Contact: {supportEmail}.",
 
   "legal.privacy.s2.title": "What we collect",
   "legal.privacy.s2.body": "We collect your email address and account identifiers, order details such as the product, player ID, amount, currency, and order token, and payment references from Paymob (we do not receive or store card numbers). We may also collect technical data needed to serve the site securely, your preferences such as language, theme, and preferred payment method, and any messages you send to support, including WhatsApp messages and the alternative contact address.",
@@ -198,7 +198,7 @@ export const en: Record<keyof typeof ar, string> = {
   "legal.privacy.s6.body": "We keep order and payment records for as long as accounting and tax law requires. Support correspondence is kept for as long as needed to resolve and document the request. Your preferences are kept until you change them.",
 
   "legal.privacy.s7.title": "Your rights",
-  "legal.privacy.s7.body": "You have the right to access, correct, or delete your data, to restrict or object to its processing, and to withdraw your consent where processing is based on it. Contact us at support@67-store.online. You may also have the right to complain to the competent Egyptian authority where applicable.",
+  "legal.privacy.s7.body": "You have the right to access, correct, or delete your data, to restrict or object to its processing, and to withdraw your consent where processing is based on it. Contact us at {supportEmail}. You may also have the right to complain to the competent Egyptian authority where applicable.",
 
   "legal.privacy.s8.title": "Security and children",
   "legal.privacy.s8.body": "We protect your data by encrypting it in transit and restricting access to what is necessary to operate the store. The store is not intended for children under 18 without the involvement or consent of a parent or legal guardian.",
@@ -213,7 +213,7 @@ export const en: Record<keyof typeof ar, string> = {
   "legal.refund.s3.title": "The 7-day window",
   "legal.refund.s3.body": "Refund requests must reach us within 7 days of the order date. We state this window clearly, but after it passes we may still help where Egyptian law requires it.",
   "legal.refund.s4.title": "How to request",
-  "legal.refund.s4.body": "Email support@67-store.online or message WhatsApp on +20 10 4139 1513 with the order token and the player ID used. We may ask for a payment reference or a screenshot.",
+  "legal.refund.s4.body": "Email {supportEmail} or message WhatsApp on +20 10 4139 1513 with the order token and the player ID used. We may ask for a payment reference or a screenshot.",
   "legal.refund.s5.title": "How refunds are paid",
   "legal.refund.s5.body": "Refunds are reviewed and processed manually by our team, never automatically. Where possible, we return the money to the original payment method; otherwise, we may offer store wallet credit with your agreement. Card refunds depend on your bank and Paymob and can take several business days.",
   "legal.refund.s6.title": "Chargebacks",
@@ -229,7 +229,7 @@ export const en: Record<keyof typeof ar, string> = {
   "legal.delivery.s3.title": "Where to see your order",
   "legal.delivery.s3.body": "Your order status page (the link with your order token) shows the current status and the delivery result. Keep that link.",
   "legal.delivery.s4.title": "If delivery is late or fails",
-  "legal.delivery.s4.body": "Wait until 15 minutes after payment, then email support@67-store.online with the order token. We will retry the delivery or refund it under the refund policy.",
+  "legal.delivery.s4.body": "Wait until 15 minutes after payment, then email {supportEmail} with the order token. We will retry the delivery or refund it under the refund policy.",
   "legal.delivery.s5.title": "Wrong player ID",
   "legal.delivery.s5.body": "Check the player ID and server before paying. Delivery to a wrong player ID cannot be reversed or refunded.",
 
@@ -245,13 +245,13 @@ export const en: Record<keyof typeof ar, string> = {
   "legal.cookies.s4.title": "Managing cookies",
   "legal.cookies.s4.body": "You can clear or block cookies in your browser. Blocking `locale`, `theme`, or the session cookie may break parts of the store.",
   "legal.cookies.s5.title": "Contact",
-  "legal.cookies.s5.body": "If you have questions, email us at support@67-store.online.",
+  "legal.cookies.s5.body": "If you have questions, email us at {supportEmail}.",
 
   // Contact
   "legal.contact.title": "Contact us",
   "legal.contact.intro": "If you need help with an order, a payment, or any other question, you can reach us through the channels below. Support is available 24/7 and we aim to reply within 24 hours.",
   "legal.contact.s1.title": "Email",
-  "legal.contact.s1.body": "You can email us at support@67-store.online or ssixsevven1@gmail.com.",
+  "legal.contact.s1.body": "You can email us at {supportEmail} or ssixsevven1@gmail.com.",
   "legal.contact.s2.title": "Hours and response time",
   "legal.contact.s2.body": "Support runs 24 hours a day, 7 days a week, and we aim to reply within 24 hours. You can also reach us on WhatsApp at +20 10 4139 1513 (messages only; no phone calls).",
   "legal.contact.s3.title": "What to include",

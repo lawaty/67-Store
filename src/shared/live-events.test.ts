@@ -7,7 +7,7 @@ import {
   type LiveChange,
 } from "./live-events"
 
-const LIVE_EVENTS_KEY = Symbol.for("67-store.live-events")
+const LIVE_EVENTS_KEY = Symbol.for("moba-4fun.live-events")
 
 afterEach(() => {
   const globalStore = globalThis as unknown as Record<symbol, unknown>

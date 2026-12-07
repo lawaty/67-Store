@@ -14,7 +14,7 @@ import { registerNode } from "./instrumentation-node"
 import { getContainer } from "@/api/container"
 import { createWorkerLoop } from "@/workers"
 
-const WORKER_LOOP_KEY = Symbol.for("67-store.worker-loop")
+const WORKER_LOOP_KEY = Symbol.for("moba-4fun.worker-loop")
 
 function stubBootableEnv(overrides: Record<string, string> = {}): void {
   vi.stubEnv("G2BULK_API_KEY", "test-key")

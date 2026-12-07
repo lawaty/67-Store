@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Manual tick caller for 67 Store. POSTs once to /api/jobs/tick; the app owns
+# Manual tick caller for 4FuN (moba-4fun). POSTs once to /api/jobs/tick; the app owns
 # scheduling. The server normally runs the tick in-process (src/instrumentation.ts).
 set -euo pipefail
 
@@ -7,15 +7,15 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 
 if [[ -n "${APP_DIR:-}" ]]; then
   :
-elif [[ -f /home/67-store.online/app/.env ]]; then
-  APP_DIR=/home/67-store.online/app
+elif [[ -f /home/moba-4fun.drolez-apps.cloud/app/.env ]]; then
+  APP_DIR=/home/moba-4fun.drolez-apps.cloud/app
 else
   APP_DIR="$(cd -- "$script_dir/.." >/dev/null 2>&1 && pwd)"
 fi
 
 ENV_FILE="${ENV_FILE:-$APP_DIR/.env}"
 DRY_RUN="${DRY_RUN:-0}"
-LOG_TAG="${LOG_TAG:-67-scheduler}"
+LOG_TAG="${LOG_TAG:-moba-4fun-scheduler}"
 CURL_MAX_TIME_SECONDS="${CURL_MAX_TIME_SECONDS:-3600}"
 
 log() {

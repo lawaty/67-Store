@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach } from "vitest"
 import { render, screen, cleanup } from "@testing-library/react"
 import { LegalPage, type LegalPageSlug } from "./legal-page"
 import { ar } from "@/i18n/messages/legal"
+import { LEGAL_FACTS } from "@/shared/legal"
 
 afterEach(() => {
   cleanup()
@@ -31,7 +32,7 @@ describe("legal pages", () => {
       // section headings + "questions" heading
       expect(h2s.length).toBe(sections + 1)
 
-      const mailto = container.querySelector('a[href="mailto:support@67-store.online"]')
+      const mailto = container.querySelector(`a[href="mailto:${LEGAL_FACTS.supportEmail}"]`)
       expect(mailto).not.toBeNull()
       expect(mailto?.textContent).toBe(ar["legal.common.emailUs"])
     })

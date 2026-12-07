@@ -17,7 +17,7 @@ Storefront legal pages and per-order acceptance of the published policy version.
 - `LegalRouteKey`.
 - `LEGAL_FACTS` — operator, country, contact channels, SLAs, refund window, delivery target, currency and policy version used by legal copy, navigation and checkout consent.
 
-Operator facts: 4FuN operating from Egypt (no individual, sole trader, freelancer or company wording). Contact channels: `support@67-store.online` (primary), `ssixsevven1@gmail.com` (alternative), WhatsApp `+20 10 4139 1513` (messages only, no phone calls), 24/7 with a 24-hour reply target.
+Operator facts: 4FuN operating from Egypt (no individual, sole trader, freelancer or company wording). Contact channels: support address derived from the configured site domain (`support@<brand domain>`, production example: `support@moba-4fun.lol`) (primary), `ssixsevven1@gmail.com` (alternative), WhatsApp `+20 10 4139 1513` (messages only, no phone calls), 24/7 with a 24-hour reply target.
 
 ## Copy
 

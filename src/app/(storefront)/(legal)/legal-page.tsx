@@ -15,6 +15,15 @@ const SECTION_COUNTS: Record<LegalPageSlug, number> = {
   contact: 4,
 }
 
+const SUPPORT_EMAIL_KEYS = new Set([
+  "legal.privacy.s1.body",
+  "legal.privacy.s7.body",
+  "legal.refund.s4.body",
+  "legal.delivery.s4.body",
+  "legal.cookies.s5.body",
+  "legal.contact.s1.body",
+])
+
 function sectionKeys(slug: LegalPageSlug, n: number) {
   return {
     title: `legal.${slug}.s${n}.title` as const,
@@ -50,11 +59,14 @@ export async function LegalPage({
         <div className="mt-8 stack">
           {Array.from({ length: sectionCount }, (_, i) => i + 1).map((n) => {
             const keys = sectionKeys(slug, n)
+            const bodyVars = SUPPORT_EMAIL_KEYS.has(keys.body)
+              ? { supportEmail: LEGAL_FACTS.supportEmail }
+              : undefined
             return (
               <section key={n} className="rounded-2xl border border-line bg-surface p-5 shadow-e1 sm:p-6">
                 <h2 className="text-base font-bold text-ink">{t(locale, keys.title as any)}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted whitespace-pre-line">
-                  {t(locale, keys.body as any)}
+                  {t(locale, keys.body as any, bodyVars)}
                 </p>
               </section>
             )
