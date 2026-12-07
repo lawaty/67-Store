@@ -5,7 +5,7 @@ APP_DIR="${APP_DIR:-/home/moba-4fun.drolez-apps.cloud/app}"
 BACKUP_DIR=/var/backups/moba-4fun
 LOG_FILE=/var/log/moba-4fun-release.log
 LOCK_FILE=/tmp/moba-4fun-release.lock
-MIN_AVAIL_KB=1200000
+MIN_AVAIL_KB="${MIN_AVAIL_KB:-1200000}"
 GATE_TESTS="${GATE_TESTS:-1}"
 CHECK_ONLY="${CHECK_ONLY:-0}"
 
