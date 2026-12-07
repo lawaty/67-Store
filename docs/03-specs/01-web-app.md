@@ -1,4 +1,4 @@
-# 01 — Web App
+# Web App
 
 `Docs / 03 Specs / Web App`
 

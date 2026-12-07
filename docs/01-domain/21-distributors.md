@@ -1,11 +1,11 @@
-# 02 — Distributors
+# Distributors
 
 `Docs / 01 Domain / Distributors`
 
-> The shop is one section of the platform (see [01 Overview](01-overview.md)).
+> The shop is one section of the platform (see [Overview](01-overview.md)).
 > This document defines the shop's capability: who supplies top-ups.
 
-Status: decided — G2Bulk, 2026-10-29
+Status: Decided — G2Bulk, 2026-10-29
 
 ## Why this matters
 
@@ -45,4 +45,4 @@ G2Bulk fulfils every topup in the first release.
 
 ## Consequences
 
-The distributor API contract is specified in [02 Distributor API](../03-specs/22-distributor-api.md) and the adapter shape in [02 Distributor Integration](../02-architecture/03-distributor-integration.md). Sell prices derive from the synced catalogue. `Distributor` is defined in [03 Glossary](03-glossary.md).
+The distributor API contract is specified in [Distributor API](../03-specs/22-distributor-api.md) and the adapter shape in [Distributor Integration](../02-architecture/03-distributor-integration.md). Sell prices derive from the synced catalogue. `Distributor` is defined in [Glossary](03-glossary.md).

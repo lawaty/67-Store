@@ -1,4 +1,4 @@
-# 15 — Coaching
+# Coaching
 
 `Docs / 01 Domain / Coaching`
 

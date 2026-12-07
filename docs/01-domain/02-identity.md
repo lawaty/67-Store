@@ -1,4 +1,4 @@
-# 02 — Identity
+# Identity
 
 `Docs / 01 Domain / Identity`
 
@@ -54,8 +54,7 @@ revocation:
 | Verified expert | skill in one role or one hero | an expert credential scoped to a role or hero, reviewed by an admin |
 
 Per-scope expertise is the point: "verified Johnson coach" is credible;
-"verified gamer" is noise. The verification context that owns these records is
-planned as `14-verification.md`; the taxonomy it references is `04-taxonomy.md`.
+"verified gamer" is noise. The verification context that owns these records is [Verification](14-verification.md); the taxonomy it references is [Taxonomy](04-taxonomy.md).
 
 When non-owner moderators are eventually needed, add a `StaffMember` table.
 Never bolt roles onto `Client`.

@@ -1,4 +1,4 @@
-# 03 — Documentation Rules
+# Documentation Rules
 
 `Docs / 00 Method / Documentation`
 
@@ -69,3 +69,31 @@ Mermaid fenced blocks only. No ASCII art, no PlantUML, no generated images.
 Describe what exists, what is decided, and what is planned — labelled. Never
 narrate a community that does not exist yet. The status line is what keeps the
 plan and the inventory distinct.
+
+## Compound status
+
+A page may combine values, e.g. `Decided (model) · Planned (services, Phase 1)`.
+The first value is the decision; the rest are build state.
+
+## Section READMEs
+
+A section README may list its own layer's pages with statuses. That is a
+per-layer listing, not a second product index; the only product index is
+`docs/README.md`.
+
+## Archive
+
+Historical or one-time material moves to `docs/_archive/` with
+`Status: Historical` and a pointer from the owning page. It is never presented as
+current guidance.
+
+## Numbers live in filenames only
+
+The number is part of the filename. Page titles and link labels carry no number,
+so a move never leaves a stale title behind.
+
+## Delete, merge, split
+
+Delete a page when its content is fully redistributed or it contains nothing.
+Merge when two pages state the same fact at different levels. Split only when a
+page serves two audiences that read it for different reasons.

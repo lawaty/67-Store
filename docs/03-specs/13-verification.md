@@ -1,4 +1,4 @@
-# 13 — Verification
+# Verification
 
 `Docs / 03 Specs / Verification`
 

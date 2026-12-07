@@ -1,8 +1,8 @@
-# 06 — Money unit
+# Money unit
 
 `Docs / 02 Architecture / Money unit`
 
-Status: decided — milli, 2026-11-13
+Status: Decided — milli, 2026-11-13
 
 ## Why this matters
 

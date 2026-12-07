@@ -1,4 +1,4 @@
-# 12 — Content
+# Content
 
 `Docs / 01 Domain / Content`
 

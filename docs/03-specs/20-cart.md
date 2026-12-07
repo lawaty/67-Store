@@ -1,8 +1,8 @@
-# 10 — Cart
+# Cart
 
 `Docs / 03 Specs / Cart`
 
-Status: specified
+Status: Decided
 
 ## Scope
 

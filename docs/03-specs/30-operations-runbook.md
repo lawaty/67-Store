@@ -1,5 +1,7 @@
 # Operations runbook — 4FuN (moba-4fun)
 
+Status: Working.
+
 This is the operating manual for the staging host (`moba-4fun.drolez-apps.cloud`).
 Production will be `moba-4fun.lol`; nothing here changes at cutover except DNS,
 `APP_URL`, and `NEXT_PUBLIC_BRAND_DOMAIN`.
@@ -14,6 +16,8 @@ Production will be `moba-4fun.lol`; nothing here changes at cutover except DNS,
 | Backups | cron `03:15` | `/usr/local/bin/moba-4fun-backup.sh` |
 | Off-box upload | cron `03:45` | `/usr/local/bin/moba-4fun-offbox.sh` |
 | Worker tick (safety net) | cron every minute | `/usr/local/bin/moba-4fun-scheduler` |
+
+The Telegram bot is a separate shop bot, independent of the web platform; it has its own SQLite database and is backed up separately.
 
 Datastores: MariaDB database `fourfun` on `127.0.0.1:3306`; Redis on `6379`.
 
@@ -133,12 +137,12 @@ required and is not yet configured.
 
 ## Scripts reference
 
-Merged from the former `30-operations-runbook.md`.
+Merged from the former scripts spec (04-scripts).
 
 
 `Docs / 03 Specs / Scripts`
 
-Status: ready
+Status: Working
 
 Operations scripts from the checkout. Both read `APP_DIR` (defaults now point at `/home/moba-4fun.drolez-apps.cloud/app`; the 4FuN site uses that path) and its `.env`; `APP_BASE_URL` overrides the local base URL — do not use `BASE_URL`. Only `migrate-products.sh` is installed; `scheduler.sh` runs from the checkout as a manual tick caller.
 

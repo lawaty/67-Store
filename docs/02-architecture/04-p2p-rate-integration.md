@@ -1,8 +1,8 @@
-# 03 — P2P Rate Integration
+# P2P Rate Integration
 
 `Docs / 02 Architecture / P2P Rate Integration`
 
-Status: decided
+Status: Decided
 
 ## Intent
 

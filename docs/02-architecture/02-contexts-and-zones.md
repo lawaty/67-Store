@@ -1,4 +1,4 @@
-# 02 — Contexts and zones
+# Contexts and zones
 
 `Docs / 02 Architecture / Contexts and zones`
 
@@ -57,4 +57,22 @@ and navigation decision, not a code boundary.
 
 Identity is the anchor for every social context: all social rows key on
 `clientId`, and authentication stays in `accounts`
-(see [02 Identity](../01-domain/02-identity.md)).
+(see [Identity](../01-domain/02-identity.md)).
+
+## Components
+
+```mermaid
+flowchart LR
+  U[Clients] --> WEB[Community web app]
+  U --> SHOP["/top-up section"]
+  WEB --> API[Route handlers and server actions]
+  SHOP --> API
+  ADMIN[Back office] --> API
+  API --> DOM[Domain contexts]
+  DOM --> DB[(MariaDB)]
+  DOM --> REDIS[(Redis)]
+  DOM --> G2B[G2Bulk]
+  DOM --> P2P[P2P rate]
+  DOM --> PAY[Custom checkout]
+  API --> SSE[SSE hub]
+```

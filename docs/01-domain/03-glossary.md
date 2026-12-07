@@ -1,8 +1,8 @@
-# 03 — Glossary
+# Glossary
 
 `Docs / 01 Domain / Glossary`
 
-Status: Defined
+Status: Decided
 
 Ubiquitous language for the platform. A term enters code only after it is defined here.
 
@@ -36,15 +36,15 @@ Ubiquitous language for the platform. A term enters code only after it is define
 
 ## Commerce
 
-The shop is one section of the platform (see [01 Overview](01-overview.md)). These
+The shop is one section of the platform (see [Overview](01-overview.md)). These
 terms define that capability.
 
 | Term | Meaning |
 | --- | --- |
 | Distributor | The upstream provider that delivers topups to us and is paid wholesale. |
-| Client | Anyone who buys from 4FuN. |
-| Client account | A registered client's record: credentials, saved preferences and order history. |
-| Gaming profile | A saved player identity on a client account: a label, a user id and a server id, reused for repeat topups. |
+| Client | The party: a person on the platform, whether they use the community, the shop, or both. |
+| Client account | A client's authentication record: email, username, password hash, avatar. It never carries preferences, permissions or social data. |
+| Gaming profile | A claim about a game account — in-game name, user id, server id — that verification can prove. It is not the social persona. |
 | Wallet | A client's balance in FuN Coins. It is shown in the account and credited by the back office. |
 | Coin (FuN Coins) | The customer's prepaid credit in the wallet. One coin is worth the coin value, initially 1 cent (0.01 USDT); the coin index moves it with distributor costs. |
 | Coin index | A dimensionless multiplier that tracks changes in distributor product costs. Coin value = index USD cents. Defined in [Pricing and markup](22-pricing-markup.md#coin-index). |
@@ -111,7 +111,7 @@ terms define that capability.
 | P2P rate | The EGP price of 1 USDT on the peer-to-peer market; the dashboard's market-rate reference. |
 | Trend window | The trend chart's selectable 7/14/30-day view (default 30), moved in whole-day steps across up to 90 days of retained history; distinct from the P2P aggregation window. |
 | Coins outstanding | The sum of all wallet coin balances; reserved at the current coin value. |
-| Pricing rule | A per-game set of reserve and profit-margin formulas plus cost bands, stored under `pricing-rules:<game>`. The draft price is computed from it. See [04 Pricing and markup](22-pricing-markup.md#pricing-rules). |
+| Pricing rule | A per-game set of reserve and profit-margin formulas plus cost bands, stored under `pricing-rules:<game>`. The draft price is computed from it. See [Pricing and markup](22-pricing-markup.md#pricing-rules). |
 | Cost band | A non-overlapping cost range in a pricing rule. The band containing the current cost supplies its reserve and level margins; otherwise the default rule applies. |
 | Linear percent formula | `basePercent + slopePerUnit × cost`. Percents use a 10,000 scale, the slope is percent per 1 USD, and the result is clamped to 0–100,000. |
 | Draft price | The live recommendation for a product × level, recomputed from the current cost and pricing rules. It is shown in the back office and is not customer-facing. |

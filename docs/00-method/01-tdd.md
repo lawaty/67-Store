@@ -2,12 +2,14 @@
 
 `Docs / 00 Method / TDD Rules`
 
+Status: Decided.
+
 The rules that govern how work is tested and how behaviour is preserved
 across change.
 
 This page states **how we test**. The measurements the tests are compared
 against live with the inputs they describe, in
-[03 Specs](../03-specs/README.md); nothing here cites a value, a count or a
+[Specs](../03-specs/README.md); nothing here cites a value, a count or a
 conclusion.
 
 ## The loop: red before green, vocabulary first

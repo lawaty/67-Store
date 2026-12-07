@@ -1,43 +1,44 @@
-# 03 — Specs
+# Specs
 
 `Docs / 03 Specs`
 
 What each deliverable must do. Status lines: `Decided`, `Building`, `Planned`,
-`Historical`.
+`Working`, `Historical`.
 
 ## Platform
 
 | Page | Delivers | Status |
 | --- | --- | --- |
-| [01 Web App](01-web-app.md) | The community web app and the `/top-up` section. | Building |
-| [02 Back Office](02-back-office.md) | Admin: pricing, orders, moderation, verification, taxonomy, coaching. | Building |
-| [03 Notifications](03-notifications.md) | In-app notifications and SSE delivery. | Planned |
-| [04 Legal and consent](04-legal-and-consent.md) | Legal pages, community conduct, checkout consent. | Building |
+| [Web App](01-web-app.md) | The community web app and the `/top-up` section. | Building |
+| [Back Office](02-back-office.md) | Admin: pricing, orders, moderation, verification, taxonomy, coaching. | Building |
+| [Notifications](03-notifications.md) | In-app notifications and SSE delivery. | Planned |
+| [Legal and consent](04-legal-and-consent.md) | Legal pages, community conduct, checkout consent. | Building |
 
 ## Community
 
 | Page | Delivers | Status |
 | --- | --- | --- |
-| [10 Profiles and identity](10-profiles-and-identity.md) | Profile creation, editing, game-account linking. | Planned |
-| [11 Feed and content](11-feed-and-content.md) | Posts, comments, reactions, feed. | Planned |
-| [12 Moderation](12-moderation.md) | Reporting, hide-first, queue, enforcement. | Planned |
-| [13 Verification](13-verification.md) | Player, account and expert verification. | Planned |
-| [14 Coaching](14-coaching.md) | Expert onboarding, course listings, enquiries. | Planned |
+| [Profiles and identity](10-profiles-and-identity.md) | Profile creation, editing, game-account linking. | Planned |
+| [Feed and content](11-feed-and-content.md) | Posts, comments, reactions, feed. | Planned |
+| [Moderation](12-moderation.md) | Reporting, hide-first, queue, enforcement. | Planned |
+| [Verification](13-verification.md) | Player, account and expert verification. | Planned |
+| [Coaching](14-coaching.md) | Expert onboarding, course listings, enquiries. | Planned |
+| [17 Graph](17-graph.md) | Follow, followers, block, mute. | Planned |
 
 ## Commerce
 
 | Page | Delivers | Status |
 | --- | --- | --- |
-| [20 Cart](20-cart.md) | Cart and checkout behaviour. | Building |
-| [21 Payments](21-payments.md) | Custom checkout and wallet coins. | Building |
-| [22 Distributor API](22-distributor-api.md) | The G2Bulk adapter contract. | Building |
-| [23 Treasury and credits](23-treasury-and-credits.md) | USDT funding, pricing and coin sales. | Building |
+| [Cart](20-cart.md) | Cart and checkout behaviour. | Building |
+| [Payments](21-payments.md) | Custom checkout and wallet coins. | Building |
+| [Distributor API](22-distributor-api.md) | The G2Bulk adapter contract. | Building |
+| [Treasury and credits](23-treasury-and-credits.md) | USDT funding, pricing and coin sales. | Building |
 
 ## Operations
 
 | Page | Delivers | Status |
 | --- | --- | --- |
-| [30 Operations runbook](30-operations-runbook.md) | Services, backups, probe, releases, scripts. | Working |
+| [Operations runbook](30-operations-runbook.md) | Services, backups, probe, releases, scripts. | Working |
 
 ## Journeys and stories
 

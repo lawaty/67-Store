@@ -1,22 +1,22 @@
-# 07 — Treasury and credits
+# Treasury and credits
 
 `Docs / 03 Specs / Treasury and credits`
 
-Status: in progress
+Status: Building
 
 ## Scope
 
-The behaviour of the treasury and credits use cases: recording funding, recording deposits, the pre-funding guard, and coin refunds. The model is defined in [05 Treasury](../01-domain/23-treasury.md) and [06 Credits](../01-domain/24-credits.md); the admin UI in [06 Back Office](02-back-office.md); the payment rails in [05 Payments](21-payments.md).
+The behaviour of the treasury and credits use cases: recording funding, recording deposits, the pre-funding guard, and coin refunds. The model is defined in [Treasury](../01-domain/23-treasury.md) and [Credits](../01-domain/24-credits.md); the admin UI in [Back Office](02-back-office.md); the payment rails in [Payments](21-payments.md).
 
 ## Use cases
 
-- Record a funding with EGP paid and USDT received — [05 Treasury](../01-domain/23-treasury.md#funding-lots)
-- Record a customer coin deposit and reject it beyond available USDT (on `/management/coins`; customer coin deposits are separate from treasury funding, not a funding lot). Deposits are recorded manually in EGP or USDT, stored as `USD`; the custom checkout handles customer payments. The coins page lists them newest first in one operations table (date, reference, client, amount paid, price, coins, EGP value, WAC) — [06 Credits](../01-domain/24-credits.md#pre-funding-rule)
-- Refund coins on a failed delivery — [05 Payments](21-payments.md)
+- Record a funding with EGP paid and USDT received — [Treasury](../01-domain/23-treasury.md#funding-lots)
+- Record a customer coin deposit and reject it beyond available USDT (on `/management/coins`; customer coin deposits are separate from treasury funding, not a funding lot). Deposits are recorded manually in EGP or USDT, stored as `USD`; the custom checkout handles customer payments. The coins page lists them newest first in one operations table (date, reference, client, amount paid, price, coins, EGP value, WAC) — [Credits](../01-domain/24-credits.md#pre-funding-rule)
+- Refund coins on a failed delivery — [Payments](21-payments.md)
 
 ## Market rate
 
-The market USDT/EGP rate comes from the P2P integration, including its history, aggregation window, and sync interval; see [03 P2P Rate Integration](../02-architecture/04-p2p-rate-integration.md).
+The market USDT/EGP rate comes from the P2P integration, including its history, aggregation window, and sync interval; see [P2P Rate Integration](../02-architecture/04-p2p-rate-integration.md).
 
 ## Pre-funding guard
 
@@ -27,15 +27,15 @@ reserved USDT = coins outstanding × coin value (cents) × 10   (milli-USDT)
 available USDT = recorded USDT − reserved USDT                (milli-USDT)
 ```
 
-Only recorded treasury USDT counts; available USDT is recorded minus reserved. A deposit that would issue more coins than available USDT is rejected: no coins are issued and no payment is taken. See [06 Credits](../01-domain/24-credits.md#pre-funding-rule).
+Only recorded treasury USDT counts; available USDT is recorded minus reserved. A deposit that would issue more coins than available USDT is rejected: no coins are issued and no payment is taken. See [Credits](../01-domain/24-credits.md#pre-funding-rule).
 
 ## Pricing guard
 
-The product price in coins is `ceil(USD sell price ÷ coin value)`, where the sell price is the synced distributor cost plus markup and the coin value comes from the coin index. At checkout the guard compares the live distributor cost with the synced cost. A drift at or below the tolerance (default 2%) is absorbed from the markup and the order proceeds at the synced price. A larger drift holds the order, charges nothing, and raises an alert. An empty or stale catalogue holds the order; it is never accepted. No product's coin price may fall below its distributor cost, and promo discounts are clamped so the price never drops under cost. See [04 Pricing and markup](../01-domain/22-pricing-markup.md).
+The product price in coins is `ceil(USD sell price ÷ coin value)`, where the sell price is the synced distributor cost plus markup and the coin value comes from the coin index. At checkout the guard compares the live distributor cost with the synced cost. A drift at or below the tolerance (default 2%) is absorbed from the markup and the order proceeds at the synced price. A larger drift holds the order, charges nothing, and raises an alert. An empty or stale catalogue holds the order; it is never accepted. No product's coin price may fall below its distributor cost, and promo discounts are clamped so the price never drops under cost. See [Pricing and markup](../01-domain/22-pricing-markup.md).
 
 ## Refunds
 
-A failed delivery re-credits the coins exactly once and consumes no USDT. The refund is written as a wallet entry keyed by the order and stamps `refundedAt` on the order, so a duplicate failure cannot credit twice. Coins are refunded only as coins. A non-coin payment is refunded through its provider, per [05 Payments](21-payments.md).
+A failed delivery re-credits the coins exactly once and consumes no USDT. The refund is written as a wallet entry keyed by the order and stamps `refundedAt` on the order, so a duplicate failure cannot credit twice. Coins are refunded only as coins. A non-coin payment is refunded through its provider, per [Payments](21-payments.md).
 
 ## Acceptance
 
@@ -54,10 +54,10 @@ A failed delivery re-credits the coins exactly once and consumes no USDT. The re
 
 ## See also
 
-- [04 Pricing and markup](../01-domain/22-pricing-markup.md)
-- [03 P2P Rate Integration](../02-architecture/04-p2p-rate-integration.md)
-- [05 Treasury](../01-domain/23-treasury.md)
-- [06 Credits](../01-domain/24-credits.md)
-- [07 Orders](../01-domain/25-orders.md)
-- [05 Payments](21-payments.md)
-- [06 Back Office](02-back-office.md)
+- [Pricing and markup](../01-domain/22-pricing-markup.md)
+- [P2P Rate Integration](../02-architecture/04-p2p-rate-integration.md)
+- [Treasury](../01-domain/23-treasury.md)
+- [Credits](../01-domain/24-credits.md)
+- [Orders](../01-domain/25-orders.md)
+- [Payments](21-payments.md)
+- [Back Office](02-back-office.md)

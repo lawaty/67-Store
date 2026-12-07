@@ -1,6 +1,8 @@
-# 05 — Deployment
+# Deployment
 
 `Docs / 02 Architecture / Deployment`
+
+Status: Building.
 
 How the web app is built, migrated, scheduled, and switched between live and sandbox.
 
@@ -56,7 +58,7 @@ All endpoints are `POST` and require `x-jobs-secret: $JOBS_SECRET`. An empty sec
 | `/api/jobs/p2p` | Wake the P2P rate reader. It calls Binance only when the P2P sync interval has expired. | Every minute |
 | `/api/jobs/expire-payments` | Mark `PENDING` payments older than 60 minutes as `EXPIRED`. | Every 5 minutes |
 
-The server starts an in-process worker loop from `src/instrumentation.ts` when the Node.js runtime boots; no cron is required. The loop calls the same tick as `POST /api/jobs/tick` every `WORKERS_TICK_INTERVAL_MS` (default 60000). Set `WORKERS_AUTOSTART=false` to disable it. The tick also prunes tracking windows older than each series' retention once an hour. `scripts/scheduler.sh` remains as a manual tick caller. The app owns the worker registry, due times, sequential execution, lease, and run history; a failed worker is scheduled again at its next interval. Existing per-job endpoints remain manual/admin entry points. See [04 — Scripts](../03-specs/30-operations-runbook.md) for behavior.
+The server starts an in-process worker loop from `src/instrumentation.ts` when the Node.js runtime boots; no cron is required. The loop calls the same tick as `POST /api/jobs/tick` every `WORKERS_TICK_INTERVAL_MS` (default 60000). Set `WORKERS_AUTOSTART=false` to disable it. The tick also prunes tracking windows older than each series' retention once an hour. `scripts/scheduler.sh` remains as a manual tick caller. The app owns the worker registry, due times, sequential execution, lease, and run history; a failed worker is scheduled again at its next interval. Existing per-job endpoints remain manual/admin entry points. See [Scripts](../03-specs/30-operations-runbook.md) for behavior.
 
 ```bash
 install -m 0755 scripts/migrate-products.sh /usr/local/bin/moba-4fun-migrate-products

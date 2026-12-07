@@ -1,4 +1,4 @@
-# 04 — Taxonomy
+# Taxonomy
 
 `Docs / 01 Domain / Taxonomy`
 

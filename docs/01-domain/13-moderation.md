@@ -1,4 +1,4 @@
-# 13 — Moderation
+# Moderation
 
 `Docs / 01 Domain / Moderation`
 

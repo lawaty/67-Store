@@ -2,7 +2,7 @@
 
 `Docs / 03 Specs / Journeys / JNY-001`
 
-Status: in progress
+Status: Building
 
 ## Actor and goal
 
@@ -47,6 +47,6 @@ A [Client](../../01-domain/03-glossary.md) acting as a guest (without a Client a
 
 ## See also
 
-- [01 Web App](../01-web-app.md)
-- [05 Payments](../21-payments.md)
-- [07 Orders](../../01-domain/25-orders.md)
+- [Web App](../01-web-app.md)
+- [Payments](../21-payments.md)
+- [Orders](../../01-domain/25-orders.md)

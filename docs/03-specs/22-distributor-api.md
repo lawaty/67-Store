@@ -1,8 +1,8 @@
-# 02 — Distributor API Integration
+# Distributor API Integration
 
 `Docs / 03 Specs / Distributor API Integration`
 
-Status: ready
+Status: Working
 
 This page is the concrete contract. It is the home for endpoint paths, payloads and statuses.
 

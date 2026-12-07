@@ -1,82 +1,45 @@
-# 01 — Architecture Overview
+# Architecture Overview
 
 `Docs / 02 Architecture / Overview`
 
-Status: draft
+Status: Building.
 
 ## Principle
 
-One domain, several surfaces. The domain and its rules are shared; the web app,
-the mobile apps and the scripts are thin front ends over it.
+One platform, several surfaces: a shared domain, with the community as the
+primary surface and the shop as one section.
+
+## What runs today
+
+- Next.js App Router with React and TypeScript, standalone Node behind PM2 and
+  OpenLiteSpeed.
+- Prisma and MariaDB; Redis for transient state.
+- The shop works against a sandbox distributor; staging runs the fake payment
+  adapter.
+- Seven social contexts are scaffolded (`profiles`, `graph`, `content`,
+  `moderation`, `verification`, `coaching`, `notifications`) with
+  published-language barrels; no social services exist yet (Phase 0→1).
 
 ## Surfaces
 
-| Surface | When | Role |
-| --- | --- | --- |
-| Web app | First | The topup website clients use. Includes the distributor API integration. |
-| Mobile apps | Later | Same domain, mobile clients. |
-| Scripts | Supporting | Operations and tooling. |
+Community web app (primary), the `/top-up` shop section, the `/management` back
+office, and the workers.
 
-## Stack
+## Contexts
 
-- Next.js (App Router) and TypeScript in one application that serves both pages and API route handlers.
-- MariaDB, the database CyberPanel already provisions. Prisma is the access layer.
-- Domain code lives in the packages directly under `src/` (`shared`, `catalogue`, `ordering`, `promos`, `accounts`, `payments`, `fulfilment`, `backoffice`, `wallet`, `jobs`, `integration/g2bulk`, `infrastructure/prisma`) and imports nothing from Next.js, Prisma or the payment SDKs. Route handlers, server actions and admin screens call into it; they hold no business rules.
-- Payments: see [05 Payments](../03-specs/21-payments.md).
+Bounded contexts live under `src/<context>` with pure domain and Prisma
+repositories. The zone matrix is enforced by `src/architecture.test.ts`; see
+[Contexts and zones](02-contexts-and-zones.md).
 
-## Level 1 — System context
+## Integrations
 
-Who uses 4FuN and what it depends on.
-
-Solid arrows are calls 4FuN makes; dotted arrows are calls the other side makes
-to it.
-
-```mermaid
-flowchart LR
-  C["Client<br/><i>buys topups</i>"]
-  O["Operator<br/><i>runs the back office</i>"]
-  S["<b>4FuN</b><br/>sells topups, follows each order"]
-  G["G2Bulk<br/><i>distributor</i>"]
-  CC["Custom checkout<br/><i>bank/wallet transfer</i>"]
-  C -->|buys topups| S
-  O -->|operates| S
-  S -->|places and tracks orders| G
-  G -.->|webhooks| S
-  S -->|creates charges| CC
-  CC -.->|confirms| S
-```
-
-## Level 2 — Containers
-
-```mermaid
-flowchart LR
-  C["Client"]
-  O["Operator"]
-  subgraph store["4FuN"]
-    WEB["<b>Web app</b><br/>Next.js, Node 20<br/><i>storefront, accounts, back office, webhooks</i>"]
-    JOB["<b>Scheduler</b><br/>systemd timer<br/><i>catalogue sync, payment recheck, order polling</i>"]
-    DB[("<b>Database</b><br/>MariaDB<br/><i>clients, catalogue, orders, payments</i>")]
-  end
-  G["G2Bulk<br/><i>distributor</i>"]
-  CC["Custom checkout<br/><i>bank/wallet transfer</i>"]
-  C --> WEB
-  O --> WEB
-  WEB --> DB
-  JOB --> DB
-  WEB -->|places orders| G
-  G -.->|webhooks| WEB
-  JOB -->|polls status| G
-  WEB -->|charges| CC
-  CC -.->|confirms| WEB
-```
+- **G2Bulk** — distributor and fulfilment; not a payment provider.
+- **P2P rate** — USDT/EGP reference rate.
+- **Custom checkout** — the platform's own payment adapter; no third-party
+  gateway.
+- **SSE** — notifications for clients and live events for admins.
+- **Workers** — in-process tick loop plus a cron safety net.
 
 ## Deployment
 
-Deployment, environment variables, migrations, job scheduling, and the live/sandbox switch are owned by [05 Deployment](07-deployment.md).
-
-## Boundaries
-
-- The distributor is an external system. It sits behind an adapter — see
-  [02 Distributor Integration](03-distributor-integration.md) and the
-  [anti-corruption rule](../00-method/02-ddd.md).
-- No surface talks to a distributor API directly.
+See [Deployment](07-deployment.md).

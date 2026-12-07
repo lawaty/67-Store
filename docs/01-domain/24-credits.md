@@ -1,15 +1,15 @@
-# 06 — Credits
+# Credits
 
 `Docs / 01 Domain / Credits`
 
-> The shop is one section of the platform (see [01 Overview](01-overview.md)).
+> The shop is one section of the platform (see [Overview](01-overview.md)).
 > This document defines the shop's capability: coins, wallets, deposits and coverage.
 
-Status: draft
+Status: Planned
 
 ## Scope
 
-Coins, the wallet, deposits and deposit rates, the pre-funding rule, coverage, the FX result, and the credit invariants. Treasury, funding lots, WAC and consumption live in [05 Treasury](23-treasury.md). The coin index and the coin's value live in [04 Pricing and markup](22-pricing-markup.md#coin-index).
+Coins, the wallet, deposits and deposit rates, the pre-funding rule, coverage, the FX result, and the credit invariants. Treasury, funding lots, WAC and consumption live in [Treasury](23-treasury.md). The coin index and the coin's value live in [Pricing and markup](22-pricing-markup.md#coin-index).
 
 ## Coin
 
@@ -64,7 +64,7 @@ A deposit records the EGP value used for the [FX result](03-glossary.md). For a 
 
 ## Links
 
-- [04 Pricing and markup](22-pricing-markup.md)
-- [05 Treasury](23-treasury.md)
-- [03 Glossary](03-glossary.md)
-- [05 Payments](../03-specs/21-payments.md)
+- [Pricing and markup](22-pricing-markup.md)
+- [Treasury](23-treasury.md)
+- [Glossary](03-glossary.md)
+- [Payments](../03-specs/21-payments.md)

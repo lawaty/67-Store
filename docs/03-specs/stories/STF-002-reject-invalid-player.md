@@ -2,7 +2,7 @@
 
 `Docs / 03 Specs / Stories / STF-002`
 
-Status: in progress
+Status: Building
 
 Actor: Client
 
@@ -11,7 +11,7 @@ As a Client, I want an invalid Player id rejected before paying so that I do not
 
 ## Rules
 - [JNY-001 — Guest buys a topup end to end](../journeys/JNY-001-guest-buys-topup-end-to-end.md)
-- [01 — Web App](../01-web-app.md)
+- [Web App](../01-web-app.md)
 
 ## Acceptance criteria
 - Given a Client enters an invalid Player id

@@ -12,14 +12,14 @@ This file is the only index. Do not re-list the tree anywhere else.
 
 | Layer | Answers | Numbering |
 | --- | --- | --- |
-| [00 Method](00-method/README.md) | how we build, test and write docs | fixed |
-| [01 Domain](01-domain/README.md) | what the platform is and its ubiquitous language | 01–09 platform · 10–19 community · 20–29 commerce |
-| [02 Architecture](02-architecture/README.md) | how the software is put together | sequential |
-| [03 Specs](03-specs/README.md) | what each deliverable must do | 01–09 platform · 10–19 community · 20–29 commerce · 30–39 operations |
+| [Method](00-method/README.md) | how we build, test and write docs | fixed |
+| [Domain](01-domain/README.md) | what the platform is and its ubiquitous language | 01–09 platform · 10–19 community · 20–29 commerce |
+| [Architecture](02-architecture/README.md) | how the software is put together | sequential |
+| [Specs](03-specs/README.md) | what each deliverable must do | 01–09 platform · 10–19 community · 20–29 commerce · 30–39 operations |
 
 Status lines: `Decided` (agreed, not necessarily built) · `Building` (code in
-progress) · `Planned` (named, not written or built) · `Historical` (no longer
-current).
+progress) · `Planned` (named, not written or built) · `Working` (implemented and
+running) · `Historical` (no longer current).
 
 ## Current state — Phase 0
 
@@ -28,8 +28,8 @@ Phase 0 — identity and bounded contexts — is in progress. The shop keeps wor
 
 - Code: seven social zones scaffolded (`profiles`, `graph`, `content`,
   `moderation`, `verification`, `coaching`, `notifications`); no services yet.
-- Canonical identity decision: [02 Identity](01-domain/02-identity.md).
-- Commerce is documented as a capability, starting at [20 Commerce](01-domain/20-commerce.md).
+- Canonical identity decision: [Identity](01-domain/02-identity.md).
+- Commerce is documented as a capability, starting at [Commerce](01-domain/20-commerce.md).
 - Production domain `moba-4fun.lol` is not live.
 
 Phase map: **0** anchor · **1** community core · **2** trust + brand inversion ·
@@ -40,9 +40,9 @@ Phase map: **0** anchor · **1** community core · **2** trust + brand inversion
 | Page | Answers |
 | --- | --- |
 | [README](00-method/README.md) | How is the method section organised? |
-| [01 TDD Rules](00-method/01-tdd.md) | How is work tested and behaviour preserved? |
-| [02 DDD Modeling Rules](00-method/02-ddd.md) | How is the domain model shaped and how may it change? |
-| [03 Documentation Rules](00-method/03-documentation.md) | How are docs written, layered and kept truthful? |
+| [TDD Rules](00-method/01-tdd.md) | How is work tested and behaviour preserved? |
+| [DDD Modeling Rules](00-method/02-ddd.md) | How is the domain model shaped and how may it change? |
+| [Documentation Rules](00-method/03-documentation.md) | How are docs written, layered and kept truthful? |
 
 ## 01 — Domain
 
@@ -54,12 +54,12 @@ Phase map: **0** anchor · **1** community core · **2** trust + brand inversion
 ## 02 — Architecture
 
 [Index](02-architecture/README.md) — 01 Overview · 02 Contexts and zones ·
-03 Distributor integration · 04 P2P rate · 05 Components · 06 Money unit ·
+03 Distributor integration · 04 P2P rate · 06 Money unit ·
 07 Deployment.
 
 ## 03 — Specs
 
-[Index](03-specs/README.md) — Platform 01–04 · Community 10–14 · Commerce 20–23 ·
+[Index](03-specs/README.md) — Platform 01–04 · Community 10–14 · 17 Graph · Commerce 20–23 ·
 Operations 30 · journeys · stories · archive.
 
 ## Payments at launch

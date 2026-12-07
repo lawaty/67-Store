@@ -2,7 +2,7 @@
 
 `Docs / 03 Specs / Stories / STF-001`
 
-Status: in progress
+Status: Building
 
 Actor: Client (guest)
 
@@ -11,8 +11,8 @@ As a Client, I want to pay for a topup through the platform's custom checkout (b
 
 ## Rules
 - [JNY-001 — Guest buys a topup end to end](../journeys/JNY-001-guest-buys-topup-end-to-end.md)
-- [05 — Payments](../21-payments.md)
-- [01 — Web App](../01-web-app.md)
+- [Payments](../21-payments.md)
+- [Web App](../01-web-app.md)
 
 ## Acceptance criteria
 - Given a Client has entered a valid Player id and chosen an available Product

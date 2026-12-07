@@ -1,4 +1,4 @@
-# 10 — Profiles and identity
+# Profiles and identity
 
 `Docs / 03 Specs / Profiles and identity`
 

@@ -1,4 +1,4 @@
-# 12 — Moderation
+# Moderation
 
 `Docs / 03 Specs / Moderation`
 

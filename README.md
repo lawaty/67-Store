@@ -15,10 +15,10 @@ Start at [`docs/README.md`](docs/README.md). It is the only index.
 
 | Section | Contents |
 | --- | --- |
-| [00 Method](docs/00-method/README.md) | TDD and DDD, and how docs are written. |
-| [01 Domain](docs/01-domain/README.md) | The platform: identity, community, commerce. |
-| [02 Architecture](docs/02-architecture/README.md) | System shape and contexts. |
-| [03 Specs](docs/03-specs/README.md) | What each deliverable must do. |
+| [Method](docs/00-method/README.md) | TDD and DDD, and how docs are written. |
+| [Domain](docs/01-domain/README.md) | The platform: identity, community, commerce. |
+| [Architecture](docs/02-architecture/README.md) | System shape and contexts. |
+| [Specs](docs/03-specs/README.md) | What each deliverable must do. |
 
 ## Status
 

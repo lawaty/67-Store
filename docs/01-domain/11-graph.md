@@ -1,4 +1,4 @@
-# 11 — Graph
+# Graph
 
 `Docs / 01 Domain / Graph`
 

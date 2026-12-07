@@ -1,8 +1,8 @@
-# 09 — Legal pages and checkout consent
+# Legal pages and checkout consent
 
 `Docs / 03 Specs / Legal pages and checkout consent`
 
-Status: in progress
+Status: Building
 
 ## Scope
 
@@ -75,7 +75,7 @@ The client never supplies the policy version or acceptance timestamp.
 
 ## Prices
 
-Prices and currencies are shown in the storefront; charging mechanics live in [05 — Payments](21-payments.md). Payments are verified through the platform's own checkout.
+Prices and currencies are shown in the storefront; charging mechanics live in [Payments](21-payments.md). Payments are verified through the platform's own checkout.
 
 ### EGP
 

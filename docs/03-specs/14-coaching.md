@@ -1,4 +1,4 @@
-# 14 — Coaching
+# Coaching
 
 `Docs / 03 Specs / Coaching`
 

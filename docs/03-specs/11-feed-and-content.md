@@ -1,4 +1,4 @@
-# 11 — Feed and content
+# Feed and content
 
 `Docs / 03 Specs / Feed and content`
 

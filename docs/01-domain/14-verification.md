@@ -1,4 +1,4 @@
-# 14 — Verification
+# Verification
 
 `Docs / 01 Domain / Verification`
 
@@ -17,7 +17,7 @@ trust signals on the platform.
 
 Every decision is a row with evidence, reviewer, timestamp and revocation. There
 is no role system; badges are derived from these rows (see
-[02 Identity](02-identity.md)).
+[Identity](02-identity.md)).
 
 ## Records
 

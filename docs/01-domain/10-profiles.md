@@ -1,4 +1,4 @@
-# 10 — Profiles
+# Profiles
 
 `Docs / 01 Domain / Profiles`
 
@@ -13,7 +13,7 @@ authentication, and it does not own the social graph.
 
 | Field | Rule |
 | --- | --- |
-| `clientId` | unique; the anchor (see [02 Identity](02-identity.md)) |
+| `clientId` | unique; the anchor (see [Identity](02-identity.md)) |
 | `handle` | unique; public slug at `/u/{handle}`; defaults to the account username |
 | `displayName` | free text, length-bounded |
 | `bio` | free text, length-bounded |

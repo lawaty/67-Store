@@ -1,4 +1,4 @@
-# 01 — Domain Overview
+# Domain Overview
 
 `Docs / 01 Domain / Overview`
 
@@ -25,8 +25,7 @@ post or follow.
 verification. They are not a separate account type.
 
 **Distributors** are suppliers to the shop section, not parties to the platform.
-The first is G2Bulk. See [02 Distributors](21-distributors.md), which moves to
-number 21 in the documentation rework.
+The first is G2Bulk. See [Distributors](21-distributors.md).
 
 ## Surfaces
 
@@ -49,9 +48,7 @@ The community is the first surface. The shop keeps working throughout the pivot.
 | Education | coaching | Phase 3 |
 | Commerce | catalogue, cart, checkout, ordering, payments, fulfilment, promos, wallet, treasury | Working |
 
-The canonical identity model is [02 Identity](02-identity.md). The context map
-that fixes how these areas may depend on each other is planned as
-`02-architecture/02-contexts-and-zones.md`.
+The canonical identity model is [Identity](02-identity.md). The context map that fixes how these areas may depend on each other is [Contexts and zones](../02-architecture/02-contexts-and-zones.md).
 
 ## The shop as a capability
 
@@ -65,8 +62,7 @@ it as commerce, not as the product:
 - [Credits](24-credits.md) — coins, wallets, deposits, coverage.
 - [Orders](25-orders.md) — the order aggregate and its financial snapshot.
 
-These move to numbers 21–25 in the documentation rework. A thin
-`20-commerce.md` will anchor them.
+These live at 20–25 and are anchored by [Commerce](20-commerce.md).
 
 ## Payments at launch
 

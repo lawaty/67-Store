@@ -1,8 +1,8 @@
-# 02 — Distributor Integration
+# Distributor Integration
 
 `Docs / 02 Architecture / Distributor Integration`
 
-Status: decided — G2Bulk
+Status: Decided — G2Bulk
 
 ## Intent
 

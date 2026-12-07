@@ -2,11 +2,13 @@
 
 `Docs / 00 Method / DDD Modeling Rules`
 
+Status: Decided.
+
 The rules that govern how the domain model is shaped and how it may change.
 
 This page states **how we model**. It does not state what the model currently
 contains: the contexts and their languages live in
-[01 Domain](../01-domain/README.md), the glossary is
+[Domain](../01-domain/README.md), the glossary is
 [there](../01-domain/03-glossary.md).
 
 ## Bounded contexts and what may cross them

@@ -2,7 +2,7 @@
 
 `Docs / 03 Specs / Stories / CRD-002`
 
-Status: in progress
+Status: Building
 
 Actor: Client buying coins
 
@@ -11,7 +11,7 @@ As a Client buying Coins, I want a Deposit rejected when it would issue more Coi
 
 ## Rules
 - [Pre-funding rule](../../01-domain/24-credits.md#pre-funding-rule)
-- [05 — Payments](../21-payments.md)
+- [Payments](../21-payments.md)
 
 ## Acceptance criteria
 - Given recorded USDT is 10,000 milli-USDT and coins outstanding are 900 at 1 cent per coin (reserved 9,000 milli-USDT)

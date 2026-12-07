@@ -1,4 +1,4 @@
-# 16 — Notifications
+# Notifications
 
 `Docs / 01 Domain / Notifications`
 

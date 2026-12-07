@@ -1,4 +1,4 @@
-# 20 — Commerce
+# Commerce
 
 `Docs / 01 Domain / Commerce`
 
@@ -24,11 +24,11 @@ treasury, and the shared accounts context.
 Distributor price in USD → sell price in EGP (cost + reserve + profit) → order
 snapshot → treasury consumption at WAC → fulfilment. Details:
 
-- [21 Distributors](21-distributors.md) — who supplies top-ups.
-- [22 Pricing and markup](22-pricing-markup.md) — how sell prices are resolved.
-- [23 Treasury](23-treasury.md) — the USDT basis behind coin sales.
-- [24 Credits](24-credits.md) — coins, wallets, deposits, coverage.
-- [25 Orders](25-orders.md) — the order aggregate and its financial snapshot.
+- [Distributors](21-distributors.md) — who supplies top-ups.
+- [Pricing and markup](22-pricing-markup.md) — how sell prices are resolved.
+- [Treasury](23-treasury.md) — the USDT basis behind coin sales.
+- [Credits](24-credits.md) — coins, wallets, deposits, coverage.
+- [Orders](25-orders.md) — the order aggregate and its financial snapshot.
 
 ## Payment
 

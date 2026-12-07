@@ -1,15 +1,15 @@
-# 05 — Treasury
+# Treasury
 
 `Docs / 01 Domain / Treasury`
 
-> The shop is one section of the platform (see [01 Overview](01-overview.md)).
+> The shop is one section of the platform (see [Overview](01-overview.md)).
 > This document defines the shop's capability: the USDT basis behind coin sales.
 
-Status: draft
+Status: Planned
 
 ## Scope
 
-The USDT the store pre-funds with the distributor, its funding lots, WAC, consumption by orders, rounding, and the per-product reserve buckets. Credit and coin issuance live in [06 Credits](24-credits.md); the order snapshot lives in [07 Orders](25-orders.md).
+The USDT the store pre-funds with the distributor, its funding lots, WAC, consumption by orders, rounding, and the per-product reserve buckets. Credit and coin issuance live in [Credits](24-credits.md); the order snapshot lives in [Orders](25-orders.md).
 
 ## Units and cost basis
 
@@ -98,7 +98,7 @@ This is the EGP cost of the coins that have been issued. It is an admin accounti
 
 ## Links
 
-- [06 Credits](24-credits.md)
-- [07 Orders](25-orders.md)
-- [03 Glossary](03-glossary.md)
-- [04 Pricing and markup](22-pricing-markup.md#draft-and-published-price)
+- [Credits](24-credits.md)
+- [Orders](25-orders.md)
+- [Glossary](03-glossary.md)
+- [Pricing and markup](22-pricing-markup.md#draft-and-published-price)

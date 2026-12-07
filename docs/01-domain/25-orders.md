@@ -1,15 +1,15 @@
-# 07 — Orders
+# Orders
 
 `Docs / 01 Domain / Orders`
 
-> The shop is one section of the platform (see [01 Overview](01-overview.md)).
+> The shop is one section of the platform (see [Overview](01-overview.md)).
 > This document defines the shop's capability: the order aggregate and its financial snapshot.
 
-Status: draft
+Status: Planned
 
 ## Scope
 
-The order as an aggregate: its fields, its lifecycle, and the financial attribution captured when it is placed. Pricing is owned by [04 Pricing and markup](22-pricing-markup.md); the cost basis by [05 Treasury](23-treasury.md).
+The order as an aggregate: its fields, its lifecycle, and the financial attribution captured when it is placed. Pricing is owned by [Pricing and markup](22-pricing-markup.md); the cost basis by [Treasury](23-treasury.md).
 
 ## Order
 
@@ -76,7 +76,7 @@ The order's sell price stays in USD milli; coins are derived from it.
 
 ## Links
 
-- [04 Pricing and markup](22-pricing-markup.md)
-- [05 Treasury](23-treasury.md)
-- [06 Credits](24-credits.md)
-- [03 Glossary](03-glossary.md)
+- [Pricing and markup](22-pricing-markup.md)
+- [Treasury](23-treasury.md)
+- [Credits](24-credits.md)
+- [Glossary](03-glossary.md)

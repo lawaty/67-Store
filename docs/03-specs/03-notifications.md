@@ -1,4 +1,4 @@
-# 03 — Notifications
+# Notifications
 
 `Docs / 03 Specs / Notifications`
 
@@ -50,3 +50,5 @@ notification is never created for content the recipient may not see.
 - The badge count matches unread notifications.
 - SSE delivers a new notification without a page reload.
 - No notification is created when the actor is blocked by the recipient.
+
+Why the platform range: notification delivery is cross-cutting infrastructure shared by every context, so its spec sits at 01–09 while its domain page stays at `16-notifications.md`.
