@@ -3,9 +3,11 @@
 # Builds in a staging copy (never into the live app/.next), swaps .next only
 # after a successful build, then restarts PM2 with backoff and health-checks.
 # On failure it restores the previous .next and restarts the old build.
+# SRC_DIR selects the build source (default: APP_DIR).
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/home/moba-4fun.drolez-apps.cloud/app}"
+SRC_DIR="${SRC_DIR:-$APP_DIR}"
 PM2_APP="${PM2_APP:-moba-4fun}"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3102}"
 HEALTH_PATHS="${HEALTH_PATHS:-/ /api/storefront}"
@@ -13,6 +15,9 @@ LOCK_FILE="${LOCK_FILE:-/tmp/moba-4fun-deploy.lock}"
 
 if [ ! -d "$APP_DIR" ]; then
   echo "APP_DIR does not exist: $APP_DIR" >&2; exit 1
+fi
+if [ ! -d "$SRC_DIR" ]; then
+  echo "SRC_DIR does not exist: $SRC_DIR" >&2; exit 1
 fi
 
 if [ -z "${PM2_HOME:-}" ]; then
@@ -79,7 +84,7 @@ rsync -a \
   --exclude '.next.*' \
   --exclude 'npm-debug.log*' \
   --exclude '.DS_Store' \
-  "$APP_DIR"/ "$STAGE"/
+  "$SRC_DIR"/ "$STAGE"/
 ln -s "$APP_DIR/node_modules" "$STAGE/node_modules"
 
 if [ -d "$APP_DIR/prisma" ]; then
