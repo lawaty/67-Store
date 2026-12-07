@@ -108,8 +108,6 @@ terms define that capability.
 | Break-even rate | The EGP-per-USDT rate at which a deposit neither gains nor loses against WAC; currently the same value as WAC. |
 | Order snapshot | The level, markup percent, coins consumed, coin value, pricing trace, and confirmed partition recorded at placement; delivery adds the reserve overflow. |
 | Custom checkout | The launch payment path: a customer transfers to the platform's bank or wallet, submits the transaction reference, and the platform matches it against transactions ingested from the operators' devices. No third-party gateway. |
-| Paymob | The payment provider that processes card and wallet payments in EGP; it hosts the payment page and confirms each payment by HMAC-signed callback. |
-| Intention | Paymob's hosted-checkout payment request; the app creates one per charge and Paymob returns a client secret that opens its payment page. |
 | P2P rate | The EGP price of 1 USDT on the peer-to-peer market; the dashboard's market-rate reference. |
 | Trend window | The trend chart's selectable 7/14/30-day view (default 30), moved in whole-day steps across up to 90 days of retained history; distinct from the P2P aggregation window. |
 | Coins outstanding | The sum of all wallet coin balances; reserved at the current coin value. |

@@ -15,7 +15,7 @@ import type {
  * the provider. EGP is card/wallet; every other checkout currency is crypto.
  */
 function providerForCurrency(currency: string): PaymentProviderName {
-  return currency === "EGP" ? "PAYMOB" : "CRYPTO"
+  return currency === "EGP" ? "CUSTOM" : "COINS"
 }
 
 export async function readCheckoutReceipt(

@@ -51,14 +51,7 @@ function nowDate(deps: CheckoutDeps): Date {
 const pendingCheckouts = new Map<string, Promise<CheckoutConfirmResult>>()
 
 function providerForMethod(method: CheckoutCartInput["method"]): PaymentProviderName {
-  switch (method) {
-    case "egp":
-      return "PAYMOB"
-    case "usdt":
-      return "CRYPTO"
-    case "coins":
-      return "COINS"
-  }
+  return method === "coins" ? "COINS" : "CUSTOM"
 }
 
 async function redeemCheckoutPromo(

@@ -41,9 +41,9 @@ function makeRepo(overrides: Partial<PaymentRepository> = {}): PaymentRepository
   }
 }
 
-function makeProvider(charge: PaymentProvider["charge"]): Record<"PAYMOB" | "CRYPTO" | "COINS", PaymentProvider> {
-  const p: PaymentProvider = { name: "PAYMOB", charge, verify: async () => "PAID" }
-  return { PAYMOB: p, CRYPTO: { ...p, name: "CRYPTO" }, COINS: { ...p, name: "COINS" } }
+function makeProvider(charge: PaymentProvider["charge"]): Record<"CUSTOM" | "COINS", PaymentProvider> {
+  const p: PaymentProvider = { name: "CUSTOM", charge, verify: async () => "PAID" }
+  return { CUSTOM: p, COINS: { ...p, name: "COINS" } }
 }
 
 describe("start-checkout-payment", () => {
@@ -60,14 +60,14 @@ describe("start-checkout-payment", () => {
       newId: () => "pay_1",
     })
 
-    const res = await start({ checkout, provider: "PAYMOB", returnUrl: "https://x/y" })
+    const res = await start({ checkout, provider: "CUSTOM", returnUrl: "https://x/y" })
 
     expect(res).toEqual({
       ok: true,
       payment: expect.objectContaining({
         id: "pay_1",
         checkoutId: "chk_1",
-        provider: "PAYMOB",
+        provider: "CUSTOM",
         providerReference: "ref_123",
         amount: money(1500, "USD"),
         status: "PENDING",
@@ -85,7 +85,7 @@ describe("start-checkout-payment", () => {
     const paid = payment({
       id: "p-paid",
       checkoutId: checkout.id,
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       providerReference: "ref-paid",
       amount: money(1500, "USD"),
       status: "PAID",
@@ -101,7 +101,7 @@ describe("start-checkout-payment", () => {
       newId: () => "pay_1",
     })
 
-    await expect(start({ checkout, provider: "PAYMOB", returnUrl: "https://x/y" })).resolves.toEqual({
+    await expect(start({ checkout, provider: "CUSTOM", returnUrl: "https://x/y" })).resolves.toEqual({
       ok: false,
       error: "already_paid",
     })
@@ -114,8 +114,8 @@ describe("start-checkout-payment", () => {
     const pending = payment({
       id: "p-pending",
       checkoutId: checkout.id,
-      provider: "PAYMOB",
-      providerReference: "fake_paymob_existing",
+      provider: "CUSTOM",
+      providerReference: "fake_custom_existing",
       amount: money(1500, "USD"),
       status: "PENDING",
     })
@@ -130,10 +130,10 @@ describe("start-checkout-payment", () => {
       newId: () => "pay_1",
     })
 
-    await expect(start({ checkout, provider: "PAYMOB", returnUrl: "https://x/y" })).resolves.toEqual({
+    await expect(start({ checkout, provider: "CUSTOM", returnUrl: "https://x/y" })).resolves.toEqual({
       ok: true,
       payment: pending,
-      redirectUrl: "/checkout/fake/fake_paymob_existing",
+      redirectUrl: "/checkout/fake/fake_custom_existing",
     })
     expect(chargeCalls).toHaveLength(0)
     expect(repo.saved).toHaveLength(0)
@@ -148,7 +148,7 @@ describe("start-checkout-payment", () => {
     })
 
     await expect(
-      start({ checkout: makeCheckout({ status: "PAID" }), provider: "PAYMOB", returnUrl: "https://x/y" }),
+      start({ checkout: makeCheckout({ status: "PAID" }), provider: "CUSTOM", returnUrl: "https://x/y" }),
     ).resolves.toEqual({ ok: false, error: "invalid_status" })
     expect(repo.saved).toHaveLength(0)
   })
@@ -162,7 +162,7 @@ describe("start-checkout-payment", () => {
     })
 
     await expect(
-      start({ checkout: makeCheckout({ totalValue: 0 }), provider: "PAYMOB", returnUrl: "https://x/y" }),
+      start({ checkout: makeCheckout({ totalValue: 0 }), provider: "CUSTOM", returnUrl: "https://x/y" }),
     ).resolves.toEqual({ ok: false, error: "invalid_total" })
     expect(repo.saved).toHaveLength(0)
   })
@@ -177,7 +177,7 @@ describe("start-checkout-payment", () => {
       newId: () => "pay_1",
     })
 
-    await expect(start({ checkout: makeCheckout(), provider: "PAYMOB", returnUrl: "https://x/y" })).resolves.toEqual({
+    await expect(start({ checkout: makeCheckout(), provider: "CUSTOM", returnUrl: "https://x/y" })).resolves.toEqual({
       ok: false,
       error: "provider_failed",
     })

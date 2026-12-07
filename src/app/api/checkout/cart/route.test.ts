@@ -20,12 +20,12 @@ vi.mock("@/api/auth", () => ({
 
 const { POST } = await import("./route")
 
-const item = product({ id: "p1", distributorId: "d1", name: "86", cost: money(10000, "USD"), game: "mlbb" })
+const item = product({ id: "p1", distributorId: "d1", name: "86", cost: money(10000, "EGP"), game: "mlbb" })
 const buyer = client("c1")
 
 const confirmedRow = (productId: string, levelKey: string, priceValue: number, costValue = 10000) => {
   const reservePercent = 1000
-  const reserveValue = sellPriceAmounts({ costValue, currency: "USD", reservePercent, profitPercent: 0 }).reserveValue
+  const reserveValue = sellPriceAmounts({ costValue, currency: "EGP", reservePercent, profitPercent: 0 }).reserveValue
   const profitValue = priceValue - costValue - reserveValue
   const profitPercent = percentFromAmount(profitValue, costValue)
   return {
@@ -33,7 +33,7 @@ const confirmedRow = (productId: string, levelKey: string, priceValue: number, c
     levelKey,
     reservePercent,
     profitPercent,
-    currency: "USD",
+    currency: "EGP",
     confirmedAt: "2026-01-01T00:00:00.000Z",
   }
 }
@@ -160,7 +160,7 @@ function post(body: unknown): Promise<Response> {
 
 const body = (overrides: Record<string, unknown> = {}) => ({
   items: [{ productId: "p1", quantity: 1 }],
-  method: "usdt",
+  method: "custom",
   profileId: "",
   userId: "1",
   serverId: "2",
@@ -186,7 +186,7 @@ describe("POST /api/checkout/cart", () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       quote: {
-        currency: "USD",
+        currency: "EGP",
         subtotalValue: 12000,
         discountValue: 0,
         totalValue: 12000,
@@ -237,7 +237,7 @@ describe("POST /api/checkout/cart", () => {
     })
     expect(startCalls).toHaveLength(1)
     expect(startCalls[0].checkout.clientId).toBe("c1")
-    expect(startCalls[0].provider).toBe("CRYPTO")
+    expect(startCalls[0].provider).toBe("CUSTOM")
     expect(startCalls[0].returnUrl).toBe(`/receipt/${result.receiptToken}`)
   })
 
@@ -251,7 +251,7 @@ describe("POST /api/checkout/cart", () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       status: "price_changed",
-      quote: expect.objectContaining({ currency: "USD", totalValue: 12000 }),
+      quote: expect.objectContaining({ currency: "EGP", totalValue: 12000 }),
     })
     expect(startCalls).toHaveLength(0)
   })

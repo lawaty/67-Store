@@ -33,7 +33,7 @@ function text(value: unknown): string {
 }
 
 function method(value: unknown): CheckoutMethod {
-  return value === "usdt" ? "usdt" : value === "coins" ? "coins" : "egp"
+  return value === "coins" ? "coins" : "custom"
 }
 
 function viewerFrom(request: Request): CheckoutViewer {

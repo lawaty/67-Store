@@ -70,29 +70,24 @@ The client never supplies the policy version or acceptance timestamp.
 - Refunds are manual, within 7 days; failed/undelivered/duplicate orders only; none after successful delivery or a wrong player ID.
 - Delivery: digital goods, target 15 minutes.
 - Governing law: Egypt. No statute numbers, no named data-protection law or authority. Privacy references "applicable data-protection law in Egypt" and a complaint to "the competent Egyptian authority where applicable".
-- Processors: Paymob (payments), G2Bulk (fulfilment) and the hosting provider.
+- Processors: G2Bulk (fulfilment) and the hosting provider. Payments are verified through the platform's own checkout; card data is never handled.
 - Cookies: `locale`, `theme`, `preferred-method` and the session cookie; no analytics or advertising cookies.
 
 ## Prices
 
-Prices and currencies are shown in the storefront; charging mechanics live in [05 — Payments](05-payments.md).
+Prices and currencies are shown in the storefront; charging mechanics live in [05 — Payments](05-payments.md). Payments are verified through the platform's own checkout.
 
 ### EGP
 
-The charged price for Paymob is shown and charged in Egyptian pounds (EGP).
-
-### USDT
-
-A USDT equivalent is displayed at the rate shown at the moment of payment and is used for crypto rails when enabled.
+The charged price for the custom checkout (bank transfer) is shown and charged in Egyptian pounds (EGP).
 
 ### FuN Coins
 
 A customer can pay from their FuN Coins wallet balance.
 
-The checkout amount at the moment of payment applies; USDT and FuN Coins values are calculated at the rate shown then and can change between visits.
+The checkout amount at the moment of payment applies; the FuN Coins value is calculated at the rate shown then and can change between visits.
 
 ## Boundaries and follow-ups
 
 - No automatic payment-expiry job yet.
 - Consent copy hardcodes the 7-day, 15-minute and 24-hour figures as prose while `LEGAL_FACTS` holds the same numbers, so changing one requires changing both.
-- Customer-facing labels and the storefront method slug both read `paymob`; `INSTAPAY` survives only as the legacy Prisma `PaymentProvider` value for historical rows.

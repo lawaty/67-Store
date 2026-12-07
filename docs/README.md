@@ -108,6 +108,5 @@ Planned operations and archive moves: `30-operations-runbook`;
 
 Custom checkout, not a third-party gateway: the customer transfers to the
 platform's bank or wallet, submits the reference, and the platform matches it
-against ingested transactions (planned service). Paymob remains in the current
-build but is not the launch path. Refunds are manual at launch; markup and EGP
+against ingested transactions (planned service). The former third-party gateway has been removed; the provider port remains and the platform's own adapter is the only payment provider beyond wallet coins. Refunds are manual at launch; markup and EGP
 conversion are dashboard configuration.

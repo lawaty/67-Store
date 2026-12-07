@@ -31,7 +31,7 @@ export function GatewaySettingsForm({
           <input type="checkbox" name="card" defaultChecked={card} className="mt-1" />
           <span>
             <span className="block font-medium text-ink">البطاقات</span>
-            <span className="hint">مدفوعات البطاقات عبر Paymob</span>
+            <span className="hint">مدفوعات البطاقات عبر Custom checkout</span>
           </span>
         </label>
 
@@ -39,7 +39,7 @@ export function GatewaySettingsForm({
           <input type="checkbox" name="wallet" defaultChecked={wallet} className="mt-1" />
           <span>
             <span className="block font-medium text-ink">المحافظ</span>
-            <span className="hint">المحافظ المحمولة عبر Paymob</span>
+            <span className="hint">المحافظ المحمولة عبر Custom checkout</span>
           </span>
         </label>
 

@@ -24,13 +24,11 @@ export default async function Page() {
   const preferred = await readPreferredMethod()
   const method = preferred ?? defaultMethod
   const currency = t(locale, "common.currency")
-  const paymobEnabled = gateways.card || gateways.wallet
+  const customEnabled = gateways.card || gateways.wallet
   const coinsEnabled = gateways.coins
-  const cryptoEnabled = gateways.crypto
   const offeredMethodIds = [
-    ...(paymobEnabled ? ["paymob" as const] : []),
+    ...(customEnabled ? ["custom" as const] : []),
     ...(coinsEnabled ? ["coins" as const] : []),
-    ...(cryptoEnabled ? ["crypto" as const] : []),
   ]
   const selectedMethod = offeredMethodIds.includes(method) ? method : (offeredMethodIds[0] ?? method)
 

@@ -1,3 +1,4 @@
+"use client"
 import Link from "next/link"
 import type { ProductReserveSummaryDto } from "@/api/contracts"
 import { DataTable, type DataTableColumn } from "@/app/management/data-table"

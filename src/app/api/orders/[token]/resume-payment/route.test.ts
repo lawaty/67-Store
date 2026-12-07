@@ -37,15 +37,15 @@ beforeEach(() => {
 })
 
 describe("POST /api/orders/[token]/resume-payment", () => {
-  it("returns 200 with the use-case result for { method: 'egp' }", async () => {
-    const response = await postResume("t1", { method: "egp" })
+  it("returns 200 with the use-case result for { method: 'custom' }", async () => {
+    const response = await postResume("t1", { method: "custom" })
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({ ok: true, redirectUrl: "/order/t1" })
     expect(resumeOrderPaymentMock).toHaveBeenCalledWith(
       expect.objectContaining({}),
       "t1",
-      "egp",
+      "custom",
       expect.objectContaining({ session: null, newId: expect.any(Function) }),
     )
   })
@@ -67,13 +67,13 @@ describe("POST /api/orders/[token]/resume-payment", () => {
     await expect(invalid.json()).resolves.toEqual({ error: "bad_request" })
   })
 
-  it("defaults omitted method to 'egp'", async () => {
+  it("defaults omitted method to 'custom'", async () => {
     await postResume("t1", {})
 
     expect(resumeOrderPaymentMock).toHaveBeenCalledWith(
       expect.objectContaining({}),
       "t1",
-      "egp",
+      "custom",
       expect.any(Object),
     )
   })

@@ -7,9 +7,8 @@ import { t } from "@/i18n/dictionary"
 import type { Locale } from "@/i18n/locale"
 import { topupPath, type UrlMethod } from "@/app/urls"
 
-const METHODS: ReadonlyArray<{ readonly slug: UrlMethod; readonly icon: IconName; readonly labelKey: "topup.methodInstapay" | "topup.methodCrypto" | "topup.methodCoins" }> = [
-  { slug: "paymob", icon: "card", labelKey: "topup.methodInstapay" },
-  { slug: "crypto", icon: "crypto", labelKey: "topup.methodCrypto" },
+const METHODS: ReadonlyArray<{ readonly slug: UrlMethod; readonly icon: IconName; readonly labelKey: "topup.methodInstapay" | "topup.methodCoins" }> = [
+  { slug: "custom", icon: "card", labelKey: "topup.methodInstapay" },
   { slug: "coins", icon: "coins", labelKey: "topup.methodCoins" },
 ]
 
@@ -31,13 +30,12 @@ export function MethodTabs({
   method: UrlMethod
   gateways?: MethodTabsGateways
 }) {
-  const paymobEnabled = gateways === undefined ? true : gateways.card === true || gateways.wallet === true
+  const customEnabled = gateways === undefined ? true : gateways.card === true || gateways.wallet === true
   const coinsEnabled = gateways === undefined ? true : gateways.coins === true
-  const cryptoEnabled = gateways === undefined ? false : gateways.crypto === true
   const offered = METHODS.filter((item) => {
-    if (item.slug === "paymob") return paymobEnabled
+    if (item.slug === "custom") return customEnabled
     if (item.slug === "coins") return coinsEnabled
-    return cryptoEnabled
+    return false
   })
 
   return (

@@ -29,7 +29,7 @@ describe("cartLineViews", () => {
     const lines = cartLineViews(
       cart([{ productId: "p1", quantity: 3 }]),
       [product({ id: "p1", name: "86 Diamonds", price: { value: 12000, currency: "USD" } })],
-      "paymob",
+      "custom",
     )
 
     expect(lines).toEqual([
@@ -41,13 +41,13 @@ describe("cartLineViews", () => {
         lineTotal: { value: 36000, currency: "USD" },
         buyable: true,
         unavailableReason: null,
-        href: "/mlbb/86-diamonds/paymob",
+        href: "/mlbb/86-diamonds/custom",
       },
     ])
   })
 
   it("marks missing products inactive with null pricing and no href", () => {
-    const lines = cartLineViews(cart([{ productId: "missing", quantity: 1 }]), [], "crypto")
+    const lines = cartLineViews(cart([{ productId: "missing", quantity: 1 }]), [], "custom")
 
     expect(lines[0]).toEqual({
       productId: "missing",

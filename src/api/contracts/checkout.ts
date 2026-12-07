@@ -26,7 +26,7 @@ export type CheckoutResultDto =
 
 export type CheckoutRequestDto = {
   readonly productId: string
-  readonly method: "egp" | "usdt" | "coins"
+  readonly method: "custom" | "coins"
   readonly profileId: string
   readonly userId: string
   readonly serverId: string

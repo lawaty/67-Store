@@ -27,13 +27,11 @@ export default async function Page() {
   const method = preferred ?? defaultMethod
   const best = bestValueDiamond(diamonds)
   const currency = t(locale, "common.currency")
-  const paymobEnabled = gateways.card || gateways.wallet
+  const customEnabled = gateways.card || gateways.wallet
   const coinsEnabled = gateways.coins
-  const cryptoEnabled = gateways.crypto
   const offeredMethodIds = [
-    ...(paymobEnabled ? ["paymob" as const] : []),
+    ...(customEnabled ? ["custom" as const] : []),
     ...(coinsEnabled ? ["coins" as const] : []),
-    ...(cryptoEnabled ? ["crypto" as const] : []),
   ]
   const selectedMethod = offeredMethodIds.includes(method) ? method : (offeredMethodIds[0] ?? method)
 
@@ -45,9 +43,8 @@ export default async function Page() {
     const directPayAvailable = product.buyable && product.directPayAvailable
     const coinsAvailable = methodAvailable(product, "coins", signedIn)
     const anyAvailable =
-      (paymobEnabled && methodAvailable(product, "paymob", signedIn)) ||
-      (coinsEnabled && coinsAvailable) ||
-      (cryptoEnabled && methodAvailable(product, "crypto", signedIn))
+      (customEnabled && methodAvailable(product, "custom", signedIn)) ||
+      (coinsEnabled && coinsAvailable)
     const unavailableText = !directPayAvailable
       ? product.unavailableReason === "insufficient_funds" && product.fundingGapValue > 0
         ? t(locale, "home.fundingGap", { amount: formatMinor(product.fundingGapValue, "USD") })
@@ -58,15 +55,14 @@ export default async function Page() {
         ? t(locale, "topup.coinsGap", { amount: String(product.coinsGap) })
         : t(locale, "home.unavailableUnknown")
       : undefined
-    const egp = priceFor(product, "paymob", currency)
+    const egp = priceFor(product, "custom", currency)
     const coins = priceFor(product, "coins", currency)
-    const crypto = priceFor(product, "crypto", currency)
     const methods: ProductMethodOption[] = []
-    if (paymobEnabled) {
+    if (customEnabled) {
       methods.push({
-        id: "paymob",
+        id: "custom",
         label: t(locale, "home.methodInstapay"),
-        href: topupPath(product.name, "paymob"),
+        href: topupPath(product.name, "custom"),
         price: egp.price,
         disabled: !directPayAvailable,
         reason: unavailableText,
@@ -84,18 +80,6 @@ export default async function Page() {
         reason: coinsText,
       })
     }
-    if (cryptoEnabled) {
-      methods.push({
-        id: "crypto",
-        label: t(locale, "home.methodCrypto"),
-        href: topupPath(product.name, "crypto"),
-        price: crypto.price,
-        disabled: !directPayAvailable,
-        reason: unavailableText,
-        fundingGapValue: directPayAvailable ? undefined : product.fundingGapValue,
-      })
-    }
-
     return (
       <li className={`card relative overflow-hidden ${isBest ? "border-ember/40" : ""}`} key={product.id}>
         {isBest ? <span aria-hidden className="ember-seam absolute inset-y-0 start-0 w-1" /> : null}

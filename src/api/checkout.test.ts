@@ -48,7 +48,7 @@ const created = order({
 
 const input: CheckoutInput = {
   productId: "p1",
-  method: "egp",
+  method: "custom",
   profileId: "",
   userId: "1",
   serverId: "2",
@@ -144,7 +144,7 @@ function fakeContainer(overrides: Partial<Container> = {}): Container {
     wallets: { debit: async () => true, credit: async () => ({ clientId: "c1", coinBalance: 0 }), getOrCreate: async () => ({ clientId: "c1", coinBalance: 0 }), listEntries: async () => [], findEntryByReference: async () => null, reverseDebit: async () => {}, debitOnce: async () => "debited" as const, creditOnce: async () => "credited" as const },
     payments: { save: async () => {}, saveIfAbsent: async () => true, findByProviderReference: async () => null, findByOrderId: async () => [], findByCheckoutId: async () => null, markStatus: async () => {} },
     productReserves: { totalBalance: async () => 0 },
-    startPayment: async (args: { order: Order; provider: "PAYMOB" | "CRYPTO" | "COINS"; returnUrl: string }) => ({ payment: payment({ id: "pay", orderId: args.order.id, provider: args.provider as any, providerReference: "ref", amount: args.order.price, status: "PENDING" }), redirectUrl: "/checkout/fake/ref" }),
+    startPayment: async (args: { order: Order; provider: "CUSTOM" | "CUSTOM" | "COINS"; returnUrl: string }) => ({ payment: payment({ id: "pay", orderId: args.order.id, provider: args.provider as any, providerReference: "ref", amount: args.order.price, status: "PENDING" }), redirectUrl: "/checkout/fake/ref" }),
     confirmPayment: async () => null,
     fulfilOrder: async (value: Order) => value,
     syncCatalogue: async () => ({ synced: 0, deactivated: 0 }),
@@ -319,19 +319,12 @@ describe("checkout", () => {
     consoleError.mockRestore()
   })
 
-  it("starts an PAYMOB payment for the egp method", async () => {
-    const startPayment = vi.fn(async (args: { order: Order; provider: string; returnUrl: string }) => ({ payment: payment({ id: "pay", orderId: args.order.id, provider: "PAYMOB", providerReference: "ref", amount: args.order.price, status: "PENDING" }), redirectUrl: "/checkout/fake/ref" }))
+  it("starts a CUSTOM payment for the custom method", async () => {
+    const startPayment = vi.fn(async (args: { order: Order; provider: string; returnUrl: string }) => ({ payment: payment({ id: "pay", orderId: args.order.id, provider: "CUSTOM", providerReference: "ref", amount: args.order.price, status: "PENDING" }), redirectUrl: "/checkout/fake/ref" }))
     const container = fakeContainer({ startPayment: startPayment as never })
     const result = await checkout(container, guest, input, deps)
     expect(result).toEqual({ ok: true, redirectUrl: "/checkout/fake/ref" })
-    expect(startPayment).toHaveBeenCalledWith(expect.objectContaining({ provider: "PAYMOB", returnUrl: "/order/t1" }))
-  })
-
-  it("starts a CRYPTO payment for the usdt method", async () => {
-    const startPayment = vi.fn(async (args: { order: Order; provider: string; returnUrl: string }) => ({ payment: payment({ id: "pay", orderId: args.order.id, provider: "CRYPTO", providerReference: "ref", amount: args.order.price, status: "PENDING" }), redirectUrl: "/checkout/fake/ref" }))
-    const container = fakeContainer({ startPayment: startPayment as never })
-    await checkout(container, guest, { ...input, method: "usdt" }, deps)
-    expect(startPayment).toHaveBeenCalledWith(expect.objectContaining({ provider: "CRYPTO" }))
+    expect(startPayment).toHaveBeenCalledWith(expect.objectContaining({ provider: "CUSTOM", returnUrl: "/order/t1" }))
   })
 
   it("rejects coins checkout when coins gateway is disabled and does not debit", async () => {
@@ -343,12 +336,7 @@ describe("checkout", () => {
     expect(save).not.toHaveBeenCalled()
   })
 
-  it("rejects usdt checkout when crypto gateway is disabled and does not start payment", async () => {
-    const startPayment = vi.fn(async () => ({ payment: {} as never, redirectUrl: "/x" }))
-    const container = fakeContainer({ gatewaySettings: async () => ({ card: true, wallet: true, crypto: false, coins: true, fulfilmentEnabled: true }), startPayment: startPayment as never })
-    expect(await checkout(container, guest, { ...input, method: "usdt" }, deps)).toEqual({ ok: false, error: "payment" })
-    expect(startPayment).not.toHaveBeenCalled()
-  })
+
 
   it("returns payment error and creates no order when provider is unavailable", async () => {
     const placeOrder = vi.fn(async () => ({ order: created, promoError: null as null }))
@@ -422,7 +410,7 @@ describe("checkout", () => {
     const startPayment = vi.fn(async () => ({ payment: {} as never, redirectUrl: "/x" }))
     const save = vi.fn(async () => {})
     const container = fakeContainer({ distributor: { checkPlayer, placeOrder: async () => ({ distributorOrderId: "d1", status: "PENDING" }), getOrder: async () => ({ distributorOrderId: "d1", status: "COMPLETED" }), getBalance: vi.fn(async () => ({ balanceValue: 999999990})) }, treasury: { snapshot: async () => ({ usdtValue: 1000, basisEgpValue: 0, wacEgpValue: 0 }) } as unknown as Container["treasury"], placeOrder: placeOrder as never, wallets: { debit: async () => true, credit: async () => ({ clientId: "c1", coinBalance: 0 }), getOrCreate: async () => ({ clientId: "c1", coinBalance: 0 }), listEntries: async () => [], findEntryByReference: async () => null, reverseDebit: async () => {}, debitOnce, creditOnce: async () => "credited" as const }, payments: { save, saveIfAbsent: async () => true, findByProviderReference: async () => null, findByOrderId: async () => [], findByCheckoutId: async () => null, markStatus: async () => {} }, startPayment: startPayment as never })
-    expect(await checkout(container, member, { ...input, method: "egp" }, deps)).toEqual({ ok: false, error: "unavailable" })
+    expect(await checkout(container, member, { ...input, method: "custom" }, deps)).toEqual({ ok: false, error: "unavailable" })
     expect(checkPlayer).not.toHaveBeenCalled()
     expect(placeOrder).not.toHaveBeenCalled()
     expect(debitOnce).not.toHaveBeenCalled()
@@ -435,7 +423,7 @@ describe("checkout", () => {
     const placeOrder = vi.fn(async () => ({ order: created, promoError: null as null }))
     const startPayment = vi.fn(async () => ({ payment: {} as never, redirectUrl: "/x" }))
     const container = fakeContainer({ distributor: { checkPlayer, placeOrder: async () => ({ distributorOrderId: "d1", status: "PENDING" }), getOrder: async () => ({ distributorOrderId: "d1", status: "COMPLETED" }), getBalance: async () => ({ balanceValue: 999999990}) }, treasury: { snapshot: async () => ({ usdtValue: 150000, basisEgpValue: 0, wacEgpValue: 0 }) } as unknown as Container["treasury"], coinSupply: { totalCoins: async () => 14500 }, placeOrder: placeOrder as never, startPayment: startPayment as never })
-    expect(await checkout(container, guest, { ...input, method: "egp" }, deps)).toEqual({ ok: false, error: "unavailable" })
+    expect(await checkout(container, guest, { ...input, method: "custom" }, deps)).toEqual({ ok: false, error: "unavailable" })
     expect(checkPlayer).not.toHaveBeenCalled()
     expect(placeOrder).not.toHaveBeenCalled()
     expect(startPayment).not.toHaveBeenCalled()
@@ -457,7 +445,7 @@ describe("checkout", () => {
       placeOrder: placeOrder as never,
       startPayment: startPayment as never,
     })
-    expect(await checkout(container, guest, { ...input, method: "egp" }, deps)).toEqual({ ok: false, error: "unavailable" })
+    expect(await checkout(container, guest, { ...input, method: "custom" }, deps)).toEqual({ ok: false, error: "unavailable" })
     expect(checkPlayer).not.toHaveBeenCalled()
     expect(placeOrder).not.toHaveBeenCalled()
     expect(startPayment).not.toHaveBeenCalled()
@@ -474,9 +462,9 @@ describe("checkout", () => {
 
   it("allows affordable direct-pay checkout using available treasury, not live balance", async () => {
     const getBalance = vi.fn(async () => ({ balanceValue: 0}))
-    const startPayment = vi.fn(async (args: { order: Order; provider: string; returnUrl: string }) => ({ payment: payment({ id: "pay", orderId: args.order.id, provider: "PAYMOB", providerReference: "ref", amount: args.order.price, status: "PENDING" }), redirectUrl: "/checkout/fake/ref" }))
+    const startPayment = vi.fn(async (args: { order: Order; provider: string; returnUrl: string }) => ({ payment: payment({ id: "pay", orderId: args.order.id, provider: "CUSTOM", providerReference: "ref", amount: args.order.price, status: "PENDING" }), redirectUrl: "/checkout/fake/ref" }))
     const container = fakeContainer({ distributor: { checkPlayer: async () => ({ valid: true, name: "Player" }), placeOrder: async () => ({ distributorOrderId: "d1", status: "PENDING" }), getOrder: async () => ({ distributorOrderId: "d1", status: "COMPLETED" }), getBalance }, treasury: { snapshot: async () => ({ usdtValue: 100000, basisEgpValue: 0, wacEgpValue: 0 }) } as unknown as Container["treasury"], startPayment: startPayment as never })
-    expect(await checkout(container, guest, { ...input, method: "egp" }, deps)).toEqual({ ok: true, redirectUrl: "/checkout/fake/ref" })
+    expect(await checkout(container, guest, { ...input, method: "custom" }, deps)).toEqual({ ok: true, redirectUrl: "/checkout/fake/ref" })
     expect(startPayment).toHaveBeenCalledTimes(1)
   })
 

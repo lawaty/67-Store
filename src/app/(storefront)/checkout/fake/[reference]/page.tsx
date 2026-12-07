@@ -36,13 +36,11 @@ export default async function Page({
       throw error
     })
 
-  const providerIcon: IconName = payment.provider === "PAYMOB" ? "card" : payment.provider === "CRYPTO" ? "crypto" : "coins"
+  const providerIcon: IconName = payment.provider === "CUSTOM" ? "card" : "coins"
   const providerLabel =
-    payment.provider === "PAYMOB"
+    payment.provider === "CUSTOM"
       ? t(locale, "account.instapay")
-      : payment.provider === "CRYPTO"
-        ? t(locale, "account.crypto")
-        : t(locale, "account.coins")
+      : t(locale, "account.coins")
   const amount = formatMinor(payment.amount.value, payment.amount.currency)
 
   return (

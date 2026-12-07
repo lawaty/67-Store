@@ -22,7 +22,7 @@ Milli-USDT keeps its meaning (1 USDT = 1000 milli-USDT). The system assumes 1 US
 
 ## Where ISO minor survives
 
-ISO minor survives only at external edges and presentation: Paymob charges and reports EGP cents; Binance P2P publishes EGP prices; display formatting converts milli to ISO minor and rounds. Rounding to the currency's ISO minor is a presentation/edge concern, never a storage concern.
+ISO minor survives only at external edges and presentation: bank transfers and receipts report EGP; Binance P2P publishes EGP prices; display formatting converts milli to ISO minor and rounds. Rounding to the currency's ISO minor is a presentation/edge concern, never a storage concern.
 
 Price granularity is a pricing rule, not a unit rule: the pricing chain still rounds a computed price up to the next ISO minor, so recommended and confirmed prices are multiples of 10 milli and a charged amount is a whole ISO minor. Removing that rule is a separate pricing decision, not part of this one.
 

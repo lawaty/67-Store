@@ -25,7 +25,7 @@ const created = order({
 
 const input: CheckoutInput = {
   productId: "p1",
-  method: "egp",
+  method: "custom",
   profileId: "",
   userId: "1",
   serverId: "2",
@@ -75,11 +75,11 @@ describe("checkout-line helpers", () => {
     const result = await resolveCheckoutContext(fakeContainer(), member, input, { newId: () => "id", now: () => now })
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.context.method).toBe("egp")
+    expect(result.context.method).toBe("custom")
     expect(result.context.session).toEqual(member)
     expect(result.context.termsVersion).toBe(POLICY_VERSION)
     expect(result.context.termsAcceptedAt).toBe(now.toISOString())
-    expect(result.context.provider).toBe("PAYMOB")
+    expect(result.context.provider).toBe("CUSTOM")
   })
 
   it("priceCheckoutLine returns placeOrder inputs on success", async () => {

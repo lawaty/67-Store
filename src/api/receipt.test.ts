@@ -88,20 +88,20 @@ describe("readCheckoutReceipt", () => {
 })
 
 describe("startCheckoutReceiptPayment", () => {
-  it("starts Paymob for an EGP checkout and returns the provider redirect", async () => {
+  it("starts custom provider for an EGP checkout and returns the provider redirect", async () => {
     const awaiting = { ...checkout, status: "AWAITING_PAYMENT" as const }
     const c = container({ checkouts: { findByToken: vi.fn(async () => awaiting) } })
     const result = await startCheckoutReceiptPayment(c, "receipt-token-123")
 
     expect(c.startCheckoutPayment).toHaveBeenCalledWith({
       checkout: awaiting,
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       returnUrl: "/receipt/receipt-token-123",
     })
     expect(result).toEqual({ ok: true, redirectUrl: "/checkout/fake/ref" })
   })
 
-  it("starts Crypto for a USDT checkout", async () => {
+  it("starts custom provider for a USDT checkout (single provider now)", async () => {
     const c = container({
       checkouts: {
         findByToken: vi.fn(async () => ({
@@ -115,7 +115,7 @@ describe("startCheckoutReceiptPayment", () => {
     await startCheckoutReceiptPayment(c, "receipt-token-123")
 
     expect(c.startCheckoutPayment).toHaveBeenCalledWith(
-      expect.objectContaining({ provider: "CRYPTO" }),
+      expect.objectContaining({ provider: "COINS" }),
     )
   })
 

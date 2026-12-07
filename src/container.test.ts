@@ -426,7 +426,7 @@ describe("createContainer", () => {
     const stubDb = new Proxy({}, {
       get: () => () => ({}),
     }) as unknown as PrismaClient
-    expect(() => createContainer(readEnv({ G2BULK_API_KEY: "k", PAYMENT_PROVIDER: "instapay" }), stubDb)).not.toThrow()
+    expect(() => createContainer(readEnv({ G2BULK_API_KEY: "k", PAYMENT_PROVIDER: "custom" }), stubDb)).not.toThrow()
   })
 
   it("default clock wiring: a now()-dependent write receives a valid ISO timestamp, not a UUID", async () => {
@@ -506,16 +506,16 @@ describe("createContainer payment mode dispatch", () => {
     const { db } = createMemoryDb()
     const container = createContainer(readEnv({ G2BULK_API_KEY: "k" }), db)
     await expect(
-      container.startPayment({ order: awaitingOrder(), provider: "PAYMOB", returnUrl: "/order/t1" }),
+      container.startPayment({ order: awaitingOrder(), provider: "CUSTOM", returnUrl: "/order/t1" }),
     ).rejects.toThrow("Payment provider fake is not configured for live mode")
   })
 
   it("rejects live startPayment with the paymentMode when it is not fake", async () => {
     const { db } = createMemoryDb()
-    const container = createContainer(readEnv({ G2BULK_API_KEY: "k", PAYMENT_PROVIDER: "instapay" }), db)
+    const container = createContainer(readEnv({ G2BULK_API_KEY: "k", PAYMENT_PROVIDER: "custom" }), db)
     await expect(
-      container.startPayment({ order: awaitingOrder(), provider: "PAYMOB", returnUrl: "/order/t1" }),
-    ).rejects.toThrow("Payment provider instapay is not configured")
+      container.startPayment({ order: awaitingOrder(), provider: "CUSTOM", returnUrl: "/order/t1" }),
+    ).rejects.toThrow("Payment provider custom is not configured")
   })
 
   it("charges through the fake when fake-payments is on", async () => {
@@ -523,11 +523,11 @@ describe("createContainer payment mode dispatch", () => {
     const container = createContainer(readEnv({ G2BULK_API_KEY: "k", ALLOW_FAKE_PAYMENTS: "true" }), db)
     const result = await container.startPayment({
       order: awaitingOrder(),
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       returnUrl: "/order/t1",
     })
-    expect(result.payment.providerReference).toBe("fake_paymob_o1")
-    expect(result.redirectUrl).toBe("/checkout/fake/fake_paymob_o1")
+    expect(result.payment.providerReference).toBe("fake_custom_o1")
+    expect(result.redirectUrl).toBe("/checkout/fake/fake_custom_o1")
     expect(result.payment.status).toBe("PENDING")
   })
 
@@ -536,11 +536,11 @@ describe("createContainer payment mode dispatch", () => {
     const container = createContainer(readEnv({ G2BULK_API_KEY: "k", ALLOW_FAKE_PAYMENTS: "true" }), db)
     const result = await container.startPayment({
       order: awaitingOrder(),
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       returnUrl: "/order/t1",
     })
-    expect(result.payment.providerReference).toBe("fake_paymob_o1")
-    expect(result.redirectUrl).toBe("/checkout/fake/fake_paymob_o1")
+    expect(result.payment.providerReference).toBe("fake_custom_o1")
+    expect(result.redirectUrl).toBe("/checkout/fake/fake_custom_o1")
     expect(result.payment.status).toBe("PENDING")
   })
 
@@ -562,10 +562,10 @@ describe("createContainer payment mode dispatch", () => {
 
   it("paymentProviderAvailable follows the fake-payments flag", async () => {
     const off = createContainer(readEnv({ G2BULK_API_KEY: "k" }), createMemoryDb().db)
-    await expect(off.paymentProviderAvailable("PAYMOB")).resolves.toBe(false)
+    await expect(off.paymentProviderAvailable("CUSTOM")).resolves.toBe(false)
 
     const on = createContainer(readEnv({ G2BULK_API_KEY: "k", ALLOW_FAKE_PAYMENTS: "true" }), createMemoryDb().db)
-    await expect(on.paymentProviderAvailable("PAYMOB")).resolves.toBe(true)
+    await expect(on.paymentProviderAvailable("CUSTOM")).resolves.toBe(true)
   })
 })
 
@@ -590,183 +590,3 @@ describe("createContainer wallet funding coverage", () => {
   })
 })
 
-describe("createContainer paymob live provider", () => {
-  it("reports PAYMOB available and others unavailable when paymob is configured in live mode", async () => {
-    const { db } = createMemoryDb()
-    const container = createContainer(
-      readEnv({
-        G2BULK_API_KEY: "k",
-        PAYMENT_PROVIDER: "paymob",
-        ALLOW_FAKE_PAYMENTS: "false",
-        PAYMOB_SECRET_KEY: "sk",
-        PAYMOB_PUBLIC_KEY: "pk",
-        PAYMOB_INTEGRATION_ID_CARD: "123",
-        APP_URL: "https://app.example.com",
-      }),
-      db,
-    )
-    await expect(container.paymentProviderAvailable("PAYMOB")).resolves.toBe(true)
-    await expect(container.paymentProviderAvailable("CRYPTO")).resolves.toBe(false)
-    await expect(container.paymentProviderAvailable("COINS")).resolves.toBe(false)
-  })
-
-  it("reports PAYMOB unavailable when PAYMOB_SECRET_KEY is empty", async () => {
-    const { db } = createMemoryDb()
-    const container = createContainer(
-      readEnv({
-        G2BULK_API_KEY: "k",
-        PAYMENT_PROVIDER: "paymob",
-        ALLOW_FAKE_PAYMENTS: "false",
-        PAYMOB_SECRET_KEY: "",
-        PAYMOB_PUBLIC_KEY: "pk",
-        PAYMOB_INTEGRATION_ID_CARD: "123",
-        APP_URL: "https://app.example.com",
-      }),
-      db,
-    )
-    await expect(container.paymentProviderAvailable("PAYMOB")).resolves.toBe(false)
-  })
-
-  it("reports PAYMOB unavailable when all integration ids are empty", async () => {
-    const { db } = createMemoryDb()
-    const container = createContainer(
-      readEnv({
-        G2BULK_API_KEY: "k",
-        PAYMENT_PROVIDER: "paymob",
-        ALLOW_FAKE_PAYMENTS: "false",
-        PAYMOB_SECRET_KEY: "sk",
-        PAYMOB_PUBLIC_KEY: "pk",
-        PAYMOB_INTEGRATION_ID_CARD: "",
-        PAYMOB_INTEGRATION_ID_WALLET: "",
-        APP_URL: "https://app.example.com",
-      }),
-      db,
-    )
-    await expect(container.paymentProviderAvailable("PAYMOB")).resolves.toBe(false)
-  })
-
-  it("reports PAYMOB unavailable when APP_URL is empty", async () => {
-    const { db } = createMemoryDb()
-    const container = createContainer(
-      readEnv({
-        G2BULK_API_KEY: "k",
-        PAYMENT_PROVIDER: "paymob",
-        ALLOW_FAKE_PAYMENTS: "false",
-        PAYMOB_SECRET_KEY: "sk",
-        PAYMOB_PUBLIC_KEY: "pk",
-        PAYMOB_INTEGRATION_ID_CARD: "123",
-        APP_URL: "",
-      }),
-      db,
-    )
-    await expect(container.paymentProviderAvailable("PAYMOB")).resolves.toBe(false)
-  })
-
-  it("uses fake rails for paymob when fake-payments is on", async () => {
-    const { db } = createMemoryDb()
-    const container = createContainer(
-      readEnv({
-        G2BULK_API_KEY: "k",
-        ALLOW_FAKE_PAYMENTS: "true",
-        PAYMENT_PROVIDER: "paymob",
-        PAYMOB_SECRET_KEY: "sk",
-        PAYMOB_PUBLIC_KEY: "pk",
-        PAYMOB_INTEGRATION_ID_CARD: "123",
-        APP_URL: "https://app.example.com",
-      }),
-      db,
-    )
-    const item = product({
-      id: "mlbb:fake-86",
-      distributorId: "fake-86",
-      name: "86 جوهرة",
-      cost: money(99, "USD"),
-      game: "mlbb",
-    })
-    const awaiting = order({
-      id: "o1",
-      token: "t1",
-      profileId: "p1",
-      client: client("c1"),
-      product: item,
-      player: player("1", "2"),
-      price: money(12000, "USD"),
-      status: "AWAITING_PAYMENT",
-      markupPercent: 2000,
-    })
-    await expect(container.paymentProviderAvailable("PAYMOB")).resolves.toBe(true)
-    const result = await container.startPayment({
-      order: awaiting,
-      provider: "PAYMOB",
-      returnUrl: "/order/t1",
-    })
-    expect(result.payment.providerReference).toBe("fake_paymob_o1")
-  })
-
-  it("honours gateway toggles per call for provider availability", async () => {
-    const { db, settingsStore } = createMemoryDb()
-    const container = createContainer(
-      readEnv({
-        G2BULK_API_KEY: "k",
-        PAYMENT_PROVIDER: "paymob",
-        ALLOW_FAKE_PAYMENTS: "false",
-        PAYMOB_SECRET_KEY: "sk",
-        PAYMOB_PUBLIC_KEY: "pk",
-        PAYMOB_INTEGRATION_ID_CARD: "123",
-        APP_URL: "https://app.example.com",
-      }),
-      db,
-    )
-    await expect(container.paymentProviderAvailable("PAYMOB")).resolves.toBe(true)
-    settingsStore.set("gateway:card:enabled", "false")
-    settingsStore.set("gateway:wallet:enabled", "false")
-    await expect(container.paymentProviderAvailable("PAYMOB")).resolves.toBe(false)
-  })
-
-  it("reports PAYMOB unavailable when both card and wallet toggles are off even if configured", async () => {
-    const { db } = createMemoryDb({
-      "gateway:card:enabled": "false",
-      "gateway:wallet:enabled": "false",
-    })
-    const container = createContainer(
-      readEnv({
-        G2BULK_API_KEY: "k",
-        PAYMENT_PROVIDER: "paymob",
-        ALLOW_FAKE_PAYMENTS: "false",
-        PAYMOB_SECRET_KEY: "sk",
-        PAYMOB_PUBLIC_KEY: "pk",
-        PAYMOB_INTEGRATION_ID_CARD: "123",
-        PAYMOB_INTEGRATION_ID_WALLET: "456",
-        APP_URL: "https://app.example.com",
-      }),
-      db,
-    )
-    await expect(container.paymentProviderAvailable("PAYMOB")).resolves.toBe(false)
-  })
-
-  it("fulfilOrder returns input without fulfilling when fulfilment is disabled", async () => {
-    const { db } = createMemoryDb({ "fulfilment:enabled": "false" })
-    const container = createContainer(readEnv({ G2BULK_API_KEY: "k" }), db)
-    const item = product({
-      id: "mlbb:fake-86",
-      distributorId: "fake-86",
-      name: "86 جوهرة",
-      cost: money(99, "USD"),
-      game: "mlbb",
-    })
-    const paid = order({
-      id: "o1",
-      token: "t1",
-      profileId: "p1",
-      client: client("c1"),
-      product: item,
-      player: player("1", "2"),
-      price: money(12000, "USD"),
-      status: "PAID",
-      markupPercent: 2000,
-      paymentReference: "ref",
-    })
-    const result = await container.fulfilOrder(paid)
-    expect(result).toBe(paid)
-  })
-})

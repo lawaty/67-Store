@@ -20,7 +20,7 @@ What each deliverable must do.
 
 ## Stories
 
-- [STF-001 Buy topup with Paymob](stories/STF-001-buy-topup-with-paymob.md) — storefront purchase paid with Paymob.
+- [STF-001 Buy topup with custom checkout](stories/STF-001-buy-topup-with-custom-checkout.md) — storefront purchase paid through the platform's custom checkout.
 - [STF-002 Reject invalid player](stories/STF-002-reject-invalid-player.md) — reject an invalid player identity.
 - [STF-003 Apply promo code](stories/STF-003-apply-promo-code.md) — apply a promo code to an order.
 - [CRD-002 Deposit rejected beyond available USDT](stories/CRD-002-deposit-rejected-beyond-free-usdt.md) — reject a deposit that exceeds available USDT.

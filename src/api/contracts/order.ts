@@ -28,10 +28,10 @@ export type OrderDto = {
 
 export type PaymentPageDto = {
   readonly amount: MoneyDto
-  readonly provider: "PAYMOB" | "CRYPTO" | "COINS"
+  readonly provider: "CUSTOM" | "COINS"
 }
 
-export type ResumePaymentMethod = "egp" | "usdt" | "coins"
+export type ResumePaymentMethod = "custom" | "coins"
 export type ResumePaymentError = "not_found" | "not_awaiting" | "unavailable" | "login" | "coins"
 export type ResumePaymentResultDto =
   | { readonly ok: true; readonly redirectUrl: string }

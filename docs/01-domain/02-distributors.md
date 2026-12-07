@@ -16,7 +16,7 @@ G2Bulk fulfils every topup in the first release.
 
 - The `mlbb` catalogue line covers the rest of the world including MENA and Egypt. `mlbb_global` is Indonesia-only and is not used.
 - The `Weekly` product is listed at $1.408 on the `mlbb` line.
-- No minimum purchase, no subscription and no declared commission. Funding is crypto-only, which matches clients paying us in crypto.
+- No minimum purchase, no subscription and no declared commission. The distributor wallet is USDT-funded (treasury), which matches how we settle with the distributor.
 - The catalogue, player validation and required-fields endpoints are public, so the website can be built and tested before the distributor wallet is funded.
 - The API documents idempotency keys, signed webhooks and a webhook delivery log with resend.
 
@@ -24,7 +24,7 @@ G2Bulk fulfils every topup in the first release.
 
 | Distributor | MLBB weekly product seen at | Model | Outcome |
 | --- | --- | --- | --- |
-| G2Bulk | $1.408 (`Weekly`) | Crypto-only funding, no minimum, no monthly fee | Chosen |
+| G2Bulk | $1.408 (`Weekly`) | USDT-funded wallet, no minimum, no monthly fee | Chosen |
 | FazerCards | $1.408 (`Weekly Pass`) | Monthly $4 plan; MENA coverage only where a SKU is listed | Not chosen |
 | RechargeGames | $1.53 (`Weekly Pass`, Global line) | API docs and key only after account approval | Not chosen |
 | aluu.in | $1.42 and $1.775 on different packages | Calls rejected until the server IP is whitelisted | Not chosen |
@@ -33,7 +33,7 @@ G2Bulk fulfils every topup in the first release.
 
 ## Accepted risks
 
-- Funding the distributor wallet is crypto-only: network fees, no card funding, no auto-recharge.
+- The distributor wallet is USDT-funded: network fees, no card funding, no auto-recharge.
 - No sandbox. Tests run against recorded responses and the first real order is the acceptance test.
 - Amounts are USD only by field description; the API has no currency field.
 - Egyptian delivery is unverified until a real `checkPlayerId` call and one real order succeed.

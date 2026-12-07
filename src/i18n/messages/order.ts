@@ -36,8 +36,8 @@ export const ar = {
   "order.receipt": "إيصال الطلب",
   "order.resumePayment": "استئناف الدفع",
   "order.paymentMethod": "طريقة الدفع",
-  "order.methodEgp": "جنيه مصري / بيموب",
-  "order.methodUsdt": "USDT / كريبتو",
+  "order.methodEgp": "جنيه مصري / تحويل بنكي",
+  "order.methodUsdt": "USDT",
   "order.resumeFailed": "تعذر بدء الدفع. حاول مرة أخرى.",
 } as const
 
@@ -76,7 +76,7 @@ export const en: Record<keyof typeof ar, string> = {
   "order.receipt": "Order receipt",
   "order.resumePayment": "Resume payment",
   "order.paymentMethod": "Payment method",
-  "order.methodEgp": "EGP / Paymob",
-  "order.methodUsdt": "USDT / Crypto",
+  "order.methodEgp": "EGP / Bank transfer",
+  "order.methodUsdt": "USDT",
   "order.resumeFailed": "Payment could not be started. Please try again.",
 }

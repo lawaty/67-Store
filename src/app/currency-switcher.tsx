@@ -17,7 +17,7 @@ export function CurrencySwitcher({ locale, value }: { locale: Locale; value: Url
   const [pending, startTransition] = useTransition()
   // Crypto rails are deferred, the route stays valid but is not offered.
   const options: ReadonlyArray<{ readonly id: UrlMethod; readonly label: string }> = [
-    { id: "paymob", label: t(locale, "common.currency") },
+    { id: "custom", label: t(locale, "common.currency") },
     { id: "coins", label: t(locale, "common.currencyCoins") },
   ]
 

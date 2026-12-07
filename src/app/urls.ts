@@ -1,11 +1,11 @@
 /**
  * Centralises route paths and payment method mapping/slug helpers for store URLs.
  */
-export const METHODS = ["paymob", "crypto", "coins"] as const
+export const METHODS = ["custom", "coins"] as const
 
 export type UrlMethod = (typeof METHODS)[number]
 
-export type FormMethod = "egp" | "usdt" | "coins"
+export type FormMethod = "custom" | "coins"
 
 export function slugify(name: string): string {
   return name
@@ -16,15 +16,11 @@ export function slugify(name: string): string {
 }
 
 export function methodToForm(method: UrlMethod): FormMethod {
-  if (method === "paymob") return "egp"
-  if (method === "crypto") return "usdt"
-  return "coins"
+  return method === "coins" ? "coins" : "custom"
 }
 
 export function formToMethod(method: string): UrlMethod {
-  if (method === "egp") return "paymob"
-  if (method === "usdt") return "crypto"
-  return "coins"
+  return method === "coins" ? "coins" : "custom"
 }
 
 export function isUrlMethod(value: string): value is UrlMethod {

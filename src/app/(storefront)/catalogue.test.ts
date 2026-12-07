@@ -12,7 +12,7 @@ export function buildStorefrontDto(overrides: Partial<Omit<StorefrontDto, "gatew
     products: [],
     coinValue: 0.01,
     profiles: [],
-    defaultMethod: "paymob",
+    defaultMethod: "custom",
     ...overrides,
     gateways: buildStorefrontGateways(overrides.gateways),
   }
@@ -153,22 +153,16 @@ describe("methodAvailable", () => {
     const p = product({ id: "p", name: "86", buyable: false, directPayAvailable: false, coinsBuyable: true })
     expect(methodAvailable(p, "coins", true)).toBe(true)
     expect(methodAvailable(p, "coins", false)).toBe(true)
-    expect(methodAvailable(p, "paymob", true)).toBe(false)
-    expect(methodAvailable(p, "crypto", true)).toBe(false)
+    expect(methodAvailable(p, "custom", true)).toBe(false)
+    expect(methodAvailable(p, "custom", true)).toBe(false)
   })
 })
 
 describe("priceFor", () => {
-  it("renders paymob price with EGP label and no coinAmount", () => {
+  it("renders custom (bank transfer) price with EGP label and no coinAmount", () => {
     const p = product({ id: "p1", name: "86", egp: { value: 582000, currency: "EGP" } })
-    expect(priceFor(p, "paymob", "EGP")).toEqual({ price: "582 EGP" })
-    expect(priceFor(p, "paymob", "EGP").coinAmount).toBeUndefined()
-  })
-
-  it("renders crypto price in USDT and no coinAmount", () => {
-    const p = product({ id: "p2", name: "86", price: { value: 12000, currency: "USD" } })
-    expect(priceFor(p, "crypto", "EGP")).toEqual({ price: "12.00 USDT" })
-    expect(priceFor(p, "crypto", "EGP").coinAmount).toBeUndefined()
+    expect(priceFor(p, "custom", "EGP")).toEqual({ price: "582 EGP" })
+    expect(priceFor(p, "custom", "EGP").coinAmount).toBeUndefined()
   })
 
   it("renders coins price as bare count with coinAmount", () => {
@@ -179,8 +173,8 @@ describe("priceFor", () => {
   it("does not mutate the product", () => {
     const p = product({ id: "p4", name: "86", egp: { value: 582000, currency: "EGP" }, price: { value: 12000, currency: "USD" }, coins: 120 })
     const snapshot = { ...p, price: { ...p.price }, egp: { ...p.egp } }
-    priceFor(p, "paymob", "EGP")
-    priceFor(p, "crypto", "EGP")
+    priceFor(p, "custom", "EGP")
+    priceFor(p, "custom", "EGP")
     priceFor(p, "coins", "EGP")
     expect(p).toEqual(snapshot)
   })

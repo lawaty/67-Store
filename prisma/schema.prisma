@@ -335,10 +335,7 @@ model Payment {
 }
 
 enum PaymentProvider {
-  // Legacy provider value retained for historical rows and no longer offered to customers.
-  INSTAPAY
-  PAYMOB
-  CRYPTO
+  CUSTOM
   COINS
 }
 

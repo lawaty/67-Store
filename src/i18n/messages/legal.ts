@@ -50,7 +50,7 @@ export const ar = {
   "legal.privacy.s1.body": "متجر 4FuN هو المسؤول عن البيانات الشخصية الموضحة في هذه السياسة. للتواصل بخصوص بياناتك: {supportEmail}.",
 
   "legal.privacy.s2.title": "البيانات التي نجمعها",
-  "legal.privacy.s2.body": "نجمع بريدك الإلكتروني ومعرّفات حسابك، وتفاصيل الطلبات مثل المنتج ومعرّف اللاعب والمبلغ والعملة ورمز الطلب. كما نتلقى مراجع الدفع من Paymob دون أن نستلم أو نحتفظ بأرقام البطاقات. وقد نجمع بيانات تقنية لازمة لتقديم الموقع بأمان، وتفضيلاتك مثل اللغة والمظهر وطريقة الدفع المفضلة، إضافة إلى الرسائل التي ترسلها إلى فريق الدعم، بما في ذلك رسائل واتساب وعنوان التواصل البديل.",
+  "legal.privacy.s2.body": "نجمع بريدك الإلكتروني ومعرّفات حسابك، وتفاصيل الطلبات مثل المنتج ومعرّف اللاعب والمبلغ والعملة ورمز الطلب. كما نتلقى مراجع الدفع من خلال عملية الدفع الخاصة بنا دون أن نستلم أو نحتفظ بأرقام البطاقات. وقد نجمع بيانات تقنية لازمة لتقديم الموقع بأمان، وتفضيلاتك مثل اللغة والمظهر وطريقة الدفع المفضلة، إضافة إلى الرسائل التي ترسلها إلى فريق الدعم، بما في ذلك رسائل واتساب وعنوان التواصل البديل.",
 
   "legal.privacy.s3.title": "لماذا نستخدم بياناتك",
   "legal.privacy.s3.body": "نستخدم بياناتك لاستلام المدفوعات وتنفيذ طلبات الشحن، وللرد على استفسارات الدعم ومعالجة طلبات الاسترداد. كما نستخدمها لاكتشاف الاحتيال ومنعه، وللوفاء بالالتزامات المحاسبية والقانونية في مصر.",
@@ -59,7 +59,7 @@ export const ar = {
   "legal.privacy.s4.body": "نعالج بياناتك استنادًا إلى تنفيذ عقدنا معك، ومصالحنا المشروعة في منع الاحتيال وتشغيل الخدمة، وموافقتك حيثما يقتضي الأمر ذلك، والامتثال للالتزامات القانونية.",
 
   "legal.privacy.s5.title": "مع من نشارك بياناتك",
-  "legal.privacy.s5.body": "نشارك بياناتك مع جهات معالجة تعمل نيابةً عنا، وتشمل: Paymob لمعالجة المدفوعات، وG2Bulk لتنفيذ طلبات الشحن الرقمية، ومزوّد الاستضافة الخاص بنا لتشغيل الخوادم وقاعدة البيانات. نحن لا نبيع بياناتك الشخصية، وقد تعالج بعض هذه الجهات البيانات خارج مصر.",
+  "legal.privacy.s5.body": "نشارك بياناتك مع جهات معالجة تعمل نيابةً عنا، وتشمل: G2Bulk لتنفيذ طلبات الشحن الرقمية، ومزوّد الاستضافة الخاص بنا لتشغيل الخوادم وقاعدة البيانات. نحن لا نبيع بياناتك الشخصية، وقد تعالج بعض هذه الجهات البيانات خارج مصر.",
 
   "legal.privacy.s6.title": "مدة الاحتفاظ بالبيانات",
   "legal.privacy.s6.body": "نحتفظ بسجلات الطلبات والمدفوعات للمدة التي تقتضيها قوانين المحاسبة والضرائب. ونحتفظ بمراسلات الدعم للمدة اللازمة لحل الطلب وتوثيقه. أما تفضيلاتك فنحتفظ بها إلى أن تقوم بتغييرها.",
@@ -82,7 +82,7 @@ export const ar = {
   "legal.refund.s4.title": "كيفية تقديم الطلب",
   "legal.refund.s4.body": "راسلنا على البريد الإلكتروني {supportEmail} أو عبر واتساب على +20 10 4139 1513 واذكر رمز الطلب ومعرّف اللاعب المستخدم. قد نطلب منك مرجع الدفع أو لقطة شاشة.",
   "legal.refund.s5.title": "طريقة استرداد المبلغ",
-  "legal.refund.s5.body": "تتم مراجعة طلبات الاسترداد وتنفيذها يدويًا بواسطة فريقنا، ولا تتم تلقائيًا أبدًا. وحيثما أمكن نُعيد المبلغ إلى وسيلة الدفع الأصلية، وإلا فقد نعرض عليك رصيدًا في محفظة المتجر بموافقتك. وتعتمد عمليات الاسترداد إلى البطاقات على البنك وPaymob وقد تستغرق عدة أيام عمل.",
+  "legal.refund.s5.body": "تتم مراجعة طلبات الاسترداد وتنفيذها يدويًا بواسطة فريقنا، ولا تتم تلقائيًا أبدًا. وحيثما أمكن نُعيد المبلغ إلى وسيلة الدفع الأصلية، وإلا فقد نعرض عليك رصيدًا في محفظة المتجر بموافقتك. وتعتمد عمليات الاسترداد إلى البطاقات على البنك وقد تستغرق عدة أيام عمل.",
   "legal.refund.s6.title": "الاسترجاع البنكي (Chargeback)",
   "legal.refund.s6.body": "تواصل معنا قبل فتح طلب استرجاع بنكي أو نزاع لدى البنك حتى نتمكن من حل المشكلة بشكل أسرع.",
 
@@ -183,7 +183,7 @@ export const en: Record<keyof typeof ar, string> = {
   "legal.privacy.s1.body": "4FuN is responsible for the personal data described here. Contact: {supportEmail}.",
 
   "legal.privacy.s2.title": "What we collect",
-  "legal.privacy.s2.body": "We collect your email address and account identifiers, order details such as the product, player ID, amount, currency, and order token, and payment references from Paymob (we do not receive or store card numbers). We may also collect technical data needed to serve the site securely, your preferences such as language, theme, and preferred payment method, and any messages you send to support, including WhatsApp messages and the alternative contact address.",
+  "legal.privacy.s2.body": "We collect your email address and account identifiers, order details such as the product, player ID, amount, currency, and order token, and payment references from our own checkout process (we do not receive or store card numbers). We may also collect technical data needed to serve the site securely, your preferences such as language, theme, and preferred payment method, and any messages you send to support, including WhatsApp messages and the alternative contact address.",
 
   "legal.privacy.s3.title": "Why we use it",
   "legal.privacy.s3.body": "We use your data to process payments and deliver your top-ups, to respond to support requests and handle refunds, to detect and prevent fraud, and to meet our accounting and legal obligations in Egypt.",
@@ -192,7 +192,7 @@ export const en: Record<keyof typeof ar, string> = {
   "legal.privacy.s4.body": "We process your data on the basis of performing our contract with you, our legitimate interests in preventing fraud and operating the service, your consent where required, and compliance with legal obligations.",
 
   "legal.privacy.s5.title": "Who we share it with",
-  "legal.privacy.s5.body": "We share data with processors acting on our behalf: Paymob for payment processing, G2Bulk for fulfilling digital top-up orders, and our hosting provider for servers and database services. We do not sell your personal data. Some of these processors may process data outside Egypt.",
+  "legal.privacy.s5.body": "We share data with processors acting on our behalf: G2Bulk for fulfilling digital top-up orders, and our hosting provider for servers and database services. We do not sell your personal data. Some of these processors may process data outside Egypt.",
 
   "legal.privacy.s6.title": "How long we keep it",
   "legal.privacy.s6.body": "We keep order and payment records for as long as accounting and tax law requires. Support correspondence is kept for as long as needed to resolve and document the request. Your preferences are kept until you change them.",
@@ -215,7 +215,7 @@ export const en: Record<keyof typeof ar, string> = {
   "legal.refund.s4.title": "How to request",
   "legal.refund.s4.body": "Email {supportEmail} or message WhatsApp on +20 10 4139 1513 with the order token and the player ID used. We may ask for a payment reference or a screenshot.",
   "legal.refund.s5.title": "How refunds are paid",
-  "legal.refund.s5.body": "Refunds are reviewed and processed manually by our team, never automatically. Where possible, we return the money to the original payment method; otherwise, we may offer store wallet credit with your agreement. Card refunds depend on your bank and Paymob and can take several business days.",
+  "legal.refund.s5.body": "Refunds are reviewed and processed manually by our team, never automatically. Where possible, we return the money to the original payment method; otherwise, we may offer store wallet credit with your agreement. Card refunds depend on your bank and can take several business days.",
   "legal.refund.s6.title": "Chargebacks",
   "legal.refund.s6.body": "Please contact us before opening a chargeback or bank dispute so we can resolve the issue faster.",
 

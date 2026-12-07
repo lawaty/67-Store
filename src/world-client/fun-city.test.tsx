@@ -15,7 +15,7 @@ function renderCity() {
       profiles={[]}
       gateways={{ card: true, wallet: true, crypto: false, coins: true }}
       signedIn={false}
-      defaultMethod="paymob"
+      defaultMethod="custom"
     />,
   )
 }

@@ -14,7 +14,9 @@ export type FakePaymentView = {
 }
 
 export function paymentProviderFor(reference: string): PaymentProviderName {
-  return reference.startsWith("fake_crypto_") ? "CRYPTO" : "PAYMOB"
+  // Coin rails carry their own provider; everything else is the custom provider.
+  if (reference.startsWith("fake_coins_")) return "COINS"
+  return "CUSTOM"
 }
 
 export async function readFakePayment(c: Container, reference: string): Promise<FakePaymentView | null> {

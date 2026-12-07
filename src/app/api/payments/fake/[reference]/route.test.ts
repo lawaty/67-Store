@@ -93,10 +93,10 @@ describe("GET /api/payments/fake/[reference]", () => {
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
       amount: money(1000, "USD"),
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       purpose: "order",
     })
-    expect(paymentsFindByProviderReferenceMock).toHaveBeenCalledWith("PAYMOB", "fake_paymob_o1")
+    expect(paymentsFindByProviderReferenceMock).toHaveBeenCalledWith("CUSTOM", "fake_paymob_o1")
   })
 
   it("returns the funding view as amount, provider and purpose", async () => {
@@ -131,7 +131,7 @@ describe("POST /api/payments/fake/[reference]", () => {
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({ ok: true, redirectUrl: "/order/t1" })
     expect(confirmPaymentMock).toHaveBeenCalledWith({
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       reference: "fake_paymob_o1",
       status: "PAID",
     })
@@ -205,7 +205,7 @@ describe("with fake payments enabled", () => {
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
       amount: money(1000, "USD"),
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       purpose: "order",
     })
   })
@@ -221,7 +221,7 @@ describe("with fake payments enabled", () => {
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({ ok: true, redirectUrl: "/order/t1" })
     expect(confirmPaymentMock).toHaveBeenCalledWith({
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       reference: "fake_paymob_o1",
       status: "PAID",
     })

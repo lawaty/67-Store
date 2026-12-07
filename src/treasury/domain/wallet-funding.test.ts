@@ -10,8 +10,8 @@ const base: WalletFunding = {
   coins: 2,
   wacEgpValue: 5000,
   egpValue: 10000,
-  provider: "PAYMOB",
-  providerReference: "fake_paymob_fund_f1",
+  provider: "CUSTOM",
+  providerReference: "fake_custom_fund_f1",
   status: "PENDING",
   depositId: null,
   createdAt: "2026-11-07T00:00:00.000Z",
@@ -36,7 +36,7 @@ describe("walletFunding", () => {
   })
 
   it("valid CRYPTO fixture passes", () => {
-    const crypto: WalletFunding = { ...base, currency: "USD", provider: "CRYPTO" }
+    const crypto: WalletFunding = { ...base, currency: "USD", provider: "CUSTOM" }
     expect(walletFunding(crypto)).toEqual(crypto)
   })
 

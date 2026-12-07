@@ -7,7 +7,7 @@ import {
   GATEWAY_COINS_KEY,
   GATEWAY_CRYPTO_KEY,
   GATEWAY_WALLET_KEY,
-  paymobMethodsEnabled,
+  customMethodsEnabled,
   readGatewaySettings,
   writeGatewaySettings,
 } from "./gateway-settings"
@@ -104,7 +104,7 @@ describe("gateway-settings", () => {
     expect(await readGatewaySettings(settings)).toEqual(value)
   })
 
-  it("paymobMethodsEnabled returns only card and wallet", async () => {
+  it("customMethodsEnabled returns only card and wallet", async () => {
     const settings = memorySettings({
       [GATEWAY_CARD_KEY]: "false",
       [GATEWAY_WALLET_KEY]: "true",
@@ -112,6 +112,6 @@ describe("gateway-settings", () => {
       [GATEWAY_COINS_KEY]: "false",
       [FULFILMENT_ENABLED_KEY]: "false",
     })
-    expect(await paymobMethodsEnabled(settings)).toEqual({ card: false, wallet: true })
+    expect(await customMethodsEnabled(settings)).toEqual({ card: false, wallet: true })
   })
 })

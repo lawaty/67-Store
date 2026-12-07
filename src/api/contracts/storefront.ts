@@ -5,7 +5,7 @@
 import type { MoneyDto } from "./money"
 import type { ProfileDto } from "./account"
 
-export type StorefrontMethodDto = "paymob" | "crypto" | "coins"
+export type StorefrontMethodDto = "custom" | "coins"
 
 export type StorefrontGatewaysDto = {
   readonly card: boolean

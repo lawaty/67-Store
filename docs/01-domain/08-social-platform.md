@@ -87,7 +87,7 @@ instant hide for sexual/self-harm. Creation rate limits use DB window counts per
 
 Courses are listings + enquiries. `priceDisplay` is text, not money. An expert's contact
 is revealed on acceptance. Phase 4, if ever: closed-loop coins — users buy coins through
-the existing Paymob rails, spend them on courses, experts accrue a coin balance spendable
+the existing payment rails, spend them on courses, experts accrue a coin balance spendable
 in the store. This avoids building EGP payout rails for individuals.
 
 ## Refuse list (v1)

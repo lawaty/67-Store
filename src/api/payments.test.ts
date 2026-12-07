@@ -9,20 +9,20 @@ import { walletFunding } from "@/treasury"
 import { money } from "@/shared/money"
 import { confirmFakePayment, paymentProviderFor, readFakePayment } from "./payments"
 
-const paymob = payment({
+const custom = payment({
   id: "p1",
   orderId: "o1",
-  provider: "PAYMOB",
-  providerReference: "fake_paymob_o1",
+  provider: "CUSTOM",
+  providerReference: "fake_custom_o1",
   amount: money(1000, "USD"),
   status: "PENDING",
 })
 
-const crypto = payment({
+const custom2 = payment({
   id: "p2",
   orderId: "o2",
-  provider: "CRYPTO",
-  providerReference: "fake_crypto_o2",
+  provider: "CUSTOM",
+  providerReference: "fake_custom_o2",
   amount: money(2000, "USD"),
   status: "PENDING",
 })
@@ -39,7 +39,7 @@ const paidOrder = order({
   markupPercent: 0,
 })
 
-const cryptoOrder = order({
+const secondOrder = order({
   id: "o2",
   token: "t2",
   profileId: "p1",
@@ -60,8 +60,8 @@ const funding = walletFunding({
   coins: 2,
   wacEgpValue: 5000,
   egpValue: 10000,
-  provider: "PAYMOB",
-  providerReference: "fake_paymob_fund_f1",
+  provider: "CUSTOM",
+  providerReference: "fake_custom_fund_f1",
   status: "PENDING",
   depositId: null,
   createdAt: "2026-11-07T00:00:00.000Z",
@@ -95,19 +95,19 @@ type TestOverrides = Omit<Partial<Container>, "orders" | "walletFundings"> & {
 function fakeContainer(overrides: TestOverrides = {}): Container {
   return {
     payments: {
-      findByProviderReference: async (provider: string) =>
-        provider === "CRYPTO" ? crypto : provider === "PAYMOB" ? paymob : null,
+      findByProviderReference: async (_provider: string, reference: string) =>
+        reference === "fake_custom_o2" ? custom2 : reference === "fake_custom_o1" ? custom : null,
       findByOrderId: async () => [], findByCheckoutId: async () => null,
       save: async () => {},
       saveIfAbsent: async () => true,
       markStatus: async () => {},
     },
     orders: {
-      findById: async (id: string) => (id === "o2" ? cryptoOrder : id === "o1" ? paidOrder : null),
+      findById: async (id: string) => (id === "o2" ? secondOrder : id === "o1" ? paidOrder : null),
     },
     walletFundings: {
       findByReference: async (reference: string) =>
-        reference === "fake_paymob_fund_f1" ? funding : null,
+        reference === "fake_custom_fund_f1" ? funding : null,
     },
     confirmPayment: async () => paidOrder,
     fulfilOrder: async () => {},
@@ -119,31 +119,31 @@ function fakeContainer(overrides: TestOverrides = {}): Container {
 
 describe("paymentProviderFor", () => {
   it("infers the provider from the fake reference prefix", () => {
-    expect(paymentProviderFor("fake_crypto_o2")).toBe("CRYPTO")
-    expect(paymentProviderFor("fake_paymob_o1")).toBe("PAYMOB")
-    expect(paymentProviderFor("anything_else")).toBe("PAYMOB")
+    expect(paymentProviderFor("fake_custom_o2")).toBe("CUSTOM")
+    expect(paymentProviderFor("fake_custom_o1")).toBe("CUSTOM")
+    expect(paymentProviderFor("anything_else")).toBe("CUSTOM")
   })
 
   it("infers the provider for wallet funding references", () => {
-    expect(paymentProviderFor("fake_crypto_fund_f9")).toBe("CRYPTO")
-    expect(paymentProviderFor("fake_paymob_fund_f1")).toBe("PAYMOB")
+    expect(paymentProviderFor("fake_custom_fund_f9")).toBe("CUSTOM")
+    expect(paymentProviderFor("fake_custom_fund_f1")).toBe("CUSTOM")
   })
 })
 
 describe("readFakePayment", () => {
   it("returns purpose order with amount/provider and returnUrl /order/<token>", async () => {
-    expect(await readFakePayment(fakeContainer(), "fake_crypto_o2")).toEqual({
+    expect(await readFakePayment(fakeContainer(), "fake_custom_o2")).toEqual({
       amount: money(2000, "USD"),
-      provider: "CRYPTO",
+      provider: "CUSTOM",
       purpose: "order",
       returnUrl: "/order/t2",
     })
   })
 
-  it("returns purpose order for a paymob order payment", async () => {
-    expect(await readFakePayment(fakeContainer(), "fake_paymob_o1")).toEqual({
+  it("returns purpose order for a custom order payment", async () => {
+    expect(await readFakePayment(fakeContainer(), "fake_custom_o1")).toEqual({
       amount: money(1000, "USD"),
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       purpose: "order",
       returnUrl: "/order/t1",
     })
@@ -153,9 +153,9 @@ describe("readFakePayment", () => {
     const container = fakeContainer({
       orders: { findById: async () => null },
     })
-    expect(await readFakePayment(container, "fake_paymob_o1")).toEqual({
+    expect(await readFakePayment(container, "fake_custom_o1")).toEqual({
       amount: money(1000, "USD"),
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       purpose: "order",
       returnUrl: "/",
     })
@@ -163,9 +163,9 @@ describe("readFakePayment", () => {
 
   it("returns purpose funding with money amount, funding provider and account returnUrl", async () => {
     const container = fakeContainer({ payments: nullPayments() })
-    expect(await readFakePayment(container, "fake_paymob_fund_f1")).toEqual({
+    expect(await readFakePayment(container, "fake_custom_fund_f1")).toEqual({
       amount: money(10000, "EGP"),
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       purpose: "funding",
       returnUrl: "/account?tab=wallet&funded=1",
     })
@@ -183,8 +183,8 @@ describe("readFakePayment", () => {
           payment({
             id: "p3",
             checkoutId: "chk1",
-            provider: "PAYMOB",
-            providerReference: "fake_paymob_chk1",
+            provider: "CUSTOM",
+            providerReference: "fake_custom_chk1",
             amount: money(1000, "USD"),
             status: "PENDING",
           }),
@@ -194,7 +194,7 @@ describe("readFakePayment", () => {
         markStatus: async () => {},
       },
     })
-    expect(await readFakePayment(container, "fake_paymob_chk1")).toBeNull()
+    expect(await readFakePayment(container, "fake_custom_chk1")).toBeNull()
   })
 })
 
@@ -211,13 +211,13 @@ describe("confirmFakePayment", () => {
         confirmPayment,
         fulfilOrder,
       }),
-      "fake_paymob_fund_f1",
+      "fake_custom_fund_f1",
       true,
     )
 
     expect(result).toEqual({ ok: true, redirectUrl: "/account?tab=wallet&funded=1" })
     expect(settleWalletFunding).toHaveBeenCalledTimes(1)
-    expect(settleWalletFunding).toHaveBeenCalledWith({ providerReference: "fake_paymob_fund_f1" })
+    expect(settleWalletFunding).toHaveBeenCalledWith({ providerReference: "fake_custom_fund_f1" })
     expect(confirmPayment).not.toHaveBeenCalled()
     expect(fulfilOrder).not.toHaveBeenCalled()
   })
@@ -226,7 +226,7 @@ describe("confirmFakePayment", () => {
     const settleWalletFunding = vi.fn(async () => ({ ok: false as const, error: "not_pending" as const }))
     const result = await confirmFakePayment(
       fakeContainer({ payments: nullPayments(), settleWalletFunding }),
-      "fake_paymob_fund_f1",
+      "fake_custom_fund_f1",
       true,
     )
 
@@ -240,18 +240,18 @@ describe("confirmFakePayment", () => {
 
     const result = await confirmFakePayment(
       fakeContainer({ confirmPayment, fulfilOrder }),
-      "fake_paymob_o1",
+      "fake_custom_o1",
       true,
     )
 
     expect(result).toEqual({ ok: true, redirectUrl: "/order/t1" })
-    expect(confirmPayment).toHaveBeenCalledWith({ provider: "PAYMOB", reference: "fake_paymob_o1", status: "PAID" })
+    expect(confirmPayment).toHaveBeenCalledWith({ provider: "CUSTOM", reference: "fake_custom_o1", status: "PAID" })
     expect(fulfilOrder).toHaveBeenCalledWith(paidOrder)
   })
 
   it("does not fulfil when fake fulfilment is disabled", async () => {
     const fulfilOrder = vi.fn(async (value: typeof paidOrder) => value)
-    const result = await confirmFakePayment(fakeContainer({ fulfilOrder }), "fake_paymob_o1", false)
+    const result = await confirmFakePayment(fakeContainer({ fulfilOrder }), "fake_custom_o1", false)
 
     expect(result).toEqual({ ok: true, redirectUrl: "/order/t1" })
     expect(fulfilOrder).not.toHaveBeenCalled()
@@ -272,7 +272,7 @@ describe("confirmFakePayment", () => {
     const confirmPayment = vi.fn(async () => awaiting)
     const fulfilOrder = vi.fn(async (value: typeof awaiting) => value)
 
-    const result = await confirmFakePayment(fakeContainer({ confirmPayment, fulfilOrder }), "fake_paymob_o1", true)
+    const result = await confirmFakePayment(fakeContainer({ confirmPayment, fulfilOrder }), "fake_custom_o1", true)
 
     expect(result).toEqual({ ok: true, redirectUrl: "/order/t1" })
     expect(fulfilOrder).not.toHaveBeenCalled()
@@ -307,7 +307,7 @@ describe("confirmFakePayment", () => {
 
     const result = await confirmFakePayment(
       fakeContainer({ confirmPayment, fulfilOrder }),
-      "fake_paymob_o1",
+      "fake_custom_o1",
       true,
     )
 
@@ -325,8 +325,8 @@ describe("confirmFakePayment", () => {
             payment({
               id: "p3",
               checkoutId: "chk1",
-              provider: "PAYMOB",
-              providerReference: "fake_paymob_chk1",
+              provider: "CUSTOM",
+              providerReference: "fake_custom_chk1",
               amount: money(1000, "USD"),
               status: "PENDING",
             }),
@@ -338,7 +338,7 @@ describe("confirmFakePayment", () => {
         confirmPayment,
         fulfilOrder,
       }),
-      "fake_paymob_chk1",
+      "fake_custom_chk1",
       true,
     )
     expect(result).toEqual({ ok: false, redirectUrl: null })

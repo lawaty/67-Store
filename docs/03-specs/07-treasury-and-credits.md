@@ -11,7 +11,7 @@ The behaviour of the treasury and credits use cases: recording funding, recordin
 ## Use cases
 
 - Record a funding with EGP paid and USDT received — [05 Treasury](../01-domain/05-treasury.md#funding-lots)
-- Record a customer coin deposit and reject it beyond available USDT (on `/management/coins`; customer coin deposits are separate from treasury funding, not a funding lot). Deposits are manual entries in EGP or USDT, stored as `USD`; Paymob is the EGP provider. Crypto is deferred. The coins page lists them newest first in one operations table (date, reference, client, amount paid, price, coins, EGP value, WAC) — [06 Credits](../01-domain/06-credits.md#pre-funding-rule)
+- Record a customer coin deposit and reject it beyond available USDT (on `/management/coins`; customer coin deposits are separate from treasury funding, not a funding lot). Deposits are recorded manually in EGP or USDT, stored as `USD`; the custom checkout handles customer payments. The coins page lists them newest first in one operations table (date, reference, client, amount paid, price, coins, EGP value, WAC) — [06 Credits](../01-domain/06-credits.md#pre-funding-rule)
 - Refund coins on a failed delivery — [05 Payments](05-payments.md)
 
 ## Market rate

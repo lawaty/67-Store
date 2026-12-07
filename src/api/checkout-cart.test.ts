@@ -59,7 +59,7 @@ const defaultConfirmedPrices = (productId: string, priceValue = 12000, costValue
 
 const input: CheckoutCartInput = {
   items: [{ productId: "p1", quantity: 1 }],
-  method: "usdt",
+  method: "coins",
   profileId: "",
   userId: "1",
   serverId: "2",
@@ -188,7 +188,7 @@ describe("quoteCheckout", () => {
       sellPrices: {
         listByProduct: async (productId: string) =>
           productId === "p1"
-            ? defaultConfirmedPrices("p1", 12000, 10000)
+            ? defaultConfirmedPrices("p1", 12000, 10000, "USD")
             : ["epic", "mythic", "immortal", "level_0", "level_1"].map((key) => ({ productId: "p2", levelKey: key, reservePercent: 1000, profitPercent: 13000, currency: "EGP", confirmedAt: "2026-01-01T00:00:00.000Z" })),
       } as any,
     })
@@ -199,11 +199,11 @@ describe("quoteCheckout", () => {
     expect(result).toEqual({ ok: false, error: "price", item: "p2" })
   })
 
-  it("quotes an EGP-priced line in EGP for the egp method", async () => {
+  it("quotes an EGP-priced line in EGP for the custom method", async () => {
     const container = fakeContainer({
       sellPrices: { listByProduct: async () => defaultConfirmedPrices("p1", 12000, 10000, "EGP") } as any,
     })
-    const result = await quoteCheckout(container, guest, { ...input, method: "egp" }, deps)
+    const result = await quoteCheckout(container, guest, { ...input, method: "custom" }, deps)
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.quote.currency).toBe("EGP")
@@ -212,8 +212,11 @@ describe("quoteCheckout", () => {
     expect(result.quote.items[0]).toEqual({ productId: "p1", quantity: 1, unitPriceValue: 12000, discountValue: 0, lineTotalValue: 12000, orderCount: 1 })
   })
 
-  it("rejects the egp method when the line is only USD-priced", async () => {
-    const result = await quoteCheckout(fakeContainer(), guest, { ...input, method: "egp" }, deps)
+  it("rejects the custom method when the line is only USD-priced", async () => {
+    const container = fakeContainer({
+      sellPrices: { listByProduct: async () => defaultConfirmedPrices("p1", 12000, 10000, "USD") } as any,
+    })
+    const result = await quoteCheckout(container, guest, { ...input, method: "custom" }, deps)
     expect(result).toEqual({ ok: false, error: "price", item: "p1" })
   })
 

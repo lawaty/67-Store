@@ -7,7 +7,7 @@ describe("payment", () => {
     const p = payment({
       id: "p1",
       orderId: "o1",
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       providerReference: "ref1",
       amount: money(1000, "USD"),
       status: "PENDING",
@@ -15,7 +15,7 @@ describe("payment", () => {
     expect(p.id).toBe("p1")
     expect(p.orderId).toBe("o1")
     expect(p.checkoutId).toBeUndefined()
-    expect(p.provider).toBe("PAYMOB")
+    expect(p.provider).toBe("CUSTOM")
     expect(p.providerReference).toBe("ref1")
     expect(p.amount).toEqual(money(1000, "USD"))
     expect(p.status).toBe("PENDING")
@@ -25,7 +25,7 @@ describe("payment", () => {
     const p = payment({
       id: "p1",
       checkoutId: "chk1",
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       providerReference: "ref1",
       amount: money(1000, "USD"),
       status: "PENDING",
@@ -38,7 +38,7 @@ describe("payment", () => {
     const p = payment({
       id: " p1 ",
       orderId: " o1 ",
-      provider: "CRYPTO",
+      provider: "CUSTOM",
       providerReference: " ref1 ",
       amount: money(500, "EGP"),
       status: "PAID",
@@ -53,7 +53,7 @@ describe("payment", () => {
       payment({
         id: "   ",
         orderId: "o1",
-        provider: "PAYMOB",
+        provider: "CUSTOM",
         providerReference: "ref1",
         amount: money(1, "USD"),
         status: "PENDING",
@@ -64,7 +64,7 @@ describe("payment", () => {
       payment({
         id: "p1",
         orderId: "   ",
-        provider: "PAYMOB",
+        provider: "CUSTOM",
         providerReference: "ref1",
         amount: money(1, "USD"),
         status: "PENDING",
@@ -75,7 +75,7 @@ describe("payment", () => {
       payment({
         id: "p1",
         checkoutId: "   ",
-        provider: "PAYMOB",
+        provider: "CUSTOM",
         providerReference: "ref1",
         amount: money(1, "USD"),
         status: "PENDING",
@@ -86,7 +86,7 @@ describe("payment", () => {
       payment({
         id: "p1",
         orderId: "o1",
-        provider: "PAYMOB",
+        provider: "CUSTOM",
         providerReference: "   ",
         amount: money(1, "USD"),
         status: "PENDING",
@@ -100,7 +100,7 @@ describe("payment", () => {
         id: "p1",
         orderId: "o1",
         checkoutId: "chk1",
-        provider: "PAYMOB",
+        provider: "CUSTOM",
         providerReference: "ref1",
         amount: money(1, "USD"),
         status: "PENDING",
@@ -110,7 +110,7 @@ describe("payment", () => {
     expect(() =>
       payment({
         id: "p1",
-        provider: "PAYMOB",
+        provider: "CUSTOM",
         providerReference: "ref1",
         amount: money(1, "USD"),
         status: "PENDING",
@@ -122,7 +122,7 @@ describe("payment", () => {
     const p = payment({
       id: "p1",
       orderId: "o1",
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       providerReference: "ref1",
       amount: money(1000, "USD"),
       status: "PENDING",

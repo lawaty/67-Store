@@ -21,7 +21,7 @@ import type { PlaceOrderInput } from "@/ordering/application/place-order"
 
 export type CheckoutCartInput = {
   items: readonly { productId: string; quantity: number }[]
-  method: "egp" | "usdt" | "coins"
+  method: "custom" | "coins"
   profileId?: string
   userId?: string
   serverId?: string

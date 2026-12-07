@@ -37,16 +37,13 @@ flowchart LR
   O["Operator<br/><i>runs the back office</i>"]
   S["<b>4FuN</b><br/>sells topups, follows each order"]
   G["G2Bulk<br/><i>distributor</i>"]
-  PM["Paymob<br/><i>EGP payments</i>"]
-  CR["Crypto provider<br/><i>USD payments</i>"]
+  CC["Custom checkout<br/><i>bank/wallet transfer</i>"]
   C -->|buys topups| S
   O -->|operates| S
   S -->|places and tracks orders| G
   G -.->|webhooks| S
-  S -->|creates charges| PM
-  PM -.->|confirms| S
-  S -->|creates charges| CR
-  CR -.->|confirms| S
+  S -->|creates charges| CC
+  CC -.->|confirms| S
 ```
 
 ## Level 2 — Containers
@@ -61,8 +58,7 @@ flowchart LR
     DB[("<b>Database</b><br/>MariaDB<br/><i>clients, catalogue, orders, payments</i>")]
   end
   G["G2Bulk<br/><i>distributor</i>"]
-  PM["Paymob<br/><i>EGP</i>"]
-  CR["Crypto provider<br/><i>USD</i>"]
+  CC["Custom checkout<br/><i>bank/wallet transfer</i>"]
   C --> WEB
   O --> WEB
   WEB --> DB
@@ -70,10 +66,8 @@ flowchart LR
   WEB -->|places orders| G
   G -.->|webhooks| WEB
   JOB -->|polls status| G
-  WEB -->|charges| PM
-  PM -.->|confirms| WEB
-  WEB -->|charges| CR
-  CR -.->|confirms| WEB
+  WEB -->|charges| CC
+  CC -.->|confirms| WEB
 ```
 
 ## Deployment

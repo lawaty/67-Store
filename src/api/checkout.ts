@@ -16,7 +16,7 @@ export type CheckoutViewer = {
   readonly clientId: string | null
 }
 
-export type CheckoutMethod = "egp" | "usdt" | "coins"
+export type CheckoutMethod = "custom" | "coins"
 
 export type CheckoutInput = {
   readonly productId: string

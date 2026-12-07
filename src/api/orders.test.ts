@@ -169,12 +169,12 @@ const awaiting = order({
 
 describe("resumeOrderPayment", () => {
   it("unknown token -> not_found", async () => {
-    const res = await resumeOrderPayment(fakeContainer(null), "missing", "egp", { session: null, newId: () => "id" })
+    const res = await resumeOrderPayment(fakeContainer(null), "missing", "custom", { session: null, newId: () => "id" })
     expect(res).toEqual({ ok: false, error: "not_found" })
   })
 
   it("not awaiting -> not_awaiting", async () => {
-    const res = await resumeOrderPayment(fakeContainer(sample), "t1", "egp", { session: null, newId: () => "id" })
+    const res = await resumeOrderPayment(fakeContainer(sample), "t1", "custom", { session: null, newId: () => "id" })
     expect(res).toEqual({ ok: false, error: "not_awaiting" })
   })
 
@@ -182,9 +182,9 @@ describe("resumeOrderPayment", () => {
     const startPayment = vi.fn(async (args: any) => ({ payment: null, redirectUrl: "/redir" }))
     const container = fakeContainer(awaiting)
     ;(container as any).startPayment = startPayment
-    const res = await resumeOrderPayment(container, "tok_abc", "egp", { session: null, newId: () => "id" })
+    const res = await resumeOrderPayment(container, "tok_abc", "custom", { session: null, newId: () => "id" })
     expect(res).toEqual({ ok: true, redirectUrl: "/redir" })
-    expect(startPayment).toHaveBeenCalledWith(expect.objectContaining({ provider: "PAYMOB" }))
+    expect(startPayment).toHaveBeenCalledWith(expect.objectContaining({ provider: "CUSTOM" }))
   })
 
   it("provider unavailable -> unavailable, startPayment not called", async () => {
@@ -192,7 +192,7 @@ describe("resumeOrderPayment", () => {
     const container = fakeContainer(awaiting)
     ;(container as any).paymentProviderAvailable = async () => false
     ;(container as any).startPayment = startPayment
-    const res = await resumeOrderPayment(container, "tok_abc", "egp", { session: null, newId: () => "id" })
+    const res = await resumeOrderPayment(container, "tok_abc", "custom", { session: null, newId: () => "id" })
     expect(res).toEqual({ ok: false, error: "unavailable" })
     expect(startPayment).not.toHaveBeenCalled()
   })
@@ -200,9 +200,9 @@ describe("resumeOrderPayment", () => {
   it("PAID payment exists while awaiting -> updated to PAID, no charge", async () => {
     const update = vi.fn(async () => {})
     const container = fakeContainer(awaiting)
-    ;(container as any).payments.findByOrderId = async () => [{ id: "p", orderId: "o1", provider: "PAYMOB", providerReference: "ref_paid", amount: money(1000, "USD"), status: "PAID" }]
+    ;(container as any).payments.findByOrderId = async () => [{ id: "p", orderId: "o1", provider: "CUSTOM", providerReference: "ref_paid", amount: money(1000, "USD"), status: "PAID" }]
     ;(container as any).orders.update = update
-    const res = await resumeOrderPayment(container, "tok_abc", "egp", { session: null, newId: () => "id" })
+    const res = await resumeOrderPayment(container, "tok_abc", "custom", { session: null, newId: () => "id" })
     expect(res).toEqual({ ok: true, redirectUrl: "/order/tok_abc" })
     expect(update).toHaveBeenCalled()
   })

@@ -74,8 +74,7 @@ Launch payments use a custom checkout, not a third-party gateway. The customer
 transfers to the platform's bank or wallet, submits the transaction reference,
 and the platform matches it against transactions ingested from the operators'
 devices. That ingestion and matching service is planned and is separate from the
-community phases. The current build still contains Paymob; it is not the launch
-path.
+community phases. The former third-party gateway has been removed; the provider port remains and the platform's own adapter is the only payment provider beyond wallet coins.
 
 Refunds at launch are handled manually. Markup and the EGP conversion are
 dashboard configuration, not code decisions.

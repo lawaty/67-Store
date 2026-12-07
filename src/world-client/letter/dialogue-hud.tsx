@@ -18,20 +18,17 @@ type Step = "greeting" | "diamonds" | "method" | "player" | "confirm" | "pay" | 
 type Recipient = { readonly profileId: string; readonly userId: string; readonly serverId: string; readonly label: string }
 
 const METHOD_TO_FORM: Record<StorefrontMethodDto, FormMethod> = {
-  paymob: "egp",
-  crypto: "usdt",
+  custom: "egp",
   coins: "coins",
 }
 
 function methodEnabled(method: StorefrontMethodDto, gateways: StorefrontGatewaysDto, signedIn: boolean): boolean {
-  if (method === "paymob") return gateways.card || gateways.wallet
-  if (method === "crypto") return gateways.crypto
+  if (method === "custom") return gateways.card || gateways.wallet
   return gateways.coins && signedIn
 }
 
 function priceLabel(product: StorefrontProductDto, method: StorefrontMethodDto, locale: Locale): string {
   if (method === "coins") return `${product.coins} ${t(locale, "common.currencyCoins")}`
-  if (method === "crypto") return `${formatMinor(product.price.value, product.price.currency)} ${displayCurrency(product.price.currency)}`
   return `${formatWholeEgp(product.egp.value)} ${t(locale, "common.currency")}`
 }
 
@@ -77,10 +74,10 @@ export function DialogueHud({
 }) {
   const diamonds = useMemo(() => products.filter((product) => product.isDiamond), [products])
   const availableMethods = useMemo(
-    () => (["paymob", "crypto", "coins"] as const).filter((method) => methodEnabled(method, gateways, signedIn)),
+    () => (["custom", "coins"] as const).filter((method) => methodEnabled(method, gateways, signedIn)),
     [gateways, signedIn],
   )
-  const initialMethod = availableMethods.includes(defaultMethod) ? defaultMethod : (availableMethods[0] ?? "paymob")
+  const initialMethod = availableMethods.includes(defaultMethod) ? defaultMethod : (availableMethods[0] ?? "custom")
   const [step, setStep] = useState<Step>("greeting")
   const [productId, setProductId] = useState(
     defaultProductId && diamonds.some((item) => item.id === defaultProductId) ? defaultProductId : (diamonds[0]?.id ?? ""),
@@ -98,7 +95,7 @@ export function DialogueHud({
   const closeRef = useRef<HTMLButtonElement>(null)
 
   const product = diamonds.find((item) => item.id === productId) ?? diamonds[0]
-  const selectedMethod = methodEnabled(method, gateways, signedIn) ? method : (availableMethods[0] ?? "paymob")
+  const selectedMethod = methodEnabled(method, gateways, signedIn) ? method : (availableMethods[0] ?? "custom")
 
   useEffect(() => {
     closeRef.current?.focus()
@@ -141,7 +138,7 @@ export function DialogueHud({
     try {
       const payload: CheckoutRequestDto = {
         productId: product.id,
-        method: METHOD_TO_FORM[selectedMethod],
+        method: selectedMethod,
         profileId: recipient.profileId,
         userId: recipient.userId,
         serverId: recipient.serverId,
@@ -213,7 +210,7 @@ export function DialogueHud({
   }
 
   const methodLabel =
-    selectedMethod === "paymob" ? t(locale, "topup.methodInstapay") : selectedMethod === "crypto" ? t(locale, "topup.methodCrypto") : t(locale, "topup.methodCoins")
+    selectedMethod === "custom" ? t(locale, "topup.methodInstapay") : t(locale, "topup.methodCoins")
   const message =
     step === "greeting"
       ? t(locale, "home.city.dialogue.greeting")
@@ -291,7 +288,7 @@ export function DialogueHud({
           <div className="fun-dialogue-choices">
             {availableMethods.map((option) => (
               <button key={option} type="button" onClick={() => { setMethod(option); setStep("player") }}>
-                {option === "paymob" ? t(locale, "topup.methodInstapay") : option === "crypto" ? t(locale, "topup.methodCrypto") : t(locale, "topup.methodCoins")}
+                {option === "custom" ? t(locale, "topup.methodInstapay") : t(locale, "topup.methodCoins")}
                 {option === "coins" ? ` · ${product?.coins ?? 0}` : ""}
               </button>
             ))}

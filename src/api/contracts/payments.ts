@@ -5,7 +5,7 @@ import type { MoneyDto } from "./money"
 
 export type FakePaymentViewDto = {
   readonly amount: MoneyDto
-  readonly provider: "PAYMOB" | "CRYPTO" | "COINS"
+  readonly provider: "CUSTOM" | "COINS"
   readonly purpose: "order" | "funding"
 }
 

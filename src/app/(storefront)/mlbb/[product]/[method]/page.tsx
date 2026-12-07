@@ -23,7 +23,7 @@ import { formatMinor, formatWholeEgp } from "@/frontend/format"
 
 export const dynamic = "force-dynamic"
 
-const isDirectPayMethod = (method: UrlMethod) => method === "paymob" || method === "crypto"
+const isDirectPayMethod = (method: UrlMethod) => method === "custom"
 
 export default async function Page({
   params,
@@ -55,16 +55,13 @@ export default async function Page({
   const signedIn = data.signedIn
   const profiles = data.profiles
   const gateways = data.gateways
-  const paymobEnabled = gateways.card || gateways.wallet
+  const customEnabled = gateways.card || gateways.wallet
   const coinsEnabled = gateways.coins
-  const cryptoEnabled = gateways.crypto
-  const methodLabel = method === "paymob" ? t(locale, "topup.methodInstapay") : method === "crypto" ? t(locale, "topup.methodCrypto") : t(locale, "topup.methodCoins")
+  const methodLabel = method === "custom" ? t(locale, "topup.methodInstapay") : t(locale, "topup.methodCoins")
   const total =
-    method === "paymob"
+    method === "custom"
       ? `${formatWholeEgp(display.egp.value)} ${t(locale, "common.currency")}`
-      : method === "crypto"
-        ? `${formatMinor(display.price.value, display.price.currency)} USDT`
-        : ""
+      : ""
 
   const totalNode =
     method === "coins" ? (
@@ -74,7 +71,7 @@ export default async function Page({
     )
 
   const needsLogin = method === "coins" && !signedIn
-  const gatewayDisabled = method === "paymob" ? !paymobEnabled : method === "crypto" ? !cryptoEnabled : !coinsEnabled
+  const gatewayDisabled = method === "custom" ? !customEnabled : !coinsEnabled
   const directPayUnavailable = isDirectPayMethod(method) && product.directPayAvailable === false
   const productUnavailable = !methodAvailable(product, method, signedIn)
   const unavailableText =
@@ -227,8 +224,7 @@ export default async function Page({
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-2">
-            {paymobEnabled ? <span className="hud-chip justify-center"><Icon name="card" size={11} />{t(locale, "home.methodInstapay")}</span> : null}
-            {cryptoEnabled ? <span className="hud-chip justify-center"><Icon name="crypto" size={11} />{t(locale, "home.methodCrypto")}</span> : null}
+            {customEnabled ? <span className="hud-chip justify-center"><Icon name="card" size={11} />{t(locale, "home.methodInstapay")}</span> : null}
             {coinsEnabled ? <span className="hud-chip justify-center"><Icon name="coins" size={11} />{t(locale, "home.methodCoins")}</span> : null}
           </div>
         </aside>

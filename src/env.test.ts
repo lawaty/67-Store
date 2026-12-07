@@ -7,7 +7,7 @@ describe("readEnv", () => {
       G2BULK_API_KEY: "api-key",
       G2BULK_BASE_URL: "https://api.example.com/",
       G2BULK_WEBHOOK_SECRET: "webhook-secret",
-      PAYMENT_PROVIDER: "instapay",
+      PAYMENT_PROVIDER: "custom",
     });
 
     expect(env).toEqual({
@@ -15,7 +15,7 @@ describe("readEnv", () => {
       g2bulkBaseUrl: "https://api.example.com",
       g2bulkWebhookSecret: "webhook-secret",
       supportEmail: "",
-      paymentMode: "instapay",
+      paymentMode: "custom",
       authSecret: "",
       adminPassword: "",
       jobsSecret: "",
@@ -24,13 +24,6 @@ describe("readEnv", () => {
       workersAutostart: true,
       workersTickIntervalMs: 60_000,
       coinPurchasesEnabled: false,
-      paymobApiKey: "",
-      paymobPublicKey: "",
-      paymobIntegrationIdCard: "",
-      paymobIntegrationIdWallet: "",
-      paymobHmacSecret: "",
-      paymobSecretKey: "",
-      paymobBaseUrl: "https://accept.paymob.com",
       appUrl: "",
     });
   });
@@ -40,7 +33,7 @@ describe("readEnv", () => {
       readEnv({
         G2BULK_BASE_URL: "https://api.example.com/",
         G2BULK_WEBHOOK_SECRET: "webhook-secret",
-        PAYMENT_PROVIDER: "instapay",
+        PAYMENT_PROVIDER: "custom",
       })
     ).toThrow("G2BULK_API_KEY is required");
   });
@@ -51,7 +44,7 @@ describe("readEnv", () => {
         G2BULK_API_KEY: " ",
         G2BULK_BASE_URL: "https://api.example.com/",
         G2BULK_WEBHOOK_SECRET: "webhook-secret",
-        PAYMENT_PROVIDER: "instapay",
+        PAYMENT_PROVIDER: "custom",
       })
     ).toThrow("G2BULK_API_KEY is required");
   });
@@ -60,7 +53,7 @@ describe("readEnv", () => {
     const env = readEnv({
       G2BULK_API_KEY: "api-key",
       G2BULK_WEBHOOK_SECRET: "webhook-secret",
-      PAYMENT_PROVIDER: "instapay",
+      PAYMENT_PROVIDER: "custom",
     });
 
     expect(env.g2bulkBaseUrl).toBe("https://api.g2bulk.com");
@@ -71,7 +64,7 @@ describe("readEnv", () => {
       G2BULK_API_KEY: "api-key",
       G2BULK_BASE_URL: "https://api.example.com/",
       G2BULK_WEBHOOK_SECRET: "webhook-secret",
-      PAYMENT_PROVIDER: "instapay",
+      PAYMENT_PROVIDER: "custom",
     });
 
     expect(env.g2bulkBaseUrl).toBe("https://api.example.com");
@@ -95,7 +88,7 @@ describe("readEnv", () => {
         G2BULK_WEBHOOK_SECRET: "webhook-secret",
         PAYMENT_PROVIDER: "unknown",
       })
-    ).toThrow("PAYMENT_PROVIDER must be one of fake, instapay, crypto, paymob");
+    ).toThrow("PAYMENT_PROVIDER must be one of fake, custom");
   });
 
   it("should default authSecret and adminPassword to empty when absent", () => {
@@ -123,7 +116,7 @@ describe("readEnv", () => {
       G2BULK_API_KEY: " api-key ",
       G2BULK_BASE_URL: " https://api.example.com/ ",
       G2BULK_WEBHOOK_SECRET: " webhook-secret ",
-      PAYMENT_PROVIDER: " instapay ",
+      PAYMENT_PROVIDER: " custom ",
     });
 
     expect(env).toEqual({
@@ -131,7 +124,7 @@ describe("readEnv", () => {
       g2bulkBaseUrl: "https://api.example.com",
       g2bulkWebhookSecret: "webhook-secret",
       supportEmail: "",
-      paymentMode: "instapay",
+      paymentMode: "custom",
       authSecret: "",
       adminPassword: "",
       jobsSecret: "",
@@ -140,13 +133,6 @@ describe("readEnv", () => {
       workersAutostart: true,
       workersTickIntervalMs: 60_000,
       coinPurchasesEnabled: false,
-      paymobApiKey: "",
-      paymobPublicKey: "",
-      paymobIntegrationIdCard: "",
-      paymobIntegrationIdWallet: "",
-      paymobHmacSecret: "",
-      paymobSecretKey: "",
-      paymobBaseUrl: "https://accept.paymob.com",
       appUrl: "",
     });
   });
@@ -164,14 +150,14 @@ describe("readEnv", () => {
     expect(readEnv({ G2BULK_API_KEY: "k", ALLOW_COIN_PURCHASES: "false" }).coinPurchasesEnabled).toBe(false);
   });
 
-  it("should accept paymob as PAYMENT_PROVIDER", () => {
-    const env = readEnv({ G2BULK_API_KEY: "api-key", PAYMENT_PROVIDER: "paymob" });
-    expect(env.paymentMode).toBe("paymob");
+  it("should accept custom as PAYMENT_PROVIDER", () => {
+    const env = readEnv({ G2BULK_API_KEY: "api-key", PAYMENT_PROVIDER: "custom" });
+    expect(env.paymentMode).toBe("custom");
   });
 
-  it("should normalise uppercase PAYMOB to paymob", () => {
-    const env = readEnv({ G2BULK_API_KEY: "api-key", PAYMENT_PROVIDER: "PAYMOB" });
-    expect(env.paymentMode).toBe("paymob");
+  it("should normalise uppercase CUSTOM to custom", () => {
+    const env = readEnv({ G2BULK_API_KEY: "api-key", PAYMENT_PROVIDER: "CUSTOM" });
+    expect(env.paymentMode).toBe("custom");
   });
 
   it("should strip trailing slash from APP_URL", () => {
@@ -211,52 +197,5 @@ describe("readEnv", () => {
     expect(readEnv({ G2BULK_API_KEY: "api-key" }).supportEmail).toBe("");
   });
 
-  it("should default all Paymob fields to empty when absent", () => {
-    const env = readEnv({ G2BULK_API_KEY: "api-key" });
-    expect(env.paymobApiKey).toBe("");
-    expect(env.paymobPublicKey).toBe("");
-    expect(env.paymobIntegrationIdCard).toBe("");
-    expect(env.paymobIntegrationIdWallet).toBe("");
-    expect(env.paymobHmacSecret).toBe("");
-    expect(env.paymobSecretKey).toBe("");
-  });
-
-  it("should read all Paymob fields from the env when present", () => {
-    const env = readEnv({
-      G2BULK_API_KEY: "api-key",
-      PAYMOB_API_KEY: "api",
-      PAYMOB_PUBLIC_KEY: "pub",
-      PAYMOB_INTEGRATION_ID_CARD: "card",
-      PAYMOB_INTEGRATION_ID_WALLET: "wallet",
-      PAYMOB_HMAC_SECRET: "hmac",
-      PAYMOB_SECRET_KEY: "secret",
-    });
-    expect(env.paymobApiKey).toBe("api");
-    expect(env.paymobPublicKey).toBe("pub");
-    expect(env.paymobIntegrationIdCard).toBe("card");
-    expect(env.paymobIntegrationIdWallet).toBe("wallet");
-    expect(env.paymobHmacSecret).toBe("hmac");
-    expect(env.paymobSecretKey).toBe("secret");
-  });
-
-  it("should read PAYMOB_SECRET_KEY when present and default to empty string", () => {
-    expect(readEnv({ G2BULK_API_KEY: "api-key" }).paymobSecretKey).toBe("");
-    expect(readEnv({ G2BULK_API_KEY: "api-key", PAYMOB_SECRET_KEY: " secret " }).paymobSecretKey).toBe("secret");
-  });
-
-  it("should default PAYMOB_BASE_URL to https://accept.paymob.com", () => {
-    expect(readEnv({ G2BULK_API_KEY: "api-key" }).paymobBaseUrl).toBe("https://accept.paymob.com");
-  });
-
-  it('should strip trailing slash from PAYMOB_BASE_URL "https://accept.paymob.com/"', () => {
-    expect(
-      readEnv({ G2BULK_API_KEY: "api-key", PAYMOB_BASE_URL: "https://accept.paymob.com/" }).paymobBaseUrl
-    ).toBe("https://accept.paymob.com");
-  });
-
-  it('should throw if PAYMOB_BASE_URL="accept.paymob.com" with the new message', () => {
-    expect(() =>
-      readEnv({ G2BULK_API_KEY: "api-key", PAYMOB_BASE_URL: "accept.paymob.com" })
-    ).toThrow("PAYMOB_BASE_URL must be an absolute http(s) URL");
-  });
+  // Paymob-specific env keys removed; provider modes are fake/custom only.
 });

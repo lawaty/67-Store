@@ -2,7 +2,7 @@
  * Validates and trims process environment variables, exposing typed configuration.
  * This is the only place environment keys are read.
  */
-export type PaymentMode = "fake" | "instapay" | "crypto" | "paymob"
+export type PaymentMode = "fake" | "custom"
 
 export type Env = {
   readonly g2bulkApiKey: string
@@ -18,18 +18,10 @@ export type Env = {
   readonly workersAutostart: boolean
   readonly workersTickIntervalMs: number
   readonly coinPurchasesEnabled: boolean
-  // Required only when PAYMENT_PROVIDER="paymob", validated by the adapter, not at boot.
-  readonly paymobApiKey: string
-  readonly paymobPublicKey: string
-  readonly paymobIntegrationIdCard: string
-  readonly paymobIntegrationIdWallet: string
-  readonly paymobHmacSecret: string
-  readonly paymobSecretKey: string
-  readonly paymobBaseUrl: string
   readonly appUrl: string
 }
 
-const PAYMENT_MODES: readonly PaymentMode[] = ["fake", "instapay", "crypto", "paymob"]
+const PAYMENT_MODES: readonly PaymentMode[] = ["fake", "custom"]
 
 export function readEnv(source: Record<string, string | undefined>): Env {
   const g2bulkApiKey = source.G2BULK_API_KEY?.trim()
@@ -49,7 +41,7 @@ export function readEnv(source: Record<string, string | undefined>): Env {
 
   const paymentMode = (source.PAYMENT_PROVIDER?.trim().toLowerCase() || "fake") as PaymentMode
   if (!PAYMENT_MODES.includes(paymentMode)) {
-    throw new Error("PAYMENT_PROVIDER must be one of fake, instapay, crypto, paymob")
+    throw new Error("PAYMENT_PROVIDER must be one of fake, custom")
   }
 
   const authSecret = source.AUTH_SECRET?.trim() || ""
@@ -69,20 +61,6 @@ export function readEnv(source: Record<string, string | undefined>): Env {
       : 60_000
   const coinPurchasesEnabled = source.ALLOW_COIN_PURCHASES?.trim().toLowerCase() === "true"
 
-  // Required only when PAYMENT_PROVIDER="paymob", validated by the adapter, not at boot.
-  const paymobApiKey = source.PAYMOB_API_KEY?.trim() || ""
-  const paymobPublicKey = source.PAYMOB_PUBLIC_KEY?.trim() || ""
-  const paymobIntegrationIdCard = source.PAYMOB_INTEGRATION_ID_CARD?.trim() || ""
-  const paymobIntegrationIdWallet = source.PAYMOB_INTEGRATION_ID_WALLET?.trim() || ""
-  const paymobHmacSecret = source.PAYMOB_HMAC_SECRET?.trim() || ""
-  const paymobSecretKey = source.PAYMOB_SECRET_KEY?.trim() || ""
-  let paymobBaseUrl = source.PAYMOB_BASE_URL?.trim() || "https://accept.paymob.com"
-  if (paymobBaseUrl.endsWith("/")) {
-    paymobBaseUrl = paymobBaseUrl.slice(0, -1)
-  }
-  if (paymobBaseUrl && !paymobBaseUrl.startsWith("http://") && !paymobBaseUrl.startsWith("https://")) {
-    throw new Error("PAYMOB_BASE_URL must be an absolute http(s) URL")
-  }
   let appUrl = source.APP_URL?.trim() || ""
   if (appUrl.endsWith("/")) {
     appUrl = appUrl.slice(0, -1)
@@ -105,13 +83,6 @@ export function readEnv(source: Record<string, string | undefined>): Env {
     workersAutostart,
     workersTickIntervalMs,
     coinPurchasesEnabled,
-    paymobApiKey,
-    paymobPublicKey,
-    paymobIntegrationIdCard,
-    paymobIntegrationIdWallet,
-    paymobHmacSecret,
-    paymobSecretKey,
-    paymobBaseUrl,
     appUrl,
   }
 }

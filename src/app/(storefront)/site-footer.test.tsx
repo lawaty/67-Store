@@ -39,7 +39,7 @@ describe("storefront chrome legal links", () => {
   })
 
   it("renders a header contact link to /contact", () => {
-    render(<SiteHeader locale="en" method="paymob" />)
+    render(<SiteHeader locale="en" method="custom" />)
 
     const contactLinks = screen.getAllByRole("link", { name: /Contact us/i })
     expect(contactLinks.some((link) => link.getAttribute("href") === "/contact")).toBe(true)

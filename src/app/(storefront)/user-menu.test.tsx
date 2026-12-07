@@ -25,32 +25,32 @@ afterEach(() => {
 
 describe("user menu", () => {
   it("menu is closed initially", () => {
-    render(<UserMenu locale="en" method="paymob" />)
+    render(<UserMenu locale="en" method="custom" />)
     expect(screen.queryByRole("menu")).toBeNull()
   })
 
   it("clicking the avatar shows the panel", () => {
-    render(<UserMenu locale="en" method="paymob" />)
+    render(<UserMenu locale="en" method="custom" />)
     fireEvent.click(screen.getByRole("button", { name: /open settings menu/i }))
     expect(screen.getByRole("menu")).not.toBeNull()
   })
 
   it("the account link points at /account", () => {
-    render(<UserMenu locale="en" method="paymob" />)
+    render(<UserMenu locale="en" method="custom" />)
     fireEvent.click(screen.getByRole("button", { name: /open settings menu/i }))
     const accountLink = screen.getByRole("menuitem", { name: /my account/i })
     expect(accountLink.getAttribute("href")).toBe("/account")
   })
 
   it("the policies link points at /terms", () => {
-    render(<UserMenu locale="en" method="paymob" />)
+    render(<UserMenu locale="en" method="custom" />)
     fireEvent.click(screen.getByRole("button", { name: /open settings menu/i }))
     const policiesLink = screen.getByRole("menuitem", { name: /policies/i })
     expect(policiesLink.getAttribute("href")).toBe("/terms")
   })
 
   it("Escape closes it", () => {
-    render(<UserMenu locale="en" method="paymob" />)
+    render(<UserMenu locale="en" method="custom" />)
     fireEvent.click(screen.getByRole("button", { name: /open settings menu/i }))
     expect(screen.getByRole("menu")).not.toBeNull()
     fireEvent.keyDown(document, { key: "Escape" })
@@ -58,7 +58,7 @@ describe("user menu", () => {
   })
 
   it("the panel contains the language/theme/currency rows", () => {
-    render(<UserMenu locale="en" method="paymob" />)
+    render(<UserMenu locale="en" method="custom" />)
     fireEvent.click(screen.getByRole("button", { name: /open settings menu/i }))
     expect(screen.getByText("Language")).not.toBeNull()
     expect(screen.getByText("Appearance")).not.toBeNull()

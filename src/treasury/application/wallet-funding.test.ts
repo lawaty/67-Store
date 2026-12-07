@@ -72,8 +72,8 @@ function pendingFunding(overrides: Partial<WalletFunding> = {}): WalletFunding {
     coins: 2,
     wacEgpValue: 5000,
     egpValue: 10000,
-    provider: "PAYMOB",
-    providerReference: "fake_paymob_fund_f1",
+    provider: "CUSTOM",
+    providerReference: "fake_custom_fund_f1",
     status: "PENDING",
     depositId: null,
     createdAt: CREATED,
@@ -135,7 +135,7 @@ describe("startWalletFunding", () => {
     expect(fundings.created).toHaveLength(0)
   })
 
-  it("EGP -> PAYMOB with fake_paymob_fund_<id> ref, PENDING row, redirect URL", async () => {
+  it("EGP -> PAYMOB with fake_custom_fund_<id> ref, PENDING row, redirect URL", async () => {
     const fundings = createFundings()
     const start = createStartWalletFunding({
       quote: async () => quoteOk(),
@@ -147,7 +147,7 @@ describe("startWalletFunding", () => {
     expect(result).toEqual({
       ok: true,
       funding: pendingFunding({ createdAt: NOW }),
-      redirectUrl: "/checkout/fake/fake_paymob_fund_f1",
+      redirectUrl: "/checkout/fake/fake_custom_fund_f1",
     })
     expect(fundings.created).toHaveLength(1)
     expect(fundings.created[0]).toEqual(pendingFunding({ createdAt: NOW }))
@@ -155,7 +155,7 @@ describe("startWalletFunding", () => {
     expect(fundings.created[0].depositId).toBeNull()
   })
 
-  it("USD -> CRYPTO with fake_crypto_fund_<id> ref", async () => {
+  it("USD -> CRYPTO with fake_custom_fund_<id> ref", async () => {
     const fundings = createFundings()
     const start = createStartWalletFunding({
       quote: async () => quoteOk({ currency: "USD", amountValue: 200, rateValue: 100, egpValue: 9700 }),
@@ -166,9 +166,9 @@ describe("startWalletFunding", () => {
     const result = await start({ clientId: "c1", currency: "USD", amountValue: 200 })
     expect(result.ok).toBe(true)
     if (result.ok) {
-      expect(result.funding.provider).toBe("CRYPTO")
-      expect(result.funding.providerReference).toBe("fake_crypto_fund_f9")
-      expect(result.redirectUrl).toBe("/checkout/fake/fake_crypto_fund_f9")
+      expect(result.funding.provider).toBe("CUSTOM")
+      expect(result.funding.providerReference).toBe("fake_custom_fund_f9")
+      expect(result.redirectUrl).toBe("/checkout/fake/fake_custom_fund_f9")
       expect(result.funding.currency).toBe("USD")
       expect(result.funding.amountValue).toBe(200)
       expect(result.funding.rateValue).toBe(100)

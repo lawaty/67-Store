@@ -20,7 +20,7 @@ function renderForm(options?: {
   profiles?: Profile[]
   signedIn?: boolean
   gateways?: Gateways
-  defaultMethod?: "paymob" | "crypto" | "coins"
+  defaultMethod?: "custom" | "custom" | "coins"
 }) {
   return render(
     <CartCheckoutForm
@@ -29,7 +29,7 @@ function renderForm(options?: {
       profiles={options?.profiles ?? []}
       signedIn={options?.signedIn ?? false}
       gateways={options?.gateways ?? { card: true, wallet: true, crypto: true, coins: true }}
-      defaultMethod={options?.defaultMethod ?? "paymob"}
+      defaultMethod={options?.defaultMethod ?? "custom"}
     />,
   )
 }

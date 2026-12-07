@@ -6,7 +6,6 @@ type IconName =
   | "gem"
   | "bolt"
   | "card"
-  | "crypto"
   | "coins"
   | "user"
   | "grid"
@@ -53,7 +52,6 @@ const paths: Record<IconName, string> = {
   gem: "M6 3h12l3 6-9 12L3 9l3-6Zm0 0 9 18M6 3l-3 6h18l-3-6M9 9h6",
   bolt: "M13 2 4 14h6l-1 8 9-12h-6l1-8Z",
   card: "M3 6h18v12H3zM3 10h18",
-  crypto: "M12 2v20M8 6h6a3 3 0 0 1 0 6H8h7a3 3 0 0 1 0 6H8",
   coins: "M9 4a6 6 0 1 0 0 12A6 6 0 0 0 9 4Zm6 4a6 6 0 1 1 0 12",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8a8 8 0 0 1 16 0",
   grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",

@@ -26,7 +26,7 @@ flowchart LR
     GAD["<b>Distributor adapter</b><br/><i>anti-corruption layer</i>"]
   end
   DB[("Database<br/>MariaDB")]
-  PM["Paymob"]
+  CC["Custom checkout"]
   G["Distributor"]
   SF --> CAT
   SF --> AC
@@ -38,7 +38,7 @@ flowchart LR
   ORD --> PR
   ORD --> PAY
   ORD --> FUL
-  PAY --> PM
+  PAY --> CC
   FUL --> GAD
   GAD --> G
   JOB --> CAT

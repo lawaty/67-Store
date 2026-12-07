@@ -13,7 +13,7 @@ import type { MessageKey } from "@/i18n/dictionary"
 import { LEGAL_ROUTES } from "@/shared/legal"
 import { ProfileFields } from "../mlbb/profile-fields"
 
-type Method = "paymob" | "crypto" | "coins"
+type Method = "custom" | "coins"
 type FormMethod = "egp" | "usdt" | "coins"
 
 type Gateways = {
@@ -71,8 +71,7 @@ type Props = {
 }
 
 const METHOD_TO_FORM: Record<Method, FormMethod> = {
-  paymob: "egp",
-  crypto: "usdt",
+  custom: "egp",
   coins: "coins",
 }
 
@@ -81,8 +80,7 @@ function moneyLabel(value: number, currency: string): string {
 }
 
 function methodEnabled(method: Method, gateways: Gateways): boolean {
-  if (method === "paymob") return gateways.card || gateways.wallet
-  if (method === "crypto") return gateways.crypto
+  if (method === "custom") return gateways.card || gateways.wallet
   return gateways.coins
 }
 
@@ -122,7 +120,7 @@ async function readJson<T>(response: Response): Promise<T | null> {
 }
 
 export function CartCheckoutForm({ locale, items, profiles, signedIn, gateways, defaultMethod }: Props) {
-  const [method, setMethod] = useState<Method>(methodEnabled(defaultMethod, gateways) ? defaultMethod : "paymob")
+  const [method, setMethod] = useState<Method>(methodEnabled(defaultMethod, gateways) ? defaultMethod : "custom")
   const [promoCode, setPromoCode] = useState("")
   const [pending, setPending] = useState(false)
   const [quote, setQuote] = useState<Quote | null>(null)
@@ -132,12 +130,12 @@ export function CartCheckoutForm({ locale, items, profiles, signedIn, gateways, 
   const [receiptToken, setReceiptToken] = useState<string | null>(null)
 
   const availableMethods = useMemo(
-    () => (["paymob", "crypto", "coins"] as const).filter((value) => methodEnabled(value, gateways)),
+    () => (["custom", "coins"] as const).filter((value) => methodEnabled(value, gateways)),
     [gateways],
   )
 
   const needsLogin = method === "coins" && !signedIn
-  const selectedMethod = methodEnabled(method, gateways) ? method : (availableMethods[0] ?? "paymob")
+  const selectedMethod = methodEnabled(method, gateways) ? method : (availableMethods[0] ?? "custom")
 
   function resetQuote() {
     setQuote(null)
@@ -258,11 +256,9 @@ export function CartCheckoutForm({ locale, items, profiles, signedIn, gateways, 
                 }}
               />
               <span>
-                {option === "paymob"
+                {option === "custom"
                   ? t(locale, "topup.methodInstapay")
-                  : option === "crypto"
-                    ? t(locale, "topup.methodCrypto")
-                    : t(locale, "topup.methodCoins")}
+                  : t(locale, "topup.methodCoins")}
               </span>
             </label>
           ))}

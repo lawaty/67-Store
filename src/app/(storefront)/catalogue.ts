@@ -71,9 +71,6 @@ export function priceFor(
   method: UrlMethod,
   egpLabel: string,
 ): ProductPrice {
-  if (method === "crypto") {
-    return { price: `${formatMinor(product.price.value, product.price.currency)} USDT` }
-  }
   if (method === "coins") {
     return { price: String(product.coins), coinAmount: product.coins }
   }

@@ -5,7 +5,7 @@
 import { Money } from "@/shared/money"
 
 export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "EXPIRED"
-export type PaymentProviderName = "PAYMOB" | "CRYPTO" | "COINS"
+export type PaymentProviderName = "CUSTOM" | "COINS"
 export type Payment = {
   readonly id: string
   readonly orderId?: string

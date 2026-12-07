@@ -61,7 +61,7 @@ export async function writeGatewaySettings(settings: SettingsRepository, value: 
   ])
 }
 
-export async function paymobMethodsEnabled(settings: SettingsRepository): Promise<{ card: boolean; wallet: boolean }> {
+export async function customMethodsEnabled(settings: SettingsRepository): Promise<{ card: boolean; wallet: boolean }> {
   const { card, wallet } = await readGatewaySettings(settings)
   return { card, wallet }
 }

@@ -5,8 +5,6 @@
 import { PrismaClient } from "@prisma/client"
 import { randomUUID } from "node:crypto"
 import { Env } from "./env"
-import { createPaymobClient } from "./integration/paymob/client"
-import { createPaymobProvider } from "./integration/paymob/provider"
 import { CostHistoryReader, ProductRepository, type Product } from "@/catalogue"
 import { ClientRepository } from "@/accounts"
 import { AccountRepository } from "@/accounts"
@@ -279,45 +277,17 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
   const placeOrder = createPlaceOrder({ orders, newId: clock, newToken: clock, promos, now, wac: async () => (await treasury.snapshot()).wacEgpValue })
   const requestOrderPayment = createRequestOrderPayment({ orders })
   const fakeProviders: Record<PaymentProviderName, PaymentProvider> = {
-    PAYMOB: createFakeProvider("PAYMOB"),
-    CRYPTO: createFakeProvider("CRYPTO"),
+    CUSTOM: createFakeProvider("CUSTOM"),
     COINS: createFakeProvider("COINS"),
   }
 
-  const parseConfiguredPaymobId = (value: string): number | null => {
-    const trimmed = value.trim()
-    if (trimmed === "") return null
-    const parsed = Number(trimmed)
-    return Number.isSafeInteger(parsed) ? parsed : null
-  }
-  const cardId = parseConfiguredPaymobId(env.paymobIntegrationIdCard)
-  const walletId = parseConfiguredPaymobId(env.paymobIntegrationIdWallet)
   const gatewaySettings = (): Promise<GatewaySettings> => readGatewaySettings(settings)
 
   let liveProvidersCache: Partial<Record<PaymentProviderName, PaymentProvider>> | undefined
   const getLiveProviders = (): Partial<Record<PaymentProviderName, PaymentProvider>> => {
     if (liveProvidersCache) return liveProvidersCache
-    if (env.paymentMode === "paymob") {
-      if (env.paymobSecretKey.trim() === "" || env.appUrl.trim() === "" || (cardId === null && walletId === null)) {
-        throw new Error("Payment provider paymob is not configured")
-      }
-      const client = createPaymobClient({
-        baseUrl: env.paymobBaseUrl,
-        secretKey: env.paymobSecretKey,
-        publicKey: env.paymobPublicKey,
-      })
-      liveProvidersCache = {
-        PAYMOB: createPaymobProvider({
-          client,
-          appUrl: env.appUrl,
-          newReference: () => `paymob_${randomUUID()}`,
-          paymentMethods: async () => {
-            const g = await gatewaySettings()
-            return [...(g.card && cardId !== null ? [cardId] : []), ...(g.wallet && walletId !== null ? [walletId] : [])]
-          },
-        }),
-      }
-      return liveProvidersCache
+    if (env.paymentMode === "custom") {
+      throw new Error("Payment provider custom is not configured")
     }
     if (env.paymentMode === "fake") {
       throw new Error("Payment provider fake is not configured for live mode")
@@ -337,8 +307,7 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
       } catch {
         return false
       }
-      if (provider === "PAYMOB") return g.card || g.wallet
-      if (provider === "CRYPTO") return g.crypto
+      if (provider === "CUSTOM") return g.card || g.wallet
       if (provider === "COINS") return g.coins
       return false
     } catch {
@@ -361,8 +330,7 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
     }
   }
   const providers: Record<PaymentProviderName, PaymentProvider> = {
-    PAYMOB: delegatingProvider("PAYMOB"),
-    CRYPTO: delegatingProvider("CRYPTO"),
+    CUSTOM: delegatingProvider("CUSTOM"),
     COINS: delegatingProvider("COINS"),
   }
 

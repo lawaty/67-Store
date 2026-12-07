@@ -375,7 +375,7 @@ describe("readSettings", () => {
       coinIndexLastMovePercent: null,
       coinIndexCapped: false,
       p2pRateEgp: null,
-      defaultMethod: "paymob",
+      defaultMethod: "custom",
     })
   })
 
@@ -435,7 +435,7 @@ describe("readSettings", () => {
       coinIndexLastMovePercent: null,
       coinIndexCapped: false,
       p2pRateEgp: 48.75,
-      defaultMethod: "paymob",
+      defaultMethod: "custom",
     })
   })
 

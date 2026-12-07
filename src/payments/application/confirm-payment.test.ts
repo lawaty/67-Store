@@ -136,14 +136,14 @@ describe("createConfirmPayment", () => {
     const p = Object.freeze({
       id: "pay1",
       orderId: "ord1",
-      provider: "PAYMOB" as PaymentProviderName,
+      provider: "CUSTOM" as PaymentProviderName,
       providerReference: "ref1",
       amount: money(10, "USD"),
       status: "PENDING" as PaymentStatus,
     })
     await payments.save(p)
     const confirm = createConfirmPayment({ payments, orders })
-    const res = await confirm({ provider: "PAYMOB", reference: "ref1", status: "PAID" })
+    const res = await confirm({ provider: "CUSTOM", reference: "ref1", status: "PAID" })
     expect(res).toBeNull()
     expect(payments.markStatusCalls.length).toBe(1)
   })
@@ -154,7 +154,7 @@ describe("createConfirmPayment", () => {
     const p = Object.freeze({
       id: "pay1",
       orderId: "ord1",
-      provider: "PAYMOB" as PaymentProviderName,
+      provider: "CUSTOM" as PaymentProviderName,
       providerReference: "ref1",
       amount: money(10, "USD"),
       status: "PENDING" as PaymentStatus,
@@ -167,7 +167,7 @@ describe("createConfirmPayment", () => {
     o = apply(o, "REQUEST_PAYMENT")
     await orders.save(o)
     const confirm = createConfirmPayment({ payments, orders })
-    const res = await confirm({ provider: "PAYMOB", reference: "ref1", status: "PAID" })
+    const res = await confirm({ provider: "CUSTOM", reference: "ref1", status: "PAID" })
     expect(res?.status).toBe("PAID")
     expect(res?.paymentReference).toBe("ref1")
     expect(orders.updateCalls.length).toBe(1)
@@ -177,7 +177,7 @@ describe("createConfirmPayment", () => {
     const payments = new InMemoryPayments()
     const orders = new InMemoryOrders()
     const confirm = createConfirmPayment({ payments, orders })
-    const res = await confirm({ provider: "PAYMOB", reference: "missing", status: "PAID" })
+    const res = await confirm({ provider: "CUSTOM", reference: "missing", status: "PAID" })
     expect(res).toBeNull()
     expect(payments.markStatusCalls.length).toBe(0)
     expect(orders.updateCalls.length).toBe(0)
@@ -189,14 +189,14 @@ describe("createConfirmPayment", () => {
     const p = Object.freeze({
       id: "pay1",
       orderId: "ord1",
-      provider: "PAYMOB" as PaymentProviderName,
+      provider: "CUSTOM" as PaymentProviderName,
       providerReference: "ref1",
       amount: money(10, "USD"),
       status: "PAID" as PaymentStatus,
     })
     await payments.save(p)
     const confirm = createConfirmPayment({ payments, orders })
-    const res = await confirm({ provider: "PAYMOB", reference: "ref1", status: "PAID" })
+    const res = await confirm({ provider: "CUSTOM", reference: "ref1", status: "PAID" })
     expect(res).toBeNull()
     expect(payments.markStatusCalls.length).toBe(0)
     expect(orders.updateCalls.length).toBe(0)
@@ -208,7 +208,7 @@ describe("createConfirmPayment", () => {
     const p = Object.freeze({
       id: "pay1",
       orderId: "ord1",
-      provider: "PAYMOB" as PaymentProviderName,
+      provider: "CUSTOM" as PaymentProviderName,
       providerReference: "ref1",
       amount: money(10, "USD"),
       status: "PENDING" as PaymentStatus,
@@ -222,7 +222,7 @@ describe("createConfirmPayment", () => {
     o = apply(o, "PAYMENT_CONFIRMED")
     await orders.save(o)
     const confirm = createConfirmPayment({ payments, orders })
-    const res = await confirm({ provider: "PAYMOB", reference: "ref1", status: "PAID" })
+    const res = await confirm({ provider: "CUSTOM", reference: "ref1", status: "PAID" })
     expect(res?.id).toBe("ord1")
     expect(res?.status).toBe("PAID")
     expect(orders.updateCalls.length).toBe(0)
@@ -234,7 +234,7 @@ describe("createConfirmPayment", () => {
     const p = Object.freeze({
       id: "pay1",
       orderId: "ord1",
-      provider: "PAYMOB" as PaymentProviderName,
+      provider: "CUSTOM" as PaymentProviderName,
       providerReference: "ref1",
       amount: money(10, "USD"),
       status: "PENDING" as PaymentStatus,
@@ -247,7 +247,7 @@ describe("createConfirmPayment", () => {
     o = apply(o, "REQUEST_PAYMENT")
     await orders.save(o)
     const confirm = createConfirmPayment({ payments, orders })
-    const res = await confirm({ provider: "PAYMOB", reference: "ref1", status: "FAILED" })
+    const res = await confirm({ provider: "CUSTOM", reference: "ref1", status: "FAILED" })
     expect(res).toBeNull()
     expect(payments.markStatusCalls.length).toBe(1)
     expect(orders.updateCalls.length).toBe(0)
@@ -259,14 +259,14 @@ describe("createConfirmPayment", () => {
     const p = Object.freeze({
       id: "pay1",
       orderId: "ord1",
-      provider: "PAYMOB" as PaymentProviderName,
+      provider: "CUSTOM" as PaymentProviderName,
       providerReference: "ref1",
       amount: money(10, "USD"),
       status: "PENDING" as PaymentStatus,
     })
     await payments.save(p)
     const confirm = createConfirmPayment({ payments, orders })
-    const res = await confirm({ provider: "PAYMOB", reference: "ref1", status: "PAID" })
+    const res = await confirm({ provider: "CUSTOM", reference: "ref1", status: "PAID" })
     expect(res).toBeNull()
     expect(payments.markStatusCalls.length).toBe(1)
     expect(orders.updateCalls.length).toBe(0)
@@ -283,16 +283,16 @@ describe("createConfirmPayment", () => {
     const p = Object.freeze({
       id: "pay1",
       checkoutId: "chk1",
-      provider: "PAYMOB" as PaymentProviderName,
+      provider: "CUSTOM" as PaymentProviderName,
       providerReference: "ref-checkout",
       amount: money(10, "USD"),
       status: "PENDING" as PaymentStatus,
     })
     await payments.save(p)
     const confirm = createConfirmPayment({ payments, orders })
-    const res = await confirm({ provider: "PAYMOB", reference: "ref-checkout", status: "PAID" })
+    const res = await confirm({ provider: "CUSTOM", reference: "ref-checkout", status: "PAID" })
     expect(res).toBeNull()
-    expect(payments.markStatusCalls).toEqual([{ provider: "PAYMOB", reference: "ref-checkout", status: "PAID" }])
+    expect(payments.markStatusCalls).toEqual([{ provider: "CUSTOM", reference: "ref-checkout", status: "PAID" }])
     expect(findByIdCalls).toBe(0)
     expect(orders.updateCalls.length).toBe(0)
   })

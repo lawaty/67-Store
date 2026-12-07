@@ -6,7 +6,7 @@ import type { ResumePaymentMethod } from "@/api/contracts"
 import { failure, json } from "@/api/http"
 
 function method(value: unknown): ResumePaymentMethod {
-  return value === "usdt" ? "usdt" : value === "coins" ? "coins" : "egp"
+  return value === "coins" ? "coins" : "custom"
 }
 
 export async function POST(request: Request, context: { params: Promise<{ token: string }> }): Promise<Response> {

@@ -66,10 +66,10 @@ A checkout stores its client, game, currency, final total, receipt token, paymen
 
 ## Payment
 
-- One payment for the whole checkout, in the chosen method's currency: EGP for `egp`, USD for `usdt` and `coins`.
-- Paymob charges the checkout total and its webhook matches the amount to that total; a successful confirmation moves every order in the checkout to paid and fulfilment then runs per order.
+- One payment for the whole checkout, in the chosen method's currency: EGP for `custom` (bank transfer) and `coins` for the wallet.
+- The custom checkout handles bank/wallet transfer: the buyer transfers the total and submits the transaction reference; the platform verifies the reference through its own checkout and matches it to the checkout total. A successful match moves every order in the checkout to paid and fulfilment then runs per order.
 - Coin payment debits the total once with the reference `coins:checkout:<id>` and marks all orders paid together.
-- Only Paymob and coins are live rails; other provider names are not implemented.
+- Only the platform's custom checkout (`custom`) and coins are live rails.
 
 ## Expiry and resume
 

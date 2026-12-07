@@ -19,15 +19,8 @@ How the web app is built, migrated, scheduled, and switched between live and san
 | `G2BULK_API_KEY` | Distributor and catalogue API key; env parsing requires it. |
 | `G2BULK_BASE_URL` | Distributor base URL; default `https://api.g2bulk.com`. |
 | `G2BULK_WEBHOOK_SECRET` | Verifies `POST /api/webhooks/g2bulk`. |
-| `PAYMENT_PROVIDER` | `fake`, `instapay`, `crypto`, or `paymob`; default `fake`. |
-| `PAYMOB_API_KEY` | Optional Paymob credential. |
-| `PAYMOB_SECRET_KEY` | Optional; required in effect for a Paymob charge. |
-| `PAYMOB_PUBLIC_KEY` | Optional Paymob credential. |
-| `PAYMOB_INTEGRATION_ID_CARD` | Optional; at least one integration ID is required for a Paymob charge. |
-| `PAYMOB_INTEGRATION_ID_WALLET` | Optional; at least one integration ID is required for a Paymob charge. |
-| `PAYMOB_HMAC_SECRET` | Optional; verifies Paymob callbacks. |
-| `PAYMOB_BASE_URL` | Paymob base URL; default `https://accept.paymob.com`. |
-| `APP_URL` | Optional absolute public base URL (production `https://moba-4fun.lol`; staging uses `https://moba-4fun.drolez-apps.cloud`), used for payment return/callback URLs; required for a Paymob charge. |
+| `PAYMENT_PROVIDER` | `fake` or `custom`; default `fake`. |
+| `APP_URL` | Optional absolute public base URL (production `https://moba-4fun.lol`; staging uses `https://moba-4fun.drolez-apps.cloud`), used for payment return/callback URLs. |
 | `OPERATIONS_MODE` | `live` or `sandbox`; default `sandbox`. Initial mode until an admin saves a choice. |
 | `AUTH_SECRET` | Signs customer session cookies; empty disables sessions. |
 | `ADMIN_PASSWORD` | Back-office login password. |
@@ -50,7 +43,7 @@ How the web app is built, migrated, scheduled, and switched between live and san
 The dashboard header switch stores `Setting.operations:mode`; `OPERATIONS_MODE` is only the fallback until a choice is saved. The choice is read per request, so no restart is needed.
 
 - **Sandbox / fake**: `PAYMENT_PROVIDER=fake` uses the fake rails (`/checkout/fake/*` and `/api/payments/fake/*`) with no network calls, a fake distributor (delivers immediately), a fake catalogue, and treasury availability checks bypassed. Run `/api/jobs/sync` (or the «مزامنة الكتالوج الآن» action on the Products page) once after switching to sandbox to populate the fake catalogue. The fake catalogue mirrors the live MLBB shape: four numeric diamond products (`86`, `172`, `257`, `706`) and four packs (`Weekly Elite Pack`, `Weekly`, `Monthly Elite Pack`, `Twilight`), so the storefront shows the Diamonds dropdown and the Packs section.
-- **Paymob test account / live**: set `OPERATIONS_MODE=live` and `PAYMENT_PROVIDER=paymob` with test keys; optionally set `ALLOW_FAKE_FULFILMENT=true` to stub delivery. A Paymob charge requires `PAYMOB_SECRET_KEY`, at least one integration ID, and `APP_URL`; otherwise the provider is reported as unavailable. By default live uses the configured payment rails; when `ALLOW_FAKE_PAYMENTS=true`, live uses the fake payment rails while retaining the live distributor and catalogue. Switching to live does not re-sync by itself: run the catalogue sync from the Products page (or `POST /api/jobs/sync` with the jobs secret) once after switching to live to replace the sandbox catalogue with the G2Bulk catalogue.
+- **Live (`custom`)**: set `OPERATIONS_MODE=live` and `PAYMENT_PROVIDER=custom` to use the platform's own checkout (bank/wallet transfer confirmed by reference matching), with the live distributor and catalogue. Optionally set `ALLOW_FAKE_FULFILMENT=true` to stub delivery. By default live uses the configured payment rails; when `ALLOW_FAKE_PAYMENTS=true`, live uses the fake payment rails while retaining the live distributor and catalogue. Switching to live does not re-sync by itself: run the catalogue sync from the Products page (or `POST /api/jobs/sync` with the jobs secret) once after switching to live to replace the sandbox catalogue with the G2Bulk catalogue.
 
 ## Scheduled jobs
 
@@ -101,7 +94,7 @@ The OpenLiteSpeed vhost proxies `/` to `127.0.0.1:3102` and terminates TLS. Heal
 ## Deploy checklist
 
 1. `npm ci`
-2. `npm run db:deploy` (applies migrations, including the Paymob enum and order-consent columns)
+2. `npm run db:deploy` (applies migrations, including the retired gateway enum replaced by `CUSTOM | COINS`, and the order-consent columns)
 3. Run `prisma migrate deploy` before switching `PAYMENT_PROVIDER`.
 4. `npm run build`
 5. Restart the app systemd unit.

@@ -146,7 +146,7 @@ export async function resumeOrderPayment(
     return { ok: true, redirectUrl: `/order/${order.token}` }
   }
 
-  const provider = method === "usdt" ? "CRYPTO" : "PAYMOB"
+  const provider = "CUSTOM"
   if (!(await c.paymentProviderAvailable(provider))) {
     return { ok: false, error: "unavailable" }
   }

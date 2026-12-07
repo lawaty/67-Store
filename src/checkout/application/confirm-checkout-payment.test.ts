@@ -194,12 +194,12 @@ function makeHarness(options: {
   const p = payment({
     id: "pay_1",
     checkoutId: checkout.id,
-    provider: "PAYMOB",
+    provider: "CUSTOM",
     providerReference: "ref_1",
     amount: money(checkout.totalValue, "USD"),
     status: options.paymentStatus ?? "PENDING",
   })
-  payments.rows.set("PAYMOB:ref_1", p)
+  payments.rows.set("CUSTOM:ref_1", p)
 
   let transactions = 0
   const settle = createConfirmCheckoutPayment({
@@ -227,9 +227,9 @@ describe("createConfirmCheckoutPayment", () => {
     expect(h.orders.rows.get("ord_1")?.status).toBe("PAID")
     expect(h.orders.rows.get("ord_2")?.status).toBe("PAID")
     expect(h.payments.statusCalls).toEqual([
-      { provider: "PAYMOB", reference: "ref_1", status: "PAID" },
+      { provider: "CUSTOM", reference: "ref_1", status: "PAID" },
     ])
-    expect((await h.payments.findByProviderReference("PAYMOB", "ref_1"))?.status).toBe("PAID")
+    expect((await h.payments.findByProviderReference("CUSTOM", "ref_1"))?.status).toBe("PAID")
     expect(h.checkouts.saves).toHaveLength(1)
     expect(h.orders.updates).toHaveLength(2)
   })
@@ -262,7 +262,7 @@ describe("createConfirmCheckoutPayment", () => {
     const h = makeHarness()
 
     await h.settle({ payment: h.payment, checkout: h.checkout })
-    const saved = await h.payments.findByProviderReference("PAYMOB", "ref_1")
+    const saved = await h.payments.findByProviderReference("CUSTOM", "ref_1")
     const settledCheckout = await h.checkouts.findById(h.checkout.id)
     const again = await h.settle({ payment: saved!, checkout: settledCheckout! })
 
@@ -289,6 +289,6 @@ describe("createConfirmCheckoutPayment", () => {
 
     expect(result.changed).toBe(true)
     expect(result.checkout.status).toBe("PAID")
-    expect((await h.payments.findByProviderReference("PAYMOB", "ref_1"))?.status).toBe("PAID")
+    expect((await h.payments.findByProviderReference("CUSTOM", "ref_1"))?.status).toBe("PAID")
   })
 })

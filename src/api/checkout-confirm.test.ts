@@ -49,7 +49,7 @@ const defaultConfirmedPrices = (productId: string, priceValue = 12000, costValue
 
 const baseInput: CheckoutCartConfirmInput = {
   items: [{ productId: "p1", quantity: 1 }],
-  method: "usdt",
+  method: "custom",
   profileId: "",
   userId: "1",
   serverId: "2",
@@ -144,9 +144,9 @@ function fakeContainer(
     sellPrices: {
       listByProduct: async (productId: string) =>
         productId === "p1"
-          ? defaultConfirmedPrices("p1", 12000, 10000)
+          ? defaultConfirmedPrices("p1", 12000, 10000, "EGP")
           : productId === "p2"
-            ? defaultConfirmedPrices("p2", 24000, 20000)
+            ? defaultConfirmedPrices("p2", 24000, 20000, "EGP")
             : [],
     },
     productReserves: { totalBalance: async () => 0 },
@@ -289,7 +289,7 @@ describe("createCheckoutFromCart", () => {
     const checkout = txState.checkouts[0]
     expect(checkout.clientId).toBe("id-1")
     expect(checkout.game).toBe("mlbb")
-    expect(checkout.currency).toBe("USD")
+    expect(checkout.currency).toBe("EGP")
     expect(checkout.totalValue).toBe(12000)
     expect(checkout.termsVersion).toBeTruthy()
     expect(checkout.termsAcceptedAt).toEqual(now)
@@ -317,9 +317,13 @@ describe("createCheckoutFromCart", () => {
 
   it("applies percentage promo per order, records promoCodeId/discount, redeems once", async () => {
     const pct = promo({ id: "promo-pct", code: "TEN", kind: "PERCENT", percent: 1000 })
-    const { container, txState } = fakeContainer({ promos: { listAll: async () => [pct] } as any })
+    const { container, txState } = fakeContainer({
+      promos: { listAll: async () => [pct] } as any,
+      sellPrices: { listByProduct: async (productId: string) => productId === "p1" ? defaultConfirmedPrices("p1", 12000, 10000, "USD") : productId === "p2" ? defaultConfirmedPrices("p2", 24000, 20000, "USD") : [] } as any,
+    })
     const result = await createCheckoutFromCart(container, guest, {
       ...baseInput,
+      method: "coins",
       items: [{ productId: "p1", quantity: 2 }],
       promoCode: "TEN",
       expectedTotalValue: 21600,
@@ -438,17 +442,17 @@ describe("createCheckoutFromCart", () => {
     expect(placed.order.price.value).toBe(11667)
   })
 
-  it("egp confirm: starts payment once with the committed checkout (PAYMOB) and carries the result", async () => {
+  it("egp confirm: starts payment once with the committed checkout (CUSTOM) and carries the result", async () => {
     const { container, txState } = fakeContainer({
       sellPrices: { listByProduct: async () => defaultConfirmedPrices("p1", 12000, 10000, "EGP") } as any,
     })
-    const result = await createCheckoutFromCart(container, guest, { ...baseInput, method: "egp", expectedTotalValue: 12000 }, { newId: seqIds(), now: () => now })
+    const result = await createCheckoutFromCart(container, guest, { ...baseInput, method: "custom", expectedTotalValue: 12000 }, { newId: seqIds(), now: () => now })
 
     expect(result.ok && result.status === "created").toBe(true)
     if (!result.ok || result.status !== "created") return
     expect(txState.startCalls).toHaveLength(1)
     const call = txState.startCalls[0]
-    expect(call.provider).toBe("PAYMOB")
+    expect(call.provider).toBe("CUSTOM")
     expect(call.returnUrl).toBe(`/receipt/${result.receiptToken}`)
     expect(call.checkout.id).toBe(result.checkoutId)
     expect(call.checkout.totalValue).toBe(12000)
@@ -458,25 +462,16 @@ describe("createCheckoutFromCart", () => {
     expect(result.payment.ok).toBe(true)
     if (result.payment.ok) {
       expect(result.payment.payment.checkoutId).toBe(result.checkoutId)
-      expect(result.payment.payment.provider).toBe("PAYMOB")
+      expect(result.payment.payment.provider).toBe("CUSTOM")
       expect(result.payment.redirectUrl).toContain("/checkout/fake/")
     }
   })
 
-  it("usdt confirm: maps to CRYPTO and carries the payment result", async () => {
-    const { container, txState } = fakeContainer()
-    const result = await createCheckoutFromCart(container, guest, { ...baseInput, method: "usdt" }, { newId: seqIds(), now: () => now })
-
-    expect(result.ok && result.status === "created").toBe(true)
-    if (!result.ok || result.status !== "created") return
-    expect(txState.startCalls).toHaveLength(1)
-    expect(txState.startCalls[0].provider).toBe("CRYPTO")
-    expect(result.payment.ok).toBe(true)
-    if (result.payment.ok) expect(result.payment.payment.provider).toBe("CRYPTO")
-  })
 
   it("coins confirm: debits once via checkout coins path (not provider start) and carries paid result", async () => {
-    const { container, txState } = fakeContainer()
+    const { container, txState } = fakeContainer({
+      sellPrices: { listByProduct: async (productId: string) => productId === "p1" ? defaultConfirmedPrices("p1", 12000, 10000, "USD") : productId === "p2" ? defaultConfirmedPrices("p2", 24000, 20000, "USD") : [] } as any,
+    })
     const result = await createCheckoutFromCart(container, guest, { ...baseInput, method: "coins" }, { newId: seqIds(), now: () => now })
 
     expect(result.ok && result.status === "created").toBe(true)
@@ -499,7 +494,9 @@ describe("createCheckoutFromCart", () => {
 
   it("coins confirm insufficient funds: returns failure but keeps committed checkout resumable (no rollback)", async () => {
     const failure: StartCheckoutPaymentResult = { ok: false, error: "provider_failed" }
-    const { container, txState } = fakeContainer({}, { coinsResult: failure })
+    const { container, txState } = fakeContainer({
+      sellPrices: { listByProduct: async (productId: string) => productId === "p1" ? defaultConfirmedPrices("p1", 12000, 10000, "USD") : productId === "p2" ? defaultConfirmedPrices("p2", 24000, 20000, "USD") : [] } as any,
+    }, { coinsResult: failure })
     const result = await createCheckoutFromCart(container, guest, { ...baseInput, method: "coins" }, { newId: seqIds(), now: () => now })
 
     expect(result.ok && result.status === "created").toBe(true)

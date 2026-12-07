@@ -38,10 +38,10 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
-      if (url === "/api/checkout") return json({ ok: true, redirectUrl: "/checkout/fake/fake_paymob_1" })
-      if (url === "/api/payments/fake/fake_paymob_1") {
+      if (url === "/api/checkout") return json({ ok: true, redirectUrl: "/checkout/fake/fake_custom_1" })
+      if (url === "/api/payments/fake/fake_custom_1") {
         if (init?.method === "POST") return json({ ok: true, redirectUrl: "/order/t1" })
-        return json({ amount: { value: 600000, currency: "EGP" }, provider: "PAYMOB", purpose: "order" })
+        return json({ amount: { value: 600000, currency: "EGP" }, provider: "CUSTOM", purpose: "order" })
       }
       return json({ ok: true, redirectUrl: "/order/t1" })
     }),
@@ -64,14 +64,14 @@ describe("DialogueHud", () => {
         gateways={{ card: true, wallet: true, crypto: false, coins: true }}
         signedIn
         defaultProductId="p1"
-        defaultMethod="paymob"
+        defaultMethod="custom"
         onClose={onClose}
       />,
     )
 
     fireEvent.click(screen.getByRole("button", { name: /show me the diamonds/i }))
     fireEvent.click(screen.getByRole("button", { name: /86/i }))
-    fireEvent.click(screen.getByRole("button", { name: /paymob/i }))
+    fireEvent.click(screen.getByRole("button", { name: /bank transfer/i }))
     fireEvent.click(screen.getByRole("button", { name: /continue/i }))
     fireEvent.click(screen.getByRole("checkbox"))
     fireEvent.click(screen.getByRole("button", { name: /deal/i }))

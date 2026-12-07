@@ -30,8 +30,8 @@ export const ar = {
   "topup.errorPromoExpired": "الكود خلصت صلاحيته",
   "topup.errorPromoExhausted": "الكود ده اتستهلك بالكامل",
   "topup.errorPromoInactive": "الكود مش مُفعّل",
-  "topup.methodInstapay": "بيموب",
-  "topup.methodCrypto": "كريبتو",
+  "topup.methodInstapay": "تحويل بنكي",
+  "topup.methodCrypto": "غير متاح",
   "topup.methodCoins": `${brand.coinAr}`,
   // profile fields
   "topup.profileLabel": "ملف اللاعب",
@@ -84,8 +84,8 @@ export const en: Record<keyof typeof ar, string> = {
   "topup.errorPromoExpired": "This promo code has expired",
   "topup.errorPromoExhausted": "This promo code has been used up",
   "topup.errorPromoInactive": "This promo code is not active",
-  "topup.methodInstapay": "Paymob",
-  "topup.methodCrypto": "Crypto",
+  "topup.methodInstapay": "Bank transfer",
+  "topup.methodCrypto": "Unavailable",
   "topup.methodCoins": `${brand.coin}`,
   // profile fields
   "topup.profileLabel": "Player profile",

@@ -141,9 +141,8 @@ export function checkoutLineFromInput(input: CheckoutInput): CheckoutLineInput {
  */
 export function methodCurrency(method: CheckoutMethod): "EGP" | "USD" {
   switch (method) {
-    case "egp":
+    case "custom":
       return "EGP"
-    case "usdt":
     case "coins":
       return "USD"
   }
@@ -182,11 +181,7 @@ export async function resolveCheckoutContext(
   if (input.method === "coins" && !gateways.coins) {
     return { ok: false, error: "payment" }
   }
-  if (input.method === "usdt" && !gateways.crypto) {
-    return { ok: false, error: "payment" }
-  }
-
-  const provider: PaymentProviderName = input.method === "usdt" ? "CRYPTO" : "PAYMOB"
+  const provider: PaymentProviderName = input.method === "coins" ? "COINS" : "CUSTOM"
   if (input.method !== "coins" && !(await c.paymentProviderAvailable(provider))) {
     return { ok: false, error: "payment" }
   }
