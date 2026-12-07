@@ -145,12 +145,6 @@ function isAllowedCartCheckoutEdge(relPath: string, resolvedRel: string | null):
     if (targetInFeature("payments") || targetIn("checkout")) return true
   }
 
-  // Paymob webhook test confirms checkout and reads its payment record.
-  if (source === "src/app/api/webhooks/paymob/route.test.ts") {
-    if (targetInFeature("ordering") || targetInFeature("accounts") || targetInFeature("catalogue")) return true
-    if (targetInFeature("payments") || targetIn("checkout")) return true
-  }
-
   // Paying a checkout with coins reads and confirms the checkout record.
   if (
     source === "src/payments/application/pay-checkout-with-coins.ts" ||

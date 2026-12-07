@@ -178,7 +178,7 @@ describe("resumeOrderPayment", () => {
     expect(res).toEqual({ ok: false, error: "not_awaiting" })
   })
 
-  it("egp provider available -> startPayment PAYMOB", async () => {
+  it("custom provider available -> startPayment CUSTOM", async () => {
     const startPayment = vi.fn(async (args: any) => ({ payment: null, redirectUrl: "/redir" }))
     const container = fakeContainer(awaiting)
     ;(container as any).startPayment = startPayment

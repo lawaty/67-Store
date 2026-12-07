@@ -197,5 +197,5 @@ describe("readEnv", () => {
     expect(readEnv({ G2BULK_API_KEY: "api-key" }).supportEmail).toBe("");
   });
 
-  // Paymob-specific env keys removed; provider modes are fake/custom only.
+  // Provider modes are fake/custom only.
 });

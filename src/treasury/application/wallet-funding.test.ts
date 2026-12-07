@@ -135,7 +135,7 @@ describe("startWalletFunding", () => {
     expect(fundings.created).toHaveLength(0)
   })
 
-  it("EGP -> PAYMOB with fake_custom_fund_<id> ref, PENDING row, redirect URL", async () => {
+  it("EGP -> CUSTOM with fake_custom_fund_<id> ref, PENDING row, redirect URL", async () => {
     const fundings = createFundings()
     const start = createStartWalletFunding({
       quote: async () => quoteOk(),

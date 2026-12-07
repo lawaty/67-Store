@@ -35,8 +35,8 @@ const { GET, POST } = await import("./route")
 const fakePayment = {
   id: "p1",
   orderId: "o1",
-  provider: "PAYMOB",
-  providerReference: "fake_paymob_o1",
+  provider: "CUSTOM",
+  providerReference: "fake_custom_o1",
   amount: money(1000, "USD"),
   status: "PENDING",
 }
@@ -52,8 +52,8 @@ const fakeFunding = {
   clientId: "c1",
   currency: "EGP",
   amountValue: 10000,
-  provider: "PAYMOB",
-  providerReference: "fake_paymob_fund_f1",
+  provider: "CUSTOM",
+  providerReference: "fake_custom_fund_f1",
   status: "PENDING",
 }
 
@@ -88,7 +88,7 @@ describe("GET /api/payments/fake/[reference]", () => {
     paymentsFindByProviderReferenceMock.mockResolvedValue(fakePayment)
     ordersFindByIdMock.mockResolvedValue(fakeOrder)
 
-    const response = await getPayment("fake_paymob_o1")
+    const response = await getPayment("fake_custom_o1")
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
@@ -96,18 +96,18 @@ describe("GET /api/payments/fake/[reference]", () => {
       provider: "CUSTOM",
       purpose: "order",
     })
-    expect(paymentsFindByProviderReferenceMock).toHaveBeenCalledWith("CUSTOM", "fake_paymob_o1")
+    expect(paymentsFindByProviderReferenceMock).toHaveBeenCalledWith("CUSTOM", "fake_custom_o1")
   })
 
   it("returns the funding view as amount, provider and purpose", async () => {
     walletFindByReferenceMock.mockResolvedValue(fakeFunding)
 
-    const response = await getPayment("fake_paymob_fund_f1")
+    const response = await getPayment("fake_custom_fund_f1")
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
       amount: money(10000, "EGP"),
-      provider: "PAYMOB",
+      provider: "CUSTOM",
       purpose: "funding",
     })
   })
@@ -126,13 +126,13 @@ describe("POST /api/payments/fake/[reference]", () => {
     ordersFindByIdMock.mockResolvedValue(fakeOrder)
     confirmPaymentMock.mockResolvedValue(fakeOrder)
 
-    const response = await postPayment("fake_paymob_o1")
+    const response = await postPayment("fake_custom_o1")
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({ ok: true, redirectUrl: "/order/t1" })
     expect(confirmPaymentMock).toHaveBeenCalledWith({
       provider: "CUSTOM",
-      reference: "fake_paymob_o1",
+      reference: "fake_custom_o1",
       status: "PAID",
     })
     expect(fulfilOrderMock).toHaveBeenCalledWith(fakeOrder)
@@ -148,12 +148,12 @@ describe("POST /api/payments/fake/[reference]", () => {
       alreadySettled: false,
     })
 
-    const response = await postPayment("fake_paymob_fund_f1")
+    const response = await postPayment("fake_custom_fund_f1")
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({ ok: true, redirectUrl: "/account?tab=wallet&funded=1" })
     expect(settleWalletFundingMock).toHaveBeenCalledTimes(1)
-    expect(settleWalletFundingMock).toHaveBeenCalledWith({ providerReference: "fake_paymob_fund_f1" })
+    expect(settleWalletFundingMock).toHaveBeenCalledWith({ providerReference: "fake_custom_fund_f1" })
     expect(confirmPaymentMock).not.toHaveBeenCalled()
     expect(fulfilOrderMock).not.toHaveBeenCalled()
   })
@@ -170,7 +170,7 @@ describe("fake rails disabled", () => {
   it("GET returns 404 and does not read the fake payment", async () => {
     fakeRailsEnabledMock.mockReturnValue(false)
 
-    const response = await getPayment("fake_paymob_o1")
+    const response = await getPayment("fake_custom_o1")
 
     expect(response.status).toBe(404)
     await expect(response.json()).resolves.toEqual({ error: "not_found" })
@@ -182,7 +182,7 @@ describe("fake rails disabled", () => {
   it("POST returns 404 and does not confirm the fake payment", async () => {
     fakeRailsEnabledMock.mockReturnValue(false)
 
-    const response = await postPayment("fake_paymob_o1")
+    const response = await postPayment("fake_custom_o1")
 
     expect(response.status).toBe(404)
     await expect(response.json()).resolves.toEqual({ error: "not_found" })
@@ -200,7 +200,7 @@ describe("with fake payments enabled", () => {
     paymentsFindByProviderReferenceMock.mockResolvedValue(fakePayment)
     ordersFindByIdMock.mockResolvedValue(fakeOrder)
 
-    const response = await getPayment("fake_paymob_o1")
+    const response = await getPayment("fake_custom_o1")
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
@@ -216,13 +216,13 @@ describe("with fake payments enabled", () => {
     ordersFindByIdMock.mockResolvedValue(fakeOrder)
     confirmPaymentMock.mockResolvedValue(fakeOrder)
 
-    const response = await postPayment("fake_paymob_o1")
+    const response = await postPayment("fake_custom_o1")
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({ ok: true, redirectUrl: "/order/t1" })
     expect(confirmPaymentMock).toHaveBeenCalledWith({
       provider: "CUSTOM",
-      reference: "fake_paymob_o1",
+      reference: "fake_custom_o1",
       status: "PAID",
     })
     expect(fulfilOrderMock).toHaveBeenCalledWith(fakeOrder)

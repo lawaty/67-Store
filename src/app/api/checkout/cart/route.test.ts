@@ -64,7 +64,7 @@ function fakeContainer(options: { products?: unknown[]; buyer?: ReturnType<typeo
           id: "pay_1",
           checkoutId: input.checkout.id,
           provider: input.provider,
-          providerReference: "fake_paymob",
+          providerReference: "fake_custom",
           amount: money(input.checkout.totalValue, input.checkout.currency),
           status: "PENDING",
         }),

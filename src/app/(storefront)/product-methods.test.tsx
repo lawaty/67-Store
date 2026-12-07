@@ -11,12 +11,12 @@ const options = [
 ]
 
 const disabledOptions = [
-  { id: "custom", label: "Paymob", href: "/i", price: "10 EGP", disabled: true },
+  { id: "custom", label: "Bank transfer", href: "/i", price: "10 EGP", disabled: true },
   { id: "coins", label: "Coins", href: "/k", price: "5", coinAmount: 5 },
 ]
 
 const allDisabledOptions = [
-  { id: "custom", label: "Paymob", href: "/i", price: "10 EGP", disabled: true },
+  { id: "custom", label: "Bank transfer", href: "/i", price: "10 EGP", disabled: true },
 ]
 
 const originalShowPicker = (HTMLSelectElement.prototype as { showPicker?: () => void }).showPicker
@@ -34,24 +34,24 @@ describe("offered options follow gateway flags", () => {
   it("omits coins when coins are disabled", () => {
     const gateways = { card: true, wallet: true, crypto: false, coins: false }
     const methods = [
-      ...(gateways.card || gateways.wallet ? [{ id: "custom", label: "Paymob", href: "/i", price: "10 EGP" }] : []),
+      ...(gateways.card || gateways.wallet ? [{ id: "custom", label: "Bank transfer", href: "/i", price: "10 EGP" }] : []),
       ...(gateways.coins ? [{ id: "coins", label: "Coins", href: "/k", price: "5", coinAmount: 5 }] : []),
       ...(gateways.crypto ? [{ id: "custom", label: "Crypto", href: "/c", price: "1 USDT" }] : []),
     ]
     render(<ProductMethods options={methods} label="Method" ctaLabel="Buy" />)
     expect(screen.queryByRole("option", { name: "Coins" })).toBeNull()
-    expect(screen.getByRole("option", { name: "Paymob" })).toBeTruthy()
+    expect(screen.getByRole("option", { name: "Bank transfer" })).toBeTruthy()
   })
 
-  it("omits paymob when card and wallet are disabled", () => {
+  it("omits the custom method when card and wallet are disabled", () => {
     const gateways = { card: false, wallet: false, crypto: false, coins: true }
     const methods = [
-      ...(gateways.card || gateways.wallet ? [{ id: "custom", label: "Paymob", href: "/i", price: "10 EGP" }] : []),
+      ...(gateways.card || gateways.wallet ? [{ id: "custom", label: "Bank transfer", href: "/i", price: "10 EGP" }] : []),
       ...(gateways.coins ? [{ id: "coins", label: "Coins", href: "/k", price: "5", coinAmount: 5 }] : []),
       ...(gateways.crypto ? [{ id: "custom", label: "Crypto", href: "/c", price: "1 USDT" }] : []),
     ]
     render(<ProductMethods options={methods} label="Method" ctaLabel="Buy" />)
-    expect(screen.queryByRole("option", { name: "Paymob" })).toBeNull()
+    expect(screen.queryByRole("option", { name: "Bank transfer" })).toBeNull()
     expect(screen.getByRole("option", { name: "Coins" })).toBeTruthy()
   })
 })
@@ -136,7 +136,7 @@ describe("ProductMethods", () => {
       />,
     )
 
-    expect((screen.getByRole("option", { name: "Paymob" }) as HTMLOptionElement).disabled).toBe(true)
+    expect((screen.getByRole("option", { name: "Bank transfer" }) as HTMLOptionElement).disabled).toBe(true)
     expect((screen.getByRole("option", { name: "Coins" }) as HTMLOptionElement).disabled).toBe(false)
   })
 
@@ -188,7 +188,7 @@ describe("ProductMethods", () => {
         options={[
           {
             id: "custom",
-            label: "Paymob",
+            label: "Bank transfer",
             href: "/i",
             price: "10 EGP",
             disabled: true,
@@ -205,7 +205,7 @@ describe("ProductMethods", () => {
 
     const combobox = screen.getByRole("combobox") as HTMLSelectElement
     expect(combobox.value).toBe("custom")
-    expect((screen.getByRole("option", { name: "Paymob" }) as HTMLOptionElement).disabled).toBe(true)
+    expect((screen.getByRole("option", { name: "Bank transfer" }) as HTMLOptionElement).disabled).toBe(true)
 
     fireEvent.change(combobox, { target: { value: "coins" } })
     expect(combobox.value).toBe("coins")
