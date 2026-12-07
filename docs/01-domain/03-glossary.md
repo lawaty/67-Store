@@ -47,7 +47,7 @@ terms define that capability.
 | Gaming profile | A saved player identity on a client account: a label, a user id and a server id, reused for repeat topups. |
 | Wallet | A client's balance in FuN Coins. It is shown in the account and credited by the back office. |
 | Coin (FuN Coins) | The customer's prepaid credit in the wallet. One coin is worth the coin value, initially 1 cent (0.01 USDT); the coin index moves it with distributor costs. |
-| Coin index | A dimensionless multiplier that tracks changes in distributor product costs. Coin value = index USD cents. Defined in [Pricing and markup](04-pricing-markup.md#coin-index). |
+| Coin index | A dimensionless multiplier that tracks changes in distributor product costs. Coin value = index USD cents. Defined in [Pricing and markup](22-pricing-markup.md#coin-index). |
 | Preference | A value a client saves on its account, such as a player id or a currency. |
 | Player | The in-game account that receives a topup. For MLBB it is the pair `userId` and `serverId` (zone). |
 | Topup | A purchase of in-game currency or a pass, delivered to a player's game account. |
@@ -61,13 +61,13 @@ terms define that capability.
 | Order source | The origin of an order: `STOREFRONT` (default) or `MANUAL`. |
 | Order token | An unguessable reference that lets a client open their order without an account. |
 | Payment | Money received from the client through a payment provider, in one currency, tied to one order or to one checkout. |
-| Cart | A client's unpaid selection of products with quantities, for one game. Checkout binds the cart to one player and pays for it in one act. See [Cart](../03-specs/10-cart.md). |
+| Cart | A client's unpaid selection of products with quantities, for one game. Checkout binds the cart to one player and pays for it in one act. See [Cart](../03-specs/20-cart.md). |
 | Cart item | One product and its quantity (1–20) inside a cart. A quantity of N becomes N orders at checkout. |
 | Checkout | One payment for a cart: one client, one player, one payment, and the orders it created. Each order keeps its own product, price, fulfilment and refund. |
 | Fulfilment | The delivery of an order through the distributor, and the record of what the distributor reported back. |
 | Distributor price | The catalogue amount, in USD, that the distributor charges us for a product. |
 | Sell price | The published price for a product × level. The draft is the recommendation; the published row is what the storefront and checkout use. |
-| Level | The tier chosen by a buyer's 30-day qualifying volume; guests use the lowest. See [Pricing and markup](04-pricing-markup.md#draft-and-published-price). |
+| Level | The tier chosen by a buyer's 30-day qualifying volume; guests use the lowest. See [Pricing and markup](22-pricing-markup.md#draft-and-published-price). |
 | Price partition | A price split into `cost + reserve + profit`. The draft uses the rule percentages; a published row uses its stored percentages. |
 | Reserve share | The reserve component of an order's price. At delivery it is allocated to the product's reserve bucket. |
 | Profit share | The profit component of an order's price. |
@@ -95,7 +95,7 @@ terms define that capability.
 | Liquidity headroom | `max(0, recorded USDT − coin backing − total bucket balances)`. It caps reserve allocations and manual reserves. |
 | Deposit | A customer payment in a currency that issues coins at that currency's deposit rate. |
 | Deposit rate | How many of a currency's smallest units buy one coin. The USD base is the coin value; EGP uses `max(WAC, market)`; other currencies use their peg plus spread. |
-| Average coin funding cost | The EGP cost of issued coins: Σ deposit EGP value ÷ Σ coins issued. An admin accounting metric; it does not drive pricing. See [Treasury](05-treasury.md#average-coin-funding-cost). |
+| Average coin funding cost | The EGP cost of issued coins: Σ deposit EGP value ÷ Σ coins issued. An admin accounting metric; it does not drive pricing. See [Treasury](23-treasury.md#average-coin-funding-cost). |
 | Total USDT (الإجمالي) | The live distributor balance; recorded USDT plus free USDT. |
 | Recorded USDT (المسجل) | Confirmed funding minus consumption: the treasury's book balance, and the basis for reserved calculations. |
 | Free USDT (الحر / غير المسجل) | Total USDT minus recorded USDT: the live balance not in the books. |
@@ -111,7 +111,7 @@ terms define that capability.
 | P2P rate | The EGP price of 1 USDT on the peer-to-peer market; the dashboard's market-rate reference. |
 | Trend window | The trend chart's selectable 7/14/30-day view (default 30), moved in whole-day steps across up to 90 days of retained history; distinct from the P2P aggregation window. |
 | Coins outstanding | The sum of all wallet coin balances; reserved at the current coin value. |
-| Pricing rule | A per-game set of reserve and profit-margin formulas plus cost bands, stored under `pricing-rules:<game>`. The draft price is computed from it. See [04 Pricing and markup](04-pricing-markup.md#pricing-rules). |
+| Pricing rule | A per-game set of reserve and profit-margin formulas plus cost bands, stored under `pricing-rules:<game>`. The draft price is computed from it. See [04 Pricing and markup](22-pricing-markup.md#pricing-rules). |
 | Cost band | A non-overlapping cost range in a pricing rule. The band containing the current cost supplies its reserve and level margins; otherwise the default rule applies. |
 | Linear percent formula | `basePercent + slopePerUnit × cost`. Percents use a 10,000 scale, the slope is percent per 1 USD, and the result is clamped to 0–100,000. |
 | Draft price | The live recommendation for a product × level, recomputed from the current cost and pricing rules. It is shown in the back office and is not customer-facing. |

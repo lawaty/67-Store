@@ -75,7 +75,7 @@ The client never supplies the policy version or acceptance timestamp.
 
 ## Prices
 
-Prices and currencies are shown in the storefront; charging mechanics live in [05 — Payments](05-payments.md). Payments are verified through the platform's own checkout.
+Prices and currencies are shown in the storefront; charging mechanics live in [05 — Payments](21-payments.md). Payments are verified through the platform's own checkout.
 
 ### EGP
 
@@ -91,3 +91,19 @@ The checkout amount at the moment of payment applies; the FuN Coins value is cal
 
 - No automatic payment-expiry job yet.
 - Consent copy hardcodes the 7-day, 15-minute and 24-hour figures as prose while `LEGAL_FACTS` holds the same numbers, so changing one requires changing both.
+
+## Community conduct
+
+The terms cover user-generated content: what may be posted, that moderation may
+hide or remove content, and how enforcement works. Arabic-first with English.
+
+## Moderation transparency
+
+The policy states that reports are reviewed, that hide-first thresholds exist,
+and that enforcement decisions are logged. Reporter identity is not disclosed to
+the reported client.
+
+## Community data
+
+Verification evidence is private, minimised, access-logged and deletable on
+request. Community data follows the same privacy policy as account data.

@@ -10,8 +10,8 @@ Actor: Client buying coins
 As a Client buying Coins, I want a Deposit rejected when it would issue more Coins than the available USDT backing them so that the Coins I receive stay within Coverage.
 
 ## Rules
-- [Pre-funding rule](../../01-domain/06-credits.md#pre-funding-rule)
-- [05 — Payments](../05-payments.md)
+- [Pre-funding rule](../../01-domain/24-credits.md#pre-funding-rule)
+- [05 — Payments](../21-payments.md)
 
 ## Acceptance criteria
 - Given recorded USDT is 10,000 milli-USDT and coins outstanding are 900 at 1 cent per coin (reserved 9,000 milli-USDT)

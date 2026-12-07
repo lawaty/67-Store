@@ -4,14 +4,12 @@
 
 How the software is put together.
 
-| Page | Topic | Status |
-| --- | --- | --- |
-| [01 Overview](01-overview.md) | C4 levels 1–2: users, systems, containers. | Draft |
-| [02 Distributor Integration](02-distributor-integration.md) | Calling distributor APIs. | Decided |
-| [03 P2P Rate Integration](03-p2p-rate-integration.md) | How is the P2P USDT/EGP market rate fetched and cached? | Decided |
-| [04 Components](04-components.md) | C4 level 3: components inside the web app. | Draft |
-| [05 Deployment](05-deployment.md) | Runtime, environment, migrations, job schedule, live/sandbox. | Decided |
-| [06 Money unit](06-money-unit.md) | Money value precision, edges, and storage consequences. | Decided |
-
-Diagrams are Mermaid flowcharts: Mermaid's C4 renderer overlaps labels at these
-sizes.
+| Page | Answers |
+| --- | --- |
+| [01 Overview](01-overview.md) | What are the users, systems and surfaces? |
+| [02 Contexts and zones](02-contexts-and-zones.md) | What are the bounded contexts and how may they depend on each other? |
+| [03 Distributor Integration](03-distributor-integration.md) | How are distributor APIs called? |
+| [04 P2P Rate Integration](04-p2p-rate-integration.md) | How is the USDT/EGP market rate fetched and cached? |
+| [05 Components](05-components.md) | What components live inside the web app? |
+| [06 Money unit](06-money-unit.md) | What money precision and unit rules apply? |
+| [07 Deployment](07-deployment.md) | How is the app deployed, migrated, scheduled and run? |

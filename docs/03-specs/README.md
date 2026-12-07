@@ -2,33 +2,51 @@
 
 `Docs / 03 Specs`
 
-What each deliverable must do.
+What each deliverable must do. Status lines: `Decided`, `Building`, `Planned`,
+`Historical`.
 
-| Page | Deliverable | Status |
+## Platform
+
+| Page | Delivers | Status |
 | --- | --- | --- |
-| [01 Web App](01-web-app.md) | The topup website. | In progress |
-| [02 Distributor API Integration](02-distributor-api.md) | distributor adapter (currently G2Bulk). | Ready |
-| [03 Mobile Apps](03-mobile-apps.md) | Mobile clients. | Not started |
-| [04 Scripts](04-scripts.md) | Operations tooling. | Not started |
-| [05 Payments](05-payments.md) | Taking and reconciling client money. | In progress |
-| [06 Back Office](06-back-office.md) | Admin back office. | In progress |
-| [07 Treasury and Credits](07-treasury-and-credits.md) | Treasury and credit use cases. | In progress |
-| [08 Coin switch runbook](08-coin-switch-runbook.md) | One-time coin switch runbook. | One-time |
-| [09 Legal pages and checkout consent](09-legal-pages-and-checkout-consent.md) | Storefront legal pages and checkout policy consent. | In progress |
-| [10 Cart](10-cart.md) | Cart and checkout. | Specified |
-| [JNY-001 Guest buys a topup](journeys/JNY-001-guest-buys-topup-end-to-end.md) | Guest buys a topup end to end. | In progress |
+| [01 Web App](01-web-app.md) | The community web app and the `/top-up` section. | Building |
+| [02 Back Office](02-back-office.md) | Admin: pricing, orders, moderation, verification, taxonomy, coaching. | Building |
+| [03 Notifications](03-notifications.md) | In-app notifications and SSE delivery. | Planned |
+| [04 Legal and consent](04-legal-and-consent.md) | Legal pages, community conduct, checkout consent. | Building |
 
-## Stories
+## Community
 
-- [STF-001 Buy topup with custom checkout](stories/STF-001-buy-topup-with-custom-checkout.md) — storefront purchase paid through the platform's custom checkout.
-- [STF-002 Reject invalid player](stories/STF-002-reject-invalid-player.md) — reject an invalid player identity.
-- [STF-003 Apply promo code](stories/STF-003-apply-promo-code.md) — apply a promo code to an order.
-- [CRD-002 Deposit rejected beyond available USDT](stories/CRD-002-deposit-rejected-beyond-free-usdt.md) — reject a deposit that exceeds available USDT.
+| Page | Delivers | Status |
+| --- | --- | --- |
+| [10 Profiles and identity](10-profiles-and-identity.md) | Profile creation, editing, game-account linking. | Planned |
+| [11 Feed and content](11-feed-and-content.md) | Posts, comments, reactions, feed. | Planned |
+| [12 Moderation](12-moderation.md) | Reporting, hide-first, queue, enforcement. | Planned |
+| [13 Verification](13-verification.md) | Player, account and expert verification. | Planned |
+| [14 Coaching](14-coaching.md) | Expert onboarding, course listings, enquiries. | Planned |
 
-## IDs
+## Commerce
 
-- `STF` storefront story, `CRD` credits story, `TRE` treasury story, `JNY` journey.
-- A story file is `stories/<ID>-<slug>.md`, a journey is `journeys/<ID>-<slug>.md`, and a numbered page is the capability spec.
+| Page | Delivers | Status |
+| --- | --- | --- |
+| [20 Cart](20-cart.md) | Cart and checkout behaviour. | Building |
+| [21 Payments](21-payments.md) | Custom checkout and wallet coins. | Building |
+| [22 Distributor API](22-distributor-api.md) | The G2Bulk adapter contract. | Building |
+| [23 Treasury and credits](23-treasury-and-credits.md) | USDT funding, pricing and coin sales. | Building |
 
-Specs follow the domain and architecture pages; a spec does not invent a
-concept that is not in the [glossary](../01-domain/03-glossary.md).
+## Operations
+
+| Page | Delivers | Status |
+| --- | --- | --- |
+| [30 Operations runbook](30-operations-runbook.md) | Services, backups, probe, releases, scripts. | Working |
+
+## Journeys and stories
+
+- [JNY-001 Guest buys a top-up](journeys/JNY-001-guest-buys-topup-end-to-end.md)
+- [STF-001 Buy a top-up with the custom checkout](stories/STF-001-buy-topup-with-custom-checkout.md)
+- [STF-002 Reject an invalid player](stories/STF-002-reject-invalid-player.md)
+- [STF-003 Apply a promo code](stories/STF-003-apply-promo-code.md)
+- [CRD-002 Deposit rejected beyond available USDT](stories/CRD-002-deposit-rejected-beyond-free-usdt.md)
+
+## Archive
+
+- [Coin switch runbook](../_archive/coin-switch-runbook.md) — historical, one-time.

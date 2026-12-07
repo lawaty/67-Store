@@ -25,7 +25,7 @@ post or follow.
 verification. They are not a separate account type.
 
 **Distributors** are suppliers to the shop section, not parties to the platform.
-The first is G2Bulk. See [02 Distributors](02-distributors.md), which moves to
+The first is G2Bulk. See [02 Distributors](21-distributors.md), which moves to
 number 21 in the documentation rework.
 
 ## Surfaces
@@ -59,11 +59,11 @@ The shop's vocabulary — distributors, pricing and markup, treasury, credits,
 orders — is real and hard-won. It describes one capability of the platform. Read
 it as commerce, not as the product:
 
-- [Distributors](02-distributors.md) — who supplies top-ups.
-- [Pricing and markup](04-pricing-markup.md) — how sell prices are resolved.
-- [Treasury](05-treasury.md) — the USDT basis behind coin sales.
-- [Credits](06-credits.md) — coins, wallets, deposits, coverage.
-- [Orders](07-orders.md) — the order aggregate and its financial snapshot.
+- [Distributors](21-distributors.md) — who supplies top-ups.
+- [Pricing and markup](22-pricing-markup.md) — how sell prices are resolved.
+- [Treasury](23-treasury.md) — the USDT basis behind coin sales.
+- [Credits](24-credits.md) — coins, wallets, deposits, coverage.
+- [Orders](25-orders.md) — the order aggregate and its financial snapshot.
 
 These move to numbers 21–25 in the documentation rework. A thin
 `20-commerce.md` will anchor them.

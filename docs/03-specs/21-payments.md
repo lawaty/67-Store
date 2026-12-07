@@ -34,7 +34,7 @@ The transaction ingestion and matching service is planned and is not part of thi
 
 ## Coins
 
-Coin payments bypass external providers. A client wallet holds a balance in coins; paying with coins debits the wallet at checkout and writes a ledger entry. The coin's value is set by the coin index; see [04 Pricing and markup](../01-domain/04-pricing-markup.md#coin-index). The coin cost of an order is `ceil(USD sell price ÷ coin value)`, rounded up to whole coins. A coin payment with insufficient balance is rejected and the order stays unpaid.
+Coin payments bypass external providers. A client wallet holds a balance in coins; paying with coins debits the wallet at checkout and writes a ledger entry. The coin's value is set by the coin index; see [04 Pricing and markup](../01-domain/22-pricing-markup.md#coin-index). The coin cost of an order is `ceil(USD sell price ÷ coin value)`, rounded up to whole coins. A coin payment with insufficient balance is rejected and the order stays unpaid.
 
 ## Gateway switches
 

@@ -6,6 +6,13 @@ The format follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html): a
 
 ## [Unreleased]
 
+## 2026-12-07 — Social platform documentation rework
+
+Documentation restructured around the community product: seven social contexts,
+the identity anchor, community domain and specs, the shop demoted to a commerce
+section (20–25), specs renumbered, the one-time coin-switch runbook archived,
+and Paymob/crypto removed from code and docs in favour of the custom checkout.
+
 - 4FuN rebrand: new default brand, original SVG marks, cyan/magenta/gold palette, playful display font, and the Standalone 4FuN City world at `/world`: full-screen isometric map, CC0 KayKit characters, MLBB news and diamond seller conversation, fake in-world checkout, collision-aware movement, training-dummy attacks, dash trails, a minimap, cooldown skill bar, active-players panel, rebindable controls, and a mobile landscape joystick. The ordinary `/` storefront is unchanged and unlinked. The second site runs as PM2 `moba-4fun` on port 3102 against its own `fourfun` database.
 - Product EGP prices — storefront and admin — use the treasury WAC only, derived from the confirmed USD sell price and rounded up to a whole EGP; with no WAC the storefront hides the catalogue and product pages and their direct URLs return 404, and the admin pricing view reports unavailable pricing.
 - Customer-facing prices now show the charged amount; the milli-unit display conversion was dividing by 100 instead of 1000.

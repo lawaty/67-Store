@@ -2,8 +2,8 @@
 
 `Docs / 01 Domain`
 
-What 4FuN is: a social platform for Mobile Legends: Bang Bang players, with the
-top-up shop as one section. Start at [01 Overview](01-overview.md).
+4FuN is a social platform for Mobile Legends: Bang Bang players, with the top-up
+shop as one section. Start at [01 Overview](01-overview.md).
 
 ## Platform
 
@@ -30,11 +30,9 @@ top-up shop as one section. Start at [01 Overview](01-overview.md).
 
 | Page | Topic | Status |
 | --- | --- | --- |
-| [02 Distributors](02-distributors.md) | Who supplies top-ups (moving to 21). | Decided |
-| [04 Pricing and markup](04-pricing-markup.md) | Coin index, markup, order snapshot (→ 22). | Draft |
-| [05 Treasury](05-treasury.md) | Funding lots, WAC, consumption (→ 23). | Draft |
-| [06 Credits](06-credits.md) | Coins, wallets, deposits, coverage (→ 24). | Draft |
-| [07 Orders](07-orders.md) | Order aggregate and financial snapshot (→ 25). | Draft |
-
-`08-social-platform` is superseded and intentionally not listed; it is deleted
-once its remaining decisions are redistributed.
+| [20 Commerce](20-commerce.md) | Anchor for the shop capability. | Working |
+| [21 Distributors](21-distributors.md) | Who supplies top-ups. | Decided |
+| [22 Pricing and markup](22-pricing-markup.md) | Coin index, markup, order snapshot. | Draft |
+| [23 Treasury](23-treasury.md) | Funding lots, WAC, consumption, reserve. | Draft |
+| [24 Credits](24-credits.md) | Coins, wallets, deposits, coverage. | Draft |
+| [25 Orders](25-orders.md) | Order aggregate and financial snapshot. | Draft |

@@ -2,6 +2,9 @@
 
 `Docs / 01 Domain / Pricing and markup`
 
+> The shop is one section of the platform (see [01 Overview](01-overview.md)).
+> This document defines the shop's capability: how sell prices are resolved.
+
 Status: defined
 
 ## Pricing rules

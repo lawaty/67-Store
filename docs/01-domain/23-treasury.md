@@ -2,11 +2,14 @@
 
 `Docs / 01 Domain / Treasury`
 
+> The shop is one section of the platform (see [01 Overview](01-overview.md)).
+> This document defines the shop's capability: the USDT basis behind coin sales.
+
 Status: draft
 
 ## Scope
 
-The USDT the store pre-funds with the distributor, its funding lots, WAC, consumption by orders, rounding, and the per-product reserve buckets. Credit and coin issuance live in [06 Credits](06-credits.md); the order snapshot lives in [07 Orders](07-orders.md).
+The USDT the store pre-funds with the distributor, its funding lots, WAC, consumption by orders, rounding, and the per-product reserve buckets. Credit and coin issuance live in [06 Credits](24-credits.md); the order snapshot lives in [07 Orders](25-orders.md).
 
 ## Units and cost basis
 
@@ -67,7 +70,7 @@ Each product has a reserve bucket in the product's currency (EGP). The balance i
 - A manual reserve is capped by the ceiling room and the liquidity headroom; a manual release is capped by the balance. The rejected part is reported, and no movement is written when the applied amount is zero.
 - Availability for selling is `recorded USDT − coin backing − the sum of all bucket balances`. Bucket balances are set aside and are not sellable.
 - Liquidity headroom is `max(0, recorded USDT − coin backing − the sum of all bucket balances)`. It is expressed in USDT; bucket amounts are in the product currency and are treated 1:1 with USDT for this cap.
-- The treasury dashboard lists every product's balance, ceiling, headroom, and overflow, and allows a manual reserve or release. The product detail page shows the same panel plus the ceiling override; product events are listed in the back-office activity log ([back-office spec](../03-specs/06-back-office.md)).
+- The treasury dashboard lists every product's balance, ceiling, headroom, and overflow, and allows a manual reserve or release. The product detail page shows the same panel plus the ceiling override; product events are listed in the back-office activity log ([back-office spec](../03-specs/02-back-office.md)).
 
 ## Rounding
 
@@ -95,7 +98,7 @@ This is the EGP cost of the coins that have been issued. It is an admin accounti
 
 ## Links
 
-- [06 Credits](06-credits.md)
-- [07 Orders](07-orders.md)
+- [06 Credits](24-credits.md)
+- [07 Orders](25-orders.md)
 - [03 Glossary](03-glossary.md)
-- [04 Pricing and markup](04-pricing-markup.md#draft-and-published-price)
+- [04 Pricing and markup](22-pricing-markup.md#draft-and-published-price)

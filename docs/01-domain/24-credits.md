@@ -2,15 +2,18 @@
 
 `Docs / 01 Domain / Credits`
 
+> The shop is one section of the platform (see [01 Overview](01-overview.md)).
+> This document defines the shop's capability: coins, wallets, deposits and coverage.
+
 Status: draft
 
 ## Scope
 
-Coins, the wallet, deposits and deposit rates, the pre-funding rule, coverage, the FX result, and the credit invariants. Treasury, funding lots, WAC and consumption live in [05 Treasury](05-treasury.md). The coin index and the coin's value live in [04 Pricing and markup](04-pricing-markup.md#coin-index).
+Coins, the wallet, deposits and deposit rates, the pre-funding rule, coverage, the FX result, and the credit invariants. Treasury, funding lots, WAC and consumption live in [05 Treasury](23-treasury.md). The coin index and the coin's value live in [04 Pricing and markup](22-pricing-markup.md#coin-index).
 
 ## Coin
 
-A [coin (FuN Coins)](03-glossary.md) is a whole integer of prepaid credit. Its value is the [coin value](04-pricing-markup.md#coin-index): `index` USD cents, initially 1 cent (0.01 USDT). A coin is a claim on catalogue purchasing power, not a claim on USDT.
+A [coin (FuN Coins)](03-glossary.md) is a whole integer of prepaid credit. Its value is the [coin value](22-pricing-markup.md#coin-index): `index` USD cents, initially 1 cent (0.01 USDT). A coin is a claim on catalogue purchasing power, not a claim on USDT.
 
 ## Wallet
 
@@ -61,7 +64,7 @@ A deposit records the EGP value used for the [FX result](03-glossary.md). For a 
 
 ## Links
 
-- [04 Pricing and markup](04-pricing-markup.md)
-- [05 Treasury](05-treasury.md)
+- [04 Pricing and markup](22-pricing-markup.md)
+- [05 Treasury](23-treasury.md)
 - [03 Glossary](03-glossary.md)
-- [05 Payments](../03-specs/05-payments.md)
+- [05 Payments](../03-specs/21-payments.md)

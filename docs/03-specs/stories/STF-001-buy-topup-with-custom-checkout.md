@@ -11,7 +11,7 @@ As a Client, I want to pay for a topup through the platform's custom checkout (b
 
 ## Rules
 - [JNY-001 — Guest buys a topup end to end](../journeys/JNY-001-guest-buys-topup-end-to-end.md)
-- [05 — Payments](../05-payments.md)
+- [05 — Payments](../21-payments.md)
 - [01 — Web App](../01-web-app.md)
 
 ## Acceptance criteria

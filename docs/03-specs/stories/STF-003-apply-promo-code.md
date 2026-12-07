@@ -11,8 +11,8 @@ As a Client, I want to apply a promo code and pay the discounted price so that I
 
 ## Rules
 - [01 — Web App](../01-web-app.md)
-- [04 — Pricing and markup](../../01-domain/04-pricing-markup.md)
-- [05 — Payments](../05-payments.md)
+- [04 — Pricing and markup](../../01-domain/22-pricing-markup.md)
+- [05 — Payments](../21-payments.md)
 
 ## Acceptance criteria
 - Given a valid promo code is applied before the Order is created

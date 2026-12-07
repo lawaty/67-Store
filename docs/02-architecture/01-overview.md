@@ -22,7 +22,7 @@ the mobile apps and the scripts are thin front ends over it.
 - Next.js (App Router) and TypeScript in one application that serves both pages and API route handlers.
 - MariaDB, the database CyberPanel already provisions. Prisma is the access layer.
 - Domain code lives in the packages directly under `src/` (`shared`, `catalogue`, `ordering`, `promos`, `accounts`, `payments`, `fulfilment`, `backoffice`, `wallet`, `jobs`, `integration/g2bulk`, `infrastructure/prisma`) and imports nothing from Next.js, Prisma or the payment SDKs. Route handlers, server actions and admin screens call into it; they hold no business rules.
-- Payments: see [05 Payments](../03-specs/05-payments.md).
+- Payments: see [05 Payments](../03-specs/21-payments.md).
 
 ## Level 1 — System context
 
@@ -72,11 +72,11 @@ flowchart LR
 
 ## Deployment
 
-Deployment, environment variables, migrations, job scheduling, and the live/sandbox switch are owned by [05 Deployment](05-deployment.md).
+Deployment, environment variables, migrations, job scheduling, and the live/sandbox switch are owned by [05 Deployment](07-deployment.md).
 
 ## Boundaries
 
 - The distributor is an external system. It sits behind an adapter — see
-  [02 Distributor Integration](02-distributor-integration.md) and the
+  [02 Distributor Integration](03-distributor-integration.md) and the
   [anti-corruption rule](../00-method/02-ddd.md).
 - No surface talks to a distributor API directly.

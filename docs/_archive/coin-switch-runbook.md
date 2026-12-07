@@ -6,7 +6,7 @@ Status: one-time
 
 ## Purpose
 
-This runbook performs the one-time change of the coin regime to 1 coin = 1 USDT. It is deleted once it has run. The target regime is defined in [06 Credits](../01-domain/06-credits.md).
+This runbook performs the one-time change of the coin regime to 1 coin = 1 USDT. It is deleted once it has run. The target regime is defined in [06 Credits](../01-domain/24-credits.md).
 
 ## Preconditions
 
