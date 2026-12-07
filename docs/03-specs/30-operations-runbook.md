@@ -11,13 +11,10 @@ Production will be `moba-4fun.lol`; nothing here changes at cutover except DNS,
 | Component | Manager | Where |
 |---|---|---|
 | Web app | PM2 process `moba-4fun` | port `3102`, proxied by OpenLiteSpeed |
-| Telegram bot | systemd `moba-4fun-bot.service` (`User=moba-4fun`) | `/home/moba-4fun/67` |
 | Health probe | `moba-4fun-probe.timer` (60s) | `/usr/local/bin/moba-4fun-probe.sh` |
 | Backups | cron `03:15` | `/usr/local/bin/moba-4fun-backup.sh` |
 | Off-box upload | cron `03:45` | `/usr/local/bin/moba-4fun-offbox.sh` |
 | Worker tick (safety net) | cron every minute | `/usr/local/bin/moba-4fun-scheduler` |
-
-The Telegram bot is a separate shop bot, independent of the web platform; it has its own SQLite database and is backed up separately.
 
 Datastores: MariaDB database `fourfun` on `127.0.0.1:3306`; Redis on `6379`.
 
@@ -50,9 +47,8 @@ wrapper points at the exported tag.
 
 Every night:
 
-1. `moba-4fun-backup.sh` — MariaDB `fourfun` dump, bot SQLite snapshot (via the
-   SQLite backup API), and a `config-*.tar.gz` containing both `.env` files,
-   systemd units, cron files and the LiteSpeed vhost.
+1. `moba-4fun-backup.sh` — MariaDB `fourfun` dump and a `config-*.tar.gz`
+   containing the `.env` file, systemd units, cron files and the LiteSpeed vhost.
 2. `moba-4fun-offbox.sh` — uploads everything through an **rclone crypt** remote
    to R2 (`moba-4fun/encrypted`). The bucket only ever holds ciphertext.
 
@@ -83,17 +79,9 @@ mysql -u root -N -e "select table_name from information_schema.tables \
 done
 mysql -u root -e "DROP DATABASE fourfun_restorecheck"
 
-# 3. bot SQLite
-gunzip -c "$(ls -1t /var/backups/moba-4fun/bot-storedb-*.db.gz | head -1)" > /tmp/b.db
-python3 -c "import sqlite3;c=sqlite3.connect('file:/tmp/b.db?mode=ro',uri=True);\
-print(c.execute('PRAGMA integrity_check').fetchone()[0],\
-c.execute('select count(*) from users').fetchone()[0],\
-c.execute('select count(*) from orders').fetchone()[0])"
-rm -f /tmp/b.db
 ```
 
 Expected on staging: 36 tables; `Product` = 105, `Client`/`Order`/`Payment` = 0.
-Bot: `ok`, 141 users, 127 orders.
 
 Off-box check (proves encryption and remote copy are readable):
 
@@ -115,7 +103,7 @@ the worker loop has run since; the restored database is a consistent snapshot
 
 ## Monitoring
 
-`moba-4fun-probe.sh` checks origin and public HTTP, MariaDB, Redis, bot state,
+`moba-4fun-probe.sh` checks origin and public HTTP, MariaDB, Redis,
 scheduler heartbeat, disk (warn 85%, critical 92%), origin certificate expiry
 (<14 days), local backup freshness and off-box freshness. Alerts go to the
 Discord webhook in `ops.env`, with 3-strike and cooldown dedup plus recovery
@@ -131,45 +119,5 @@ required and is not yet configured.
 |---|---|
 | Bad deploy | `deploy.sh` restores `.next.prev` automatically; otherwise `git checkout <previous tag>` and rerun the release |
 | Bad migration | no down-migrations exist — restore the `predeploy-*.sql.gz` taken by the release wrapper |
-| Bot down | `systemctl restart moba-4fun-bot`; if it gives up, `systemctl status` shows the last error |
 | Disk full | `journalctl --vacuum-size=150M`, `apt-get clean`, prune `.vscode-server/cli/servers` and `/root/.cache` |
 | Payments not matching | check the scheduler heartbeat and the probe's `scheduler` state |
-
-## Scripts reference
-
-Merged from the former scripts spec (04-scripts).
-
-
-`Docs / 03 Specs / Scripts`
-
-Status: Working
-
-Operations scripts from the checkout. Both read `APP_DIR` (defaults now point at `/home/moba-4fun.drolez-apps.cloud/app`; the 4FuN site uses that path) and its `.env`; `APP_BASE_URL` overrides the local base URL — do not use `BASE_URL`. Only `migrate-products.sh` is installed; `scheduler.sh` runs from the checkout as a manual tick caller.
-
-## `scripts/migrate-products.sh`
-
-Applies pending Prisma migrations and triggers one catalogue sync. Run it after a deploy, after a restore, or when the storefront has no products.
-
-Behavior:
-
-- Sources the app `.env`.
-- Runs `npm run db:deploy` from `APP_DIR`.
-- Waits for `GET /api/storefront`.
-- Calls `POST /api/jobs/sync` with `JOBS_SECRET`.
-- Fails unless at least one active product exists.
-
-Controls: `SKIP_MIGRATE=1` skips the migration step; `DRY_RUN=1` prints steps without executing.
-
-## `scripts/scheduler.sh`
-
-Manual tick caller. The server normally runs the tick in-process from `src/instrumentation.ts`; use this script to trigger a tick by hand. It reads `APP_DIR`/`.env`, requires `JOBS_SECRET`, uses `APP_BASE_URL` as a fallback, and posts once to `POST /api/jobs/tick` with `x-jobs-secret`. With `DRY_RUN=1` it prints the single tick target without calling it. The app owns the worker registry, due times, sequential execution, lease, and run history; a failed worker is scheduled again at its next interval. Existing per-job endpoints remain manual/admin entry points.
-
-Controls: `CURL_MAX_TIME_SECONDS` (default 3600). `LOG_TAG` overrides the syslog tag.
-
-## Install
-
-```bash
-install -m 0755 scripts/migrate-products.sh /usr/local/bin/moba-4fun-migrate-products
-```
-
-Run `/usr/local/bin/moba-4fun-migrate-products` once after the app is running.

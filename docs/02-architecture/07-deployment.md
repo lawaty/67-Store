@@ -91,7 +91,7 @@ LOCK_FILE=/tmp/moba-4fun-deploy.lock \
 bash scripts/deploy.sh
 ```
 
-The OpenLiteSpeed vhost proxies `/` to `127.0.0.1:3102` and terminates TLS. Health checks use `/` and `/api/storefront`. The legacy `67-store` PM2 process has been retired and its vhost removed; the 4FuN deploy manages only the `moba-4fun` app.
+The OpenLiteSpeed vhost proxies `/` to `127.0.0.1:3102` and terminates TLS. Health checks use `/` and `/api/storefront`. The 4FuN deploy manages only the `moba-4fun` app.
 
 ## Deploy checklist
 
