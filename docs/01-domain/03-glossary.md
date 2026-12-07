@@ -2,9 +2,42 @@
 
 `Docs / 01 Domain / Glossary`
 
-Status: defined
+Status: Defined
 
-Ubiquitous language. A term enters code only after it is defined here.
+Ubiquitous language for the platform. A term enters code only after it is defined here.
+
+## Platform and community
+
+| Term | Meaning |
+| --- | --- |
+| 4FuN | The social platform for Mobile Legends: Bang Bang players; the shop is one section. |
+| Social profile | A client's public persona: handle, display name, bio, avatar, interests. 1:1 with a client. |
+| Handle | The unique public slug at `/u/{handle}`. |
+| Follow | A one-way edge: a client subscribes to another's public activity. |
+| Follower | A client that follows another. |
+| Block | A mutual-prevention edge: neither client sees the other's content or can follow them. |
+| Mute | A one-way preference: the muting client stops seeing the other's content, silently. |
+| Post | Content a client publishes to its profile and followers. |
+| Comment | A reply to a post, authored by a client. |
+| Reaction | A positive signal on a post or comment (a like). |
+| Feed | The ordered list of posts a client sees. A query over content and graph, not a context. |
+| Report | A client's claim that content or a profile violates policy. |
+| Moderation action | An immutable record of an enforcement decision: who, when, why. |
+| Verified player | A gaming profile proven to belong to its client. |
+| Verified account | A client account granted notable status manually. |
+| Verified expert | A client granted expertise in one role or one hero, not in general. |
+| Expert credential | The record of an expert grant: scope, evidence, reviewer, revocation. |
+| Role | An MLBB role: gold, exp, mid, jungler, roam. Reference data. |
+| Hero | An MLBB hero. Reference data; soft-deactivated, never deleted. |
+| Taxonomy | Admin-maintained reference data: roles, heroes, interests. |
+| Course | An offering a verified expert lists, scoped to a role or hero. |
+| Course enquiry | A client's request to an expert about a course. |
+| Notification | An in-app record telling a client about an event that concerns them. |
+
+## Commerce
+
+The shop is one section of the platform (see [01 Overview](01-overview.md)). These
+terms define that capability.
 
 | Term | Meaning |
 | --- | --- |
@@ -74,6 +107,7 @@ Ubiquitous language. A term enters code only after it is defined here.
 | FX result | The gain or loss at deposit from holding USDT bought earlier, valued in EGP. |
 | Break-even rate | The EGP-per-USDT rate at which a deposit neither gains nor loses against WAC; currently the same value as WAC. |
 | Order snapshot | The level, markup percent, coins consumed, coin value, pricing trace, and confirmed partition recorded at placement; delivery adds the reserve overflow. |
+| Custom checkout | The launch payment path: a customer transfers to the platform's bank or wallet, submits the transaction reference, and the platform matches it against transactions ingested from the operators' devices. No third-party gateway. |
 | Paymob | The payment provider that processes card and wallet payments in EGP; it hosts the payment page and confirms each payment by HMAC-signed callback. |
 | Intention | Paymob's hosted-checkout payment request; the app creates one per charge and Paymob returns a client secret that opens its payment page. |
 | P2P rate | The EGP price of 1 USDT on the peer-to-peer market; the dashboard's market-rate reference. |

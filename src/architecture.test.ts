@@ -67,7 +67,7 @@ function normalizePath(p: string): string {
   return p.replace(/\\/g, "/")
 }
 
-const FEATURES = ["accounts", "alerts", "backoffice", "cart", "catalogue", "checkout", "fulfilment", "jobs", "ordering", "payments", "promos", "social", "tracking", "treasury", "wallet", "workers"]
+const FEATURES = ["accounts", "alerts", "backoffice", "cart", "catalogue", "checkout", "coaching", "content", "fulfilment", "graph", "jobs", "moderation", "notifications", "ordering", "payments", "profiles", "promos", "tracking", "treasury", "verification", "wallet", "workers"]
 
 function getZone(relPath: string): string {
   if (relPath.startsWith("src/world-client")) return "world-client"
