@@ -1,10 +1,10 @@
-# AGENTS.md — 67 Store
+# AGENTS.md — 4FuN
 
 Project rules for agents working in this repository. They sit on top of the
 global rules in `~/.config/opencode/AGENTS.md` (subagent policy, context map
 check) and do not repeat them. Where the two disagree, the stricter rule wins.
 
-The product is a games topup store. The method is TDD and DDD, defined in
+4FuN is a social platform for Mobile Legends: Bang Bang players — real game identities, player community, and verified expert coaching — where the top-up shop is one section, not the product. The method is TDD and DDD, defined in
 `docs/00-method/`; this file does not restate it.
 
 ## Commit review
