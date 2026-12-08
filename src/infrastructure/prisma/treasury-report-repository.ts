@@ -5,7 +5,7 @@
  */
 import type { PrismaClient } from "@prisma/client"
 import { DailySeriesPoint } from "@/treasury"
-import { ClientSummarySince, OrderSummarySince, TreasuryReportRepository, WacSeriesPoint } from "@/treasury"
+import { ClientSummarySince, OrderSummarySince, ProductDailyMargin, TreasuryReportRepository, WacSeriesPoint } from "@/treasury"
 import { wacEgpValue } from "@/treasury"
 
 function toUtcDayString(d: Date): string {
@@ -87,6 +87,29 @@ export function createPrismaTreasuryReportRepository(db: PrismaClient): Treasury
             throw new RangeError()
           }
           result.push(Object.freeze({ clientId, coinsConsumed, marginUsdValue }))
+        }
+        return result
+      } catch (e) {
+        throw e
+      }
+    },
+    productDailyMarginsSince: async (since: string): Promise<readonly ProductDailyMargin[]> => {
+      try {
+        const query = `SELECT productId, DATE_FORMAT(createdAt, '%Y-%m-%d') AS day, COALESCE(SUM(COALESCE(profitShareValue, tradingMarginValue, 0)), 0) AS marginUsdValue FROM \`${orderTableName}\` WHERE status = 'DELIVERED' AND createdAt >= ? GROUP BY productId, day ORDER BY day, productId`
+        const rows = await db.$queryRawUnsafe(query, new Date(since)) as Array<any>
+        const result: ProductDailyMargin[] = []
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i]
+          const productId = String(r.productId)
+          const day = String(r.day)
+          const marginUsdValue = Number(r.marginUsdValue)
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+            throw new RangeError()
+          }
+          if (!Number.isSafeInteger(marginUsdValue) || marginUsdValue < 0) {
+            throw new RangeError()
+          }
+          result.push(Object.freeze({ productId, day, marginUsdValue }))
         }
         return result
       } catch (e) {

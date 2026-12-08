@@ -13,9 +13,16 @@ export type ClientSummarySince = {
   readonly marginUsdValue: number
 }
 
+export type ProductDailyMargin = {
+  productId: string
+  day: string
+  marginUsdValue: number
+}
+
 export interface TreasuryReportRepository {
   summarySince(since: string): Promise<OrderSummarySince>
   dailySeriesSince(since: string): Promise<readonly DailySeriesPoint[]>
   wacSeriesSince(since: string): Promise<readonly WacSeriesPoint[]>
   clientSummarySince(since: string): Promise<readonly ClientSummarySince[]>
+  productDailyMarginsSince(since: string): Promise<readonly ProductDailyMargin[]>
 }

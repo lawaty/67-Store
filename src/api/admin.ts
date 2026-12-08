@@ -90,6 +90,7 @@ import {
   writeCoinIndexCap,
   writeP2pSettings,
 } from "@/treasury"
+import { rollUpWeeklyByProduct } from "@/treasury"
 import { priceWithPricing, wacEgpPrice } from "@/api/pricing"
 import { normalizeCode, type PromoKind } from "@/promos"
 import { milliFromIsoMinor, money, toEgp, type CurrencyCode } from "@/shared/money"
@@ -518,7 +519,7 @@ export async function readDashboard(c: Container): Promise<AdminDashboardDto> {
     p2pHistoryWindows = []
   }
 
-  const [s7, s30, depositsSince30, seriesPoints, wacHistory, sumUsdt7, sumCoins7] =
+  const [s7, s30, depositsSince30, seriesPoints, wacHistory, sumUsdt7, sumCoins7, productDailyMargins] =
     await Promise.all([
       c.orderReport.summarySince(since7),
       c.orderReport.summarySince(since30),
@@ -527,8 +528,10 @@ export async function readDashboard(c: Container): Promise<AdminDashboardDto> {
       c.orderReport.wacSeriesSince(since90),
       c.consumptions.sumUsdtSince(since7),
       c.orders.sumCoinsChargedSince(since7),
+      c.orderReport.productDailyMarginsSince(since90),
     ])
   const p2pHistory = p2pHistoryWindows.map(p2pHistoryPointFromTrackingWindow)
+  const productWeeklyMargins = rollUpWeeklyByProduct(productDailyMargins)
 
   let sevenDaysEgpValue = 0
   let thirtyDaysEgpValue = 0
@@ -735,6 +738,7 @@ export async function readDashboard(c: Container): Promise<AdminDashboardDto> {
       revenue: { sevenDaysValue: s7.revenueUsdValue, thirtyDaysValue: s30.revenueUsdValue },
       series,
     },
+    productWeeklyMargins,
   }
 }
 

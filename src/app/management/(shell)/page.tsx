@@ -7,6 +7,7 @@ import { adminGet } from "@/frontend/admin"
 import type { AdminDashboardDto } from "@/api/contracts"
 import DashboardTrend from "./dashboard-trend"
 import { CoinIndexCapModal } from "./coin-index-cap-modal"
+import ProductWeeklyMargins from "./product-weekly-margins"
 import { formatIndex, formatMinor, formatUsdtMilli } from "@/frontend/format"
 import BridgeBar from "@/frontend/viz/bridge-bar"
 import P2pPriceStrip from "@/frontend/viz/p2p-price-strip"
@@ -197,6 +198,10 @@ export default async function AdminPage() {
         clientProjections={data.clientProjections}
         currentP2pValue={data.p2p?.egpPerUsdtValue ?? null}
       />
+
+      <section className="section" aria-label="هوامش المنتجات الأسبوعية">
+        <ProductWeeklyMargins rows={data.productWeeklyMargins} />
+      </section>
     </main>
   )
 }

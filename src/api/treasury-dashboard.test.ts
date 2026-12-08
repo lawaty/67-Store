@@ -47,7 +47,7 @@ function fakeContainer(overrides: Partial<Container> = {}): Container {
       listRecent: async () => [],
     },
     deposits: { append: async () => {}, list: async () => [], listByClient: async () => [], listRecent: async () => [], listSince: async () => [], coinWacEgpValue: async () => 0 },
-    orderReport: { summarySince: async () => ({ deliveredCount: 0, revenueUsdValue: 0, marginUsdValue: 0 }), dailySeriesSince: async () => [], wacSeriesSince: async () => [] },
+    orderReport: { summarySince: async () => ({ deliveredCount: 0, revenueUsdValue: 0, marginUsdValue: 0 }), dailySeriesSince: async () => [], wacSeriesSince: async () => [], clientSummarySince: async () => [], productDailyMarginsSince: async () => [] },
     alerts: { append: async () => ({ id: "a", kind: "k", message: "m", createdAt: now }), listRecent: async () => [] },
     p2pRate: { read: async () => null },
     productReserves: { totalBalance: async () => 0 } as any,

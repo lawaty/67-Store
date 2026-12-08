@@ -200,6 +200,7 @@ function fakeContainer(overrides: Partial<Container> = {}): Container {
       dailySeriesSince: async () => [],
       wacSeriesSince: async () => [],
       clientSummarySince: async () => [],
+      productDailyMarginsSince: async () => [],
     },
     alerts: { append: async () => ({ id: "a", kind: "k", message: "m", createdAt: now }), listRecent: async () => [] },
     p2pRate: { read: async () => null },
@@ -1850,6 +1851,7 @@ describe("readDashboard", () => {
         dailySeriesSince: async () => [],
         wacSeriesSince: async () => [{ day: "2024-06-01", wacEgpValue: 5000 }],
         clientSummarySince: async () => [],
+        productDailyMarginsSince: async () => [],
       },
     })
     const dashboard = await readDashboard(container)
@@ -1881,6 +1883,7 @@ describe("readDashboard", () => {
         dailySeriesSince: async () => [],
         wacSeriesSince: async () => [],
         clientSummarySince: async () => [],
+        productDailyMarginsSince: async () => [],
       },
     })
     const dashboard = await readDashboard(container)
@@ -1902,6 +1905,47 @@ describe("readDashboard", () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it("returns productWeeklyMargins rolled up from daily margins in the same window", async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2024-06-30T12:00:00.000Z"))
+    try {
+      const productDailyMarginsSince = vi.fn(async () => [
+        { productId: "p1", day: "2024-06-03", marginUsdValue: 100 }, // Mon
+        { productId: "p1", day: "2024-06-05", marginUsdValue: 50 },  // Wed same week
+        { productId: "p2", day: "2024-06-04", marginUsdValue: 25 },  // Tue same week
+        { productId: "p1", day: "2024-06-10", marginUsdValue: 70 },  // next week Mon
+      ])
+      const container = fakeContainer({
+        orderReport: {
+          summarySince: async () => ({ deliveredCount: 0, revenueUsdValue: 0, marginUsdValue: 0 }),
+          dailySeriesSince: async () => [],
+          wacSeriesSince: async () => [],
+          clientSummarySince: async () => [],
+          productDailyMarginsSince,
+        },
+      })
+      const dashboard = await readDashboard(container)
+
+      expect(productDailyMarginsSince).toHaveBeenCalledWith("2024-04-02T12:00:00.000Z")
+      expect(dashboard.productWeeklyMargins).toEqual([
+        { productId: "p1", weekStart: "2024-06-03", marginUsdValue: 150 },
+        { productId: "p2", weekStart: "2024-06-03", marginUsdValue: 25 },
+        { productId: "p1", weekStart: "2024-06-10", marginUsdValue: 70 },
+      ])
+      // existing fields unchanged
+      expect(dashboard.summary.series).toHaveLength(90)
+      expect(dashboard.summary.tradingMargin).toEqual({ sevenDaysValue: 0, thirtyDaysValue: 0 })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("returns empty productWeeklyMargins when there are no daily margins", async () => {
+    const container = fakeContainer()
+    const dashboard = await readDashboard(container)
+    expect(dashboard.productWeeklyMargins).toEqual([])
   })
 
   it("computes projections with known sums", async () => {
