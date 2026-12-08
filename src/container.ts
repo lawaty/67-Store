@@ -37,6 +37,7 @@ import { createPrismaWebhookEventRepository } from "./infrastructure/prisma/webh
 import { createPrismaSettingsRepository } from "./infrastructure/prisma/settings-repository"
 
 import { createPrismaGamingProfileRepository } from "./infrastructure/prisma/gaming-profile-repository"
+import { createPrismaSocialProfileRepository } from "./infrastructure/prisma/social-profile-repository"
 import { createPrismaWalletRepository } from "./infrastructure/prisma/wallet-repository"
 import { createPrismaDepositRepository } from "./infrastructure/prisma/deposit-repository"
 import { createPrismaCartRepository } from "./infrastructure/prisma/cart-repository"
@@ -130,6 +131,7 @@ export type Container = {
   readonly productReserves: ProductReserveRepository
   readonly productActivity: ProductActivityRepository
   readonly gamingProfiles: GamingProfileRepository
+  readonly socialProfileRepository: ReturnType<typeof createPrismaSocialProfileRepository>
   readonly carts: CartRepository
   readonly checkouts: CheckoutRepository
   readonly mergeGuestCart: ReturnType<typeof createMergeGuestCart>
@@ -203,6 +205,7 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
   const productReserves = createPrismaProductReserveRepository(db)
   const productActivity = createPrismaProductActivityRepository(db)
   const gamingProfiles = createPrismaGamingProfileRepository(db)
+  const socialProfileRepository = createPrismaSocialProfileRepository(db)
   const carts = createPrismaCartRepository(db)
   const checkouts = createPrismaCheckoutRepository(db)
   const mergeGuestCart = createMergeGuestCart({ carts })
@@ -538,6 +541,7 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
     productReserves,
     productActivity,
     gamingProfiles,
+    socialProfileRepository,
     carts,
     checkouts,
     mergeGuestCart,
