@@ -33,8 +33,12 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         </div>
         <div>
           <h3 className="footer-title">{t(locale, "footer.shop")}</h3>
-          <Link className="footer-link" href="/">{t(locale, "home.title")}</Link>
+          <Link className="footer-link" href="/top-up">{t(locale, "home.title")}</Link>
           <Link className="footer-link" href="/products">{t(locale, "home.catalogueTitle")}</Link>
+        </div>
+        <div>
+          <h3 className="footer-title">{t(locale, "nav.community")}</h3>
+          <Link className="footer-link" href="/">{t(locale, "nav.community")}</Link>
         </div>
         <div>
           <h3 className="footer-title">{t(locale, "footer.account")}</h3>

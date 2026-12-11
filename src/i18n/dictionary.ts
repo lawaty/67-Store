@@ -10,6 +10,7 @@ import { ar as accountAr, en as accountEn } from "./messages/account"
 import { ar as cartAr, en as cartEn } from "./messages/cart"
 import { ar as managementAr, en as managementEn } from "./messages/management"
 import { ar as legalAr, en as legalEn } from "./messages/legal"
+import { ar as coachingAr, en as coachingEn } from "./messages/coaching"
 import type { Locale } from "./locale"
 
 const ar = {
@@ -22,6 +23,7 @@ const ar = {
   ...cartAr,
   ...managementAr,
   ...legalAr,
+  ...coachingAr,
 } as const
 
 const en: Record<keyof typeof ar, string> = {
@@ -34,6 +36,7 @@ const en: Record<keyof typeof ar, string> = {
   ...cartEn,
   ...managementEn,
   ...legalEn,
+  ...coachingEn,
 }
 
 export const dictionaries = { ar, en } as const

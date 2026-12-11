@@ -38,8 +38,35 @@ describe("storefront chrome legal links", () => {
     ])
   })
 
-  it("renders a header contact link to /contact", () => {
+  it("renders shop links to top-up and products and a community link", () => {
+    render(<SiteFooter locale="en" />)
+
+    const shopHeading = screen.getByRole("heading", { level: 3, name: "Shop" })
+    const shopColumn = shopHeading.parentElement
+    expect(shopColumn).not.toBeNull()
+
+    const shopLinks = within(shopColumn!).getAllByRole("link")
+    expect(shopLinks.map((link) => link.getAttribute("href"))).toEqual([
+      "/top-up",
+      "/products",
+    ])
+
+    const communityHeading = screen.getByRole("heading", { level: 3, name: "Community" })
+    const communityColumn = communityHeading.parentElement
+    expect(communityColumn).not.toBeNull()
+    const communityLinks = within(communityColumn!).getAllByRole("link")
+    expect(communityLinks.map((link) => link.getAttribute("href"))).toEqual(["/"])
+    expect(communityLinks[0]?.textContent).toContain("Community")
+  })
+
+  it("renders header primary links: Community /, Store /top-up, Contact /contact", () => {
     render(<SiteHeader locale="en" method="custom" />)
+
+    const communityLinks = screen.getAllByRole("link", { name: /Community/i })
+    expect(communityLinks.some((link) => link.getAttribute("href") === "/")).toBe(true)
+
+    const storeLinks = screen.getAllByRole("link", { name: /Store/i })
+    expect(storeLinks.some((link) => link.getAttribute("href") === "/top-up")).toBe(true)
 
     const contactLinks = screen.getAllByRole("link", { name: /Contact us/i })
     expect(contactLinks.some((link) => link.getAttribute("href") === "/contact")).toBe(true)

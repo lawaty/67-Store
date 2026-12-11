@@ -16,7 +16,7 @@ describe("legal", () => {
   })
 
   it("LEGAL_FACTS core fields are correct", () => {
-    const expectedDomain = process.env.NEXT_PUBLIC_BRAND_DOMAIN || "moba-4fun.drolez-apps.cloud"
+    const expectedDomain = process.env.NEXT_PUBLIC_BRAND_DOMAIN || "m4f.drolez-apps.cloud"
     expect(LEGAL_FACTS.supportEmail.startsWith("support@")).toBe(true)
     expect(LEGAL_FACTS.supportEmail).toBe(`support@${expectedDomain}`)
     expect(LEGAL_FACTS.country).toBe("Egypt")

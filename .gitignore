@@ -19,6 +19,10 @@ gate-enabled
 fake-payments
 fake-fulfilment
 coin-purchases-enabled
+
+# MkDocs build output
+site/
+public/docs/
 tmp/
 .DS_Store
 Thumbs.db

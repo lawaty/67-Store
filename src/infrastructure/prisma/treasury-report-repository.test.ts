@@ -127,9 +127,9 @@ describe("createPrismaTreasuryReportRepository profit reporting", () => {
 describe("createPrismaTreasuryReportRepository.productDailyMarginsSince", () => {
   it("maps rows to per-product daily margins and uses the delivered-since filter", async () => {
     const q = vi.fn().mockResolvedValueOnce([
-      { productId: "p1", day: "2026-01-02", marginUsdValue: 120 },
-      { productId: "p2", day: "2026-01-02", marginUsdValue: 80 },
-      { productId: "p1", day: "2026-01-03", marginUsdValue: 50 },
+      { productId: "p1", productName: "UC 60", day: "2026-01-02", marginUsdValue: 120 },
+      { productId: "p2", productName: "UC 120", day: "2026-01-02", marginUsdValue: 80 },
+      { productId: "p1", productName: "UC 60", day: "2026-01-03", marginUsdValue: 50 },
     ])
     const db = { $queryRawUnsafe: q } as unknown as PrismaClient
     const repo = createPrismaTreasuryReportRepository(db)
@@ -137,19 +137,21 @@ describe("createPrismaTreasuryReportRepository.productDailyMarginsSince", () => 
     const res = await repo.productDailyMarginsSince("2026-01-01T00:00:00.000Z")
 
     expect(res).toEqual([
-      { productId: "p1", day: "2026-01-02", marginUsdValue: 120 },
-      { productId: "p2", day: "2026-01-02", marginUsdValue: 80 },
-      { productId: "p1", day: "2026-01-03", marginUsdValue: 50 },
+      { productId: "p1", productName: "UC 60", day: "2026-01-02", marginUsdValue: 120 },
+      { productId: "p2", productName: "UC 120", day: "2026-01-02", marginUsdValue: 80 },
+      { productId: "p1", productName: "UC 60", day: "2026-01-03", marginUsdValue: 50 },
     ])
     const sql = String(q.mock.calls[0][0])
     expect(sql).toContain("FROM `Order`")
+    expect(sql).toContain("JOIN Product p ON p.id = o.productId")
     expect(sql).toContain("status = 'DELIVERED'")
     expect(sql).toContain("createdAt >= ?")
-    expect(sql).toContain("productId")
-    expect(sql).toContain("DATE_FORMAT(createdAt, '%Y-%m-%d') AS day")
-    expect(sql).toContain("COALESCE(SUM(COALESCE(profitShareValue, tradingMarginValue, 0)), 0) AS marginUsdValue")
-    expect(sql).toContain("GROUP BY productId, day")
-    expect(sql).toContain("ORDER BY day, productId")
+    expect(sql).toContain("o.productId")
+    expect(sql).toContain("p.name AS productName")
+    expect(sql).toContain("DATE_FORMAT(o.createdAt, '%Y-%m-%d') AS day")
+    expect(sql).toContain("COALESCE(SUM(COALESCE(o.profitShareValue, o.tradingMarginValue, 0)), 0) AS marginUsdValue")
+    expect(sql).toContain("GROUP BY o.productId, p.name, day")
+    expect(sql).toContain("ORDER BY day, o.productId")
     expect(q.mock.calls[0][1]).toEqual(new Date("2026-01-01T00:00:00.000Z"))
   })
 
@@ -163,19 +165,19 @@ describe("createPrismaTreasuryReportRepository.productDailyMarginsSince", () => 
 
   it("coerces numeric values to safe integers", async () => {
     const q = vi.fn().mockResolvedValueOnce([
-      { productId: "p1", day: "2026-01-02", marginUsdValue: "120" },
+      { productId: "p1", productName: "UC 60", day: "2026-01-02", marginUsdValue: "120" },
     ])
     const db = { $queryRawUnsafe: q } as unknown as PrismaClient
     const repo = createPrismaTreasuryReportRepository(db)
 
     const res = await repo.productDailyMarginsSince("2026-01-01T00:00:00.000Z")
 
-    expect(res).toEqual([{ productId: "p1", day: "2026-01-02", marginUsdValue: 120 }])
+    expect(res).toEqual([{ productId: "p1", productName: "UC 60", day: "2026-01-02", marginUsdValue: 120 }])
   })
 
   it("rejects unsafe numeric values", async () => {
     const q = vi.fn().mockResolvedValueOnce([
-      { productId: "p1", day: "2026-01-02", marginUsdValue: 1.5 },
+      { productId: "p1", productName: "UC 60", day: "2026-01-02", marginUsdValue: 1.5 },
     ])
     const db = { $queryRawUnsafe: q } as unknown as PrismaClient
     const repo = createPrismaTreasuryReportRepository(db)
@@ -185,7 +187,7 @@ describe("createPrismaTreasuryReportRepository.productDailyMarginsSince", () => 
 
   it("rejects malformed day values", async () => {
     const q = vi.fn().mockResolvedValueOnce([
-      { productId: "p1", day: "bad", marginUsdValue: 10 },
+      { productId: "p1", productName: "UC 60", day: "bad", marginUsdValue: 10 },
     ])
     const db = { $queryRawUnsafe: q } as unknown as PrismaClient
     const repo = createPrismaTreasuryReportRepository(db)

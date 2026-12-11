@@ -15,6 +15,7 @@ export type ClientSummarySince = {
 
 export type ProductDailyMargin = {
   productId: string
+  productName: string
   day: string
   marginUsdValue: number
 }

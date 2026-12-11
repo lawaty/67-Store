@@ -38,6 +38,8 @@ import { createPrismaSettingsRepository } from "./infrastructure/prisma/settings
 
 import { createPrismaGamingProfileRepository } from "./infrastructure/prisma/gaming-profile-repository"
 import { createPrismaSocialProfileRepository } from "./infrastructure/prisma/social-profile-repository"
+import { createPrismaGraphRepository } from "./infrastructure/prisma/graph-repository"
+import { createPrismaNotificationRepository } from "./infrastructure/prisma/notification-repository"
 import { createPrismaWalletRepository } from "./infrastructure/prisma/wallet-repository"
 import { createPrismaDepositRepository } from "./infrastructure/prisma/deposit-repository"
 import { createPrismaCartRepository } from "./infrastructure/prisma/cart-repository"
@@ -49,6 +51,8 @@ import { createPrismaTreasuryReportRepository } from "./infrastructure/prisma/tr
 import { createPrismaProductReserveRepository } from "./infrastructure/prisma/product-reserve-repository"
 import { createPrismaProductActivityRepository } from "./infrastructure/prisma/product-activity-repository"
 import { createPrismaSellPriceRepository } from "./infrastructure/prisma/sell-price-repository"
+import { createPrismaContentRepository } from "./infrastructure/prisma/content-repository"
+import { createPrismaModerationRepository } from "./infrastructure/prisma/moderation-repository"
 import { CoinSupplyRepository } from "@/wallet"
 import {
   ConsumptionRepository,
@@ -81,6 +85,8 @@ import { createCatalogueSync } from "@/catalogue"
 import { CATALOGUE_GAMES, createCatalogueSample } from "@/catalogue"
 import { createPrismaTrackingRepository } from "./infrastructure/prisma/tracking-repository"
 import { createTrackingService, type TrackingService } from "@/tracking"
+import type { ContentRepository } from "@/content"
+import type { ModerationRepository } from "@/moderation"
 import { createCoinIndexer } from "@/treasury"
 import { createPriceCheck } from "@/catalogue"
 import type { PriceCheckResult } from "@/catalogue"
@@ -132,6 +138,10 @@ export type Container = {
   readonly productActivity: ProductActivityRepository
   readonly gamingProfiles: GamingProfileRepository
   readonly socialProfileRepository: ReturnType<typeof createPrismaSocialProfileRepository>
+  readonly graphRepository: ReturnType<typeof createPrismaGraphRepository>
+  readonly notificationRepository: ReturnType<typeof createPrismaNotificationRepository>
+  readonly contentRepository: ContentRepository
+  readonly moderationRepository: ModerationRepository
   readonly carts: CartRepository
   readonly checkouts: CheckoutRepository
   readonly mergeGuestCart: ReturnType<typeof createMergeGuestCart>
@@ -206,6 +216,10 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
   const productActivity = createPrismaProductActivityRepository(db)
   const gamingProfiles = createPrismaGamingProfileRepository(db)
   const socialProfileRepository = createPrismaSocialProfileRepository(db)
+  const graphRepository = createPrismaGraphRepository(db)
+  const notificationRepository = createPrismaNotificationRepository(db)
+  const contentRepository = createPrismaContentRepository(db)
+  const moderationRepository = createPrismaModerationRepository(db)
   const carts = createPrismaCartRepository(db)
   const checkouts = createPrismaCheckoutRepository(db)
   const mergeGuestCart = createMergeGuestCart({ carts })
@@ -542,6 +556,10 @@ export function createContainer(env: Env, db: PrismaClient, clock: () => string 
     productActivity,
     gamingProfiles,
     socialProfileRepository,
+    graphRepository,
+    notificationRepository,
+    contentRepository,
+    moderationRepository,
     carts,
     checkouts,
     mergeGuestCart,

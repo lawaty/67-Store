@@ -3,6 +3,8 @@
  */
 import { brand } from "@/shared/brand"
 export const ar = {
+  "topup.metaTitle": "شحن موبايل ليجندز | 4FuN",
+  "topup.metaDescription": "اشحن دايموندز وباقات موبايل ليجندز على 4FuN. اختار الباقة، أدخل بيانات اللاعب، وادفع بأمان مع تسليم رقمي سريع.",
   "topup.title": "موبايل ليجندز: بانج بانج",
   "topup.lede": "اختار طريقة الدفع واكتب بيانات اللاعب، هنتأكد منها ونوريك اسم اللاعب جوه اللعبة قبل ما تدفع. إحنا بنبيع منتجات رقمية للألعاب، والمنتج بيوصل على معرّف اللاعب اللي تدخله. عملات المتجر رصيد مدفوع مقدمًا للشراء داخل 4FuN فقط، وغير قابلة للسحب أو التحويل، والطلبات المدفوعة بالعملات تُسترد على شكل عملات متجر.",
   "topup.methodAria": "طريقة الدفع",
@@ -57,6 +59,8 @@ export const ar = {
 } as const
 
 export const en: Record<keyof typeof ar, string> = {
+  "topup.metaTitle": "Mobile Legends top-up | 4FuN",
+  "topup.metaDescription": "Top up Mobile Legends diamonds and bundles on 4FuN. Choose a pack, enter your player details, and pay securely with fast digital delivery.",
   "topup.title": "Mobile Legends: Bang Bang",
   "topup.lede": "Choose a payment method and enter your player details. We'll verify them and show your in-game name before payment. We sell digital game products, delivered to the player ID you enter. Store coins are prepaid credit usable only on 4FuN, non-withdrawable and non-transferable, and orders paid with store coins are refunded as store coins.",
   "topup.methodAria": "Payment method",

@@ -2,18 +2,17 @@ import { formatMinor } from "@/frontend/format"
 
 export type ProductWeeklyMarginRow = {
   readonly productId: string
+  readonly productName: string
   readonly weekStart: string
   readonly marginUsdValue: number
 }
 
 export type ProductWeeklyMarginsProps = {
   readonly rows: readonly ProductWeeklyMarginRow[]
-  readonly productNameById?: Readonly<Record<string, string>>
 }
 
 export default function ProductWeeklyMargins({
   rows,
-  productNameById,
 }: ProductWeeklyMarginsProps) {
   return (
     <article className="card">
@@ -36,12 +35,14 @@ export default function ProductWeeklyMargins({
               </thead>
               <tbody>
                 {rows.map((row) => {
-                  const productName = productNameById?.[row.productId]
+                  const label = row.productName.trim().length > 0 ? row.productName : row.productId
                   return (
                     <tr key={`${row.productId}:${row.weekStart}`}>
                       <td className="text-start">
-                        {productName ?? (
+                        {label === row.productId ? (
                           <span className="num" dir="ltr">{row.productId}</span>
+                        ) : (
+                          label
                         )}
                       </td>
                       <td className="text-start">

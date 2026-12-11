@@ -18,6 +18,21 @@ export default {
         sky: { DEFAULT: "hsl(var(--sky) / <alpha-value>)", strong: "hsl(var(--sky-strong) / <alpha-value>)" },
         danger: "hsl(var(--danger) / <alpha-value>)",
         "on-ember": "hsl(var(--on-ember) / <alpha-value>)",
+        /* prototype — remove with /prototype */
+        proto: {
+          bg: "hsl(var(--proto-bg) / <alpha-value>)",
+          surface: "hsl(var(--proto-surface) / <alpha-value>)",
+          raised: "hsl(var(--proto-raised) / <alpha-value>)",
+          line: "hsl(var(--proto-line) / <alpha-value>)",
+          ink: "hsl(var(--proto-ink) / <alpha-value>)",
+          muted: "hsl(var(--proto-muted) / <alpha-value>)",
+          gold: "hsl(var(--proto-gold) / <alpha-value>)",
+          blue: "hsl(var(--proto-blue) / <alpha-value>)",
+          cyan: "hsl(var(--proto-cyan) / <alpha-value>)",
+          fire: "hsl(var(--proto-fire) / <alpha-value>)",
+          danger: "hsl(var(--proto-danger) / <alpha-value>)",
+          down: "hsl(var(--proto-down) / <alpha-value>)",
+        },
       },
       fontFamily: {
         sans: ['"Cairo Variable"', '"Noto Sans Arabic Variable"', "Tahoma", "ui-sans-serif", "system-ui", "sans-serif"],

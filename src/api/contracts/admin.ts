@@ -463,7 +463,7 @@ export type AdminDashboardDto = {
     readonly revenue: { readonly sevenDaysValue: number; readonly thirtyDaysValue: number }
     readonly series: readonly { readonly day: string; readonly ordersCount: number; readonly revenueUsdValue: number; readonly marginUsdValue: number; readonly coinsSold: number }[]
   }
-  readonly productWeeklyMargins: readonly { readonly productId: string; readonly weekStart: string; readonly marginUsdValue: number }[]
+  readonly productWeeklyMargins: readonly { readonly productId: string; readonly productName: string; readonly weekStart: string; readonly marginUsdValue: number }[]
 }
 
 export type AdminAchievementType = "TOTAL_ORDERS" | "ORDERS_PER_MONTH" | "ORDERS_PER_WEEK"

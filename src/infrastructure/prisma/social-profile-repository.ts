@@ -94,5 +94,25 @@ export function createPrismaSocialProfileRepository(db: PrismaClient): SocialPro
         throw error
       }
     },
+
+    async update(clientId, patch) {
+      try {
+        const row = await db.socialProfile.update({
+          where: { clientId },
+          data: {
+            ...(patch.displayName !== undefined ? { displayName: patch.displayName } : {}),
+            ...(patch.bio !== undefined ? { bio: patch.bio } : {}),
+            ...(patch.avatarUrl !== undefined ? { avatarUrl: patch.avatarUrl } : {}),
+            ...(patch.interests !== undefined ? { interests: [...patch.interests] } : {}),
+          },
+        })
+        return toSocialProfile(row)
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+          return null
+        }
+        throw error
+      }
+    },
   }
 }

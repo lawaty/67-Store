@@ -18,7 +18,8 @@ import { CartCount } from "@/app/(storefront)/cart-count"
 import { UserMenu } from "@/app/(storefront)/user-menu"
 
 const links = [
-  { href: "/", key: "nav.home", icon: "home" },
+  { href: "/", key: "nav.community", icon: "home" },
+  { href: "/top-up", key: "nav.store", icon: "coins" },
   { href: LEGAL_ROUTES.contact, key: "legal.header.contact", icon: "help" },
 ] as const
 

@@ -1,11 +1,15 @@
-# AGENTS.md — 4FuN
+# AGENTS.md — Moba 4FuN (M4F)
 
 Project rules for agents working in this repository. They sit on top of the
 global rules in `~/.config/opencode/AGENTS.md` (subagent policy, context map
 check) and do not repeat them. Where the two disagree, the stricter rule wins.
 
-4FuN is a social platform for Mobile Legends: Bang Bang players — real game identities, player community, and verified expert coaching — where the top-up shop is one section, not the product. The method is TDD and DDD, defined in
-`docs/00-method/`; this file does not restate it.
+Moba 4FuN (M4F) is a community for Mobile Legends: Bang Bang players — real
+game identities, profiles, a follow graph, posts and a personalized feed,
+notifications, moderation, player verification, and the M4F team's standard
+guides, with the top-up store and AI tools as subsystems under the community.
+The method is TDD and DDD, defined in `docs/operations/development.md`; this file does
+not restate it.
 
 ## Commit review
 
@@ -46,9 +50,9 @@ check) and do not repeat them. Where the two disagree, the stricter rule wins.
 - **One home per fact.** State a decision once, in the page that binds it, and
   link to it. Cross-references point at the owning page instead of quoting it.
   Never update a duplicate — delete the copy and point at the home.
-- **The canonical page list is `docs/README.md`.** Do not re-list the tree
-  anywhere else. **Terms are defined once in
-  `docs/01-domain/03-glossary.md`** and carry that meaning in code, docs and
+- **The canonical page list is the `nav` in `mkdocs.yml`.** Do not re-list the
+  tree anywhere else. **Terms are defined once in
+  `docs/domain/glossary.md`** and carry that meaning in code, docs and
   conversation.
 - **Stay inside the page's scope.** A spec documents its deliverable, not the
   deployment; an architecture page documents the system's boundary, not every
@@ -71,7 +75,7 @@ check) and do not repeat them. Where the two disagree, the stricter rule wins.
   then disagree. The fact belongs to the unit whose behaviour it changes; every
   caller asks that unit.
 - **Reseller data models never leak into the core domain.** They are translated
-  at the boundary (see `docs/00-method/02-ddd.md`).
+  at the boundary (see `docs/operations/development.md`).
 
 ## Resources and tests
 

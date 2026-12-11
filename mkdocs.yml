@@ -1,0 +1,72 @@
+site_name: M4F Product Documentation
+site_url: https://m4f.drolez-apps.cloud/docs/
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - search.suggest
+    - content.code.copy
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra_css:
+  - stylesheets/diagram-zoom.css
+  - stylesheets/headings.css
+
+extra_javascript:
+  - https://unpkg.com/mermaid@11/dist/mermaid.min.js
+  - javascripts/mermaid-config.js
+  - javascripts/diagram-zoom.js
+
+nav:
+  - Home: index.md
+  - Product:
+      - Overview: product/overview.md
+  - Domain:
+      - Domain map: domain/overview.md
+      - Glossary: domain/glossary.md
+      - Contexts:
+          - Identity: domain/contexts/identity.md
+          - Community: domain/contexts/community.md
+          - Reputation and benefits: domain/contexts/reputation-and-benefits.md
+          - Moderation: domain/contexts/moderation.md
+          - Coaching: domain/contexts/coaching.md
+          - Store: domain/contexts/store.md
+          - AI tools: domain/contexts/ai-tools.md
+  - Specifications:
+      - Journeys: specifications/journeys.md
+      - Features:
+          - Community: specifications/features/community.md
+          - Store: specifications/features/store.md
+          - Surfaces: specifications/features/surfaces.md
+      - Quality requirements: specifications/quality-requirements.md
+  - Architecture:
+      - Overview: architecture/overview.md
+      - Diagrams: architecture/diagrams.md
+      - Decisions: architecture/decisions.md
+      - Data and persistence: architecture/data-and-persistence.md
+      - Security: architecture/security.md
+      - Integrations: architecture/integrations.md
+  - Delivery & Operations:
+      - Development: operations/development.md
+      - Deployment: operations/deployment.md
+      - Runbook: operations/runbook.md
+      - Legal and consent: operations/legal-and-consent.md

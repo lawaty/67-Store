@@ -9,8 +9,9 @@ import { ar as accountAr } from "./messages/account"
 import { ar as cartAr } from "./messages/cart"
 import { ar as managementAr } from "./messages/management"
 import { ar as legalAr } from "./messages/legal"
+import { ar as coachingAr } from "./messages/coaching"
 
-const allAr = { ...ar, ...homeAr, ...topupAr, ...orderAr, ...receiptAr, ...accountAr, ...cartAr, ...managementAr, ...legalAr }
+const allAr = { ...ar, ...homeAr, ...topupAr, ...orderAr, ...receiptAr, ...accountAr, ...cartAr, ...managementAr, ...legalAr, ...coachingAr }
 
 describe("i18n dictionaries", () => {
   it("have exactly the same key set for ar and en", () => {

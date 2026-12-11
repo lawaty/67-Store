@@ -7,18 +7,18 @@ import ProductWeeklyMargins from "./product-weekly-margins"
 afterEach(() => cleanup())
 
 describe("ProductWeeklyMargins", () => {
-  it("renders rows with product, week start, and formatted margin", () => {
+  it("renders rows with product name, week start, and formatted margin", () => {
     const { container } = render(
       <ProductWeeklyMargins
         rows={[
-          { productId: "prod-1", weekStart: "2026-12-01", marginUsdValue: 12500 },
-          { productId: "prod-2", weekStart: "2026-12-08", marginUsdValue: -3500 },
+          { productId: "prod-1", productName: "UC 60", weekStart: "2026-12-01", marginUsdValue: 12500 },
+          { productId: "prod-2", productName: "UC 120", weekStart: "2026-12-08", marginUsdValue: -3500 },
         ]}
       />,
     )
 
-    expect(container.textContent).toContain("prod-1")
-    expect(container.textContent).toContain("prod-2")
+    expect(container.textContent).toContain("UC 60")
+    expect(container.textContent).toContain("UC 120")
     expect(container.textContent).toContain("2026-12-01")
     expect(container.textContent).toContain("2026-12-08")
     // 12500 milli-USD = $12.50, -3500 milli-USD = $-3.50
@@ -34,15 +34,13 @@ describe("ProductWeeklyMargins", () => {
     expect(container.querySelector("table")).toBeNull()
   })
 
-  it("shows product name when a name map is provided, otherwise productId", () => {
+  it("falls back to productId only when productName is empty", () => {
     const { container } = render(
       <ProductWeeklyMargins
-        rows={[{ productId: "prod-1", weekStart: "2026-12-01", marginUsdValue: 1000 }]}
-        productNameById={{ "prod-1": "UC 60" }}
+        rows={[{ productId: "prod-1", productName: "", weekStart: "2026-12-01", marginUsdValue: 1000 }]}
       />,
     )
 
-    expect(container.textContent).toContain("UC 60")
-    expect(container.textContent).not.toContain("prod-1")
+    expect(container.textContent).toContain("prod-1")
   })
 })

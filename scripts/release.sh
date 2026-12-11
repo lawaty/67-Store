@@ -11,21 +11,15 @@ CHECK_ONLY="${CHECK_ONLY:-0}"
 
 BUILD_SRC=""
 
-notify() {
-  if [ -f /etc/moba-4fun/ops.env ]; then
-    set -a
-    # shellcheck disable=SC1091
-    source /etc/moba-4fun/ops.env
-    set +a
+ops_log() {
+  local log=/var/log/moba-4fun-ops.log msg="${1:-}"
+  if [ ! -e "$log" ]; then
+    ( umask 027; : > "$log" ) 2>/dev/null || true
   fi
-  local msg="$1"
-  local payload
-  if [ -n "${ALERT_WEBHOOK:-}" ]; then
-    payload=$(python3 -c 'import json,sys; print(json.dumps({"content": sys.argv[1]}))' "$msg" || true)
-    if [ -n "$payload" ]; then
-      curl -sS -m 10 -H 'Content-Type: application/json' -d "$payload" "$ALERT_WEBHOOK" >/dev/null 2>&1 || true
-    fi
-  fi
+  chown root:root "$log" 2>/dev/null || true
+  chmod 0640 "$log" 2>/dev/null || true
+  printf '%s %s\n' "$(date -u +%FT%TZ)" "$msg" >> "$log" 2>/dev/null || true
+  return 0
 }
 
 cleanup_build_src() {
@@ -52,21 +46,21 @@ main() {
 
   echo "==> gate: tsc --noEmit"
   (cd "$APP_DIR" && npx tsc --noEmit) || {
-    notify "🚨 release blocked: tsc --noEmit failed"
+    ops_log "🚨 release blocked: tsc --noEmit failed"
     exit 1
   }
 
   if [ "$GATE_TESTS" = "1" ]; then
     echo "==> gate: vitest run"
     (cd "$APP_DIR" && npx vitest run) || {
-      notify "🚨 release blocked: vitest run failed"
+      ops_log "🚨 release blocked: vitest run failed"
       exit 1
     }
   fi
 
   echo "==> gate: prisma validate"
   (cd "$APP_DIR" && npx prisma validate) || {
-    notify "🚨 release blocked: prisma validate failed"
+    ops_log "🚨 release blocked: prisma validate failed"
     exit 1
   }
 
@@ -128,12 +122,12 @@ done
   echo "==> deploying from $BUILD_SRC"
   if SRC_DIR="$BUILD_SRC" APP_DIR="$APP_DIR" bash "$APP_DIR/scripts/deploy.sh"; then
     echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $DEPLOY_TAG success" >> "$LOG_FILE"
-    notify "✅ deployed $DEPLOY_TAG"
+    ops_log "✅ deployed $DEPLOY_TAG"
     cleanup_build_src
     BUILD_SRC=""
     exit 0
   else
-    notify "🚨 deploy FAILED for $DEPLOY_TAG"
+    ops_log "🚨 deploy FAILED for $DEPLOY_TAG"
     echo "deploy failed for $DEPLOY_TAG (tag kept). BUILD_SRC cleaned by trap." >&2
     exit 1
   fi

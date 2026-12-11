@@ -95,21 +95,25 @@ export function createPrismaTreasuryReportRepository(db: PrismaClient): Treasury
     },
     productDailyMarginsSince: async (since: string): Promise<readonly ProductDailyMargin[]> => {
       try {
-        const query = `SELECT productId, DATE_FORMAT(createdAt, '%Y-%m-%d') AS day, COALESCE(SUM(COALESCE(profitShareValue, tradingMarginValue, 0)), 0) AS marginUsdValue FROM \`${orderTableName}\` WHERE status = 'DELIVERED' AND createdAt >= ? GROUP BY productId, day ORDER BY day, productId`
+        const query = `SELECT o.productId, p.name AS productName, DATE_FORMAT(o.createdAt, '%Y-%m-%d') AS day, COALESCE(SUM(COALESCE(o.profitShareValue, o.tradingMarginValue, 0)), 0) AS marginUsdValue FROM \`${orderTableName}\` o JOIN Product p ON p.id = o.productId WHERE o.status = 'DELIVERED' AND o.createdAt >= ? GROUP BY o.productId, p.name, day ORDER BY day, o.productId`
         const rows = await db.$queryRawUnsafe(query, new Date(since)) as Array<any>
         const result: ProductDailyMargin[] = []
         for (let i = 0; i < rows.length; i++) {
           const r = rows[i]
           const productId = String(r.productId)
+          const productName = String(r.productName)
           const day = String(r.day)
           const marginUsdValue = Number(r.marginUsdValue)
+          if (productName.length === 0) {
+            throw new RangeError()
+          }
           if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
             throw new RangeError()
           }
           if (!Number.isSafeInteger(marginUsdValue) || marginUsdValue < 0) {
             throw new RangeError()
           }
-          result.push(Object.freeze({ productId, day, marginUsdValue }))
+          result.push(Object.freeze({ productId, productName, day, marginUsdValue }))
         }
         return result
       } catch (e) {

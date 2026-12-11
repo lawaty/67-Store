@@ -47,7 +47,13 @@ type IconName =
   | "check-circle"
   | "chart"
   | "star"
- 
+  | "bell"
+  | "flag"
+  | "gamepad"
+  | "heart"
+  | "image"
+  | "moreHorizontal"
+
 const paths: Record<IconName, string> = {
   gem: "M6 3h12l3 6-9 12L3 9l3-6Zm0 0 9 18M6 3l-3 6h18l-3-6M9 9h6",
   bolt: "M13 2 4 14h6l-1 8 9-12h-6l1-8Z",
@@ -93,6 +99,12 @@ const paths: Record<IconName, string> = {
   "check-circle": "M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4l-10 10-3-3",
   chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   star: "M12 3.2 14.7 8.7 20.7 9.6 16.3 13.8 17.4 19.8 12 16.9 6.6 19.8 7.7 13.8 3.3 9.6 9.3 8.7Z",
+  bell: "M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0",
+  flag: "M4 4v16M4 8l6 4-6 4Z",
+  gamepad: "M18 12h-3a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1ZM6 12h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1ZM4 16a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1a1 1 0 0 1 1-1ZM20 16a1 1 0 0 0-1-1h-1a1 1 0 0 1-1 1v6a1 1 0 0 1 1 1h1a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1Z",
+  heart: "M20.4 4.4c-1-1-2.7-1-3.7 0l-1.6 1.6L12 8.3l-3.1-3.1-1.6-1.6c-1-1-2.7-1-3.7 0s-1 2.7 0 3.7l6.3 6.3c.2.2.5.3.8.3s.6-.1.8-.3l6.3-6.3c1-1 1-2.7 0-3.7Z",
+  image: "M3 3h18v18H3V3zM9 14l3-3 3 3 5-5M5 19a2 2 0 1 1 4 0 2 2 0 0 1-4 0",
+  moreHorizontal: "M12 12h.01M17 12h.01M7 12h.01",
 }
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {

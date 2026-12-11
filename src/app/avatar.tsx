@@ -14,14 +14,12 @@ export function Avatar({
   const sizeClass = {
     sm: "h-8 w-8 text-sm",
     md: "h-10 w-10 text-base",
-    lg: "h-14 w-14 text-xl",
-    xl: "h-24 w-24 text-3xl",
+    lg: "h-16 w-16 text-xl",    xl: "h-24 w-24 text-3xl",
   }[size]
   const iconSize = {
     sm: 16,
     md: 18,
-    lg: 24,
-    xl: 40,
+    lg: 32,    xl: 40,
   }[size]
 
   const option = findAvatar(avatar)

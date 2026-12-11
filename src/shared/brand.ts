@@ -11,7 +11,7 @@ export const brand = {
   help: process.env.NEXT_PUBLIC_BRAND_HELP || "4FuN Help",
   helpAr: process.env.NEXT_PUBLIC_BRAND_HELP_AR || "مساعدة فورفن",
   adminLabel: process.env.NEXT_PUBLIC_BRAND_ADMIN_LABEL || "إدارة 4FuN",
-  domain: process.env.NEXT_PUBLIC_BRAND_DOMAIN || "moba-4fun.drolez-apps.cloud",
+  domain: process.env.NEXT_PUBLIC_BRAND_DOMAIN || "m4f.drolez-apps.cloud",
   icon: process.env.NEXT_PUBLIC_BRAND_ICON || "/brand-4fun.svg",
   logo64: process.env.NEXT_PUBLIC_BRAND_LOGO_64 || "/logo-4fun.svg",
   logo128: process.env.NEXT_PUBLIC_BRAND_LOGO_128 || "/logo-4fun.svg",

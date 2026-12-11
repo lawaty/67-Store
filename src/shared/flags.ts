@@ -4,10 +4,6 @@
  */
 import { readRuntimeFlag } from "./runtime-flag"
 
-export function isSocialEnabled(envValue: boolean): boolean {
-  return readRuntimeFlag("social-enabled", envValue, "SOCIAL_ENABLED")
-}
-
 export function isIngestEnabled(envValue: boolean): boolean {
   return readRuntimeFlag("ingest-enabled", envValue, "INGEST_ENABLED")
 }

@@ -36,6 +36,20 @@ model Client {
   levelAchievements LevelAchievement[]
   walletFundings    WalletFunding[]
   achievements      ClientAchievement[]
+  following         Follow[]            @relation("FollowFollower")
+  followers         Follow[]            @relation("FollowFollowee")
+  blocksMade        Block[]             @relation("BlockBlocker")
+  blocksReceived    Block[]             @relation("BlockBlocked")
+  mutesMade         Mute[]              @relation("MuteMuter")
+  mutesReceived     Mute[]              @relation("MuteMuted")
+  posts             Post[]              @relation("ClientPosts")
+  comments          Comment[]           @relation("ClientComments")
+  reactions         Reaction[]          @relation("ClientReactions")
+  reportsMade       Report[]            @relation("ClientReports")
+  reportsReviewed   Report[]            @relation("ClientReviewedReports")
+  moderationActions ModerationAction[]   @relation("ClientModerationActions")
+  notifications     Notification[]      @relation("ClientNotifications")
+  actorNotifications Notification[]     @relation("ClientActorNotifications")
 }
 
 model GamingProfile {
@@ -60,6 +74,59 @@ enum SocialProfileStatus {
   HIDDEN
 }
 
+enum ContentStatus {
+  VISIBLE
+  HIDDEN
+  REMOVED
+}
+
+enum ReportTargetType {
+  POST
+  COMMENT
+  PROFILE
+}
+
+enum ReportReason {
+  HARASSMENT
+  HATE
+  SPAM
+  SEXUAL
+  VIOLENCE
+  SELF_HARM
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  DISMISSED
+  ACTIONED
+}
+
+enum ModerationActionType {
+  DISMISS
+  HIDE
+  REMOVE
+  RESTORE
+  SUSPEND
+  WARN
+}
+
+enum NotificationType {
+  NEW_FOLLOWER
+  COMMENT
+  REPLY
+  COURSE_ENQUIRY
+  ENQUIRY_ANSWERED
+}
+
+enum NotificationTargetType {
+  POST
+  COMMENT
+  PROFILE
+  COURSE
+  ENQUIRY
+}
+
 model SocialProfile {
   id          String              @id @default(uuid())
   clientId    String              @unique
@@ -72,6 +139,139 @@ model SocialProfile {
   status      SocialProfileStatus @default(VISIBLE)
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
+}
+
+model Follow {
+  id               String   @id @default(uuid())
+  followerClientId String
+  followeeClientId String
+  createdAt        DateTime @default(now())
+  follower         Client   @relation("FollowFollower", fields: [followerClientId], references: [id], onDelete: Cascade)
+  followee         Client   @relation("FollowFollowee", fields: [followeeClientId], references: [id], onDelete: Cascade)
+
+  @@unique([followerClientId, followeeClientId])
+  @@index([followeeClientId])
+}
+
+model Block {
+  id              String   @id @default(uuid())
+  blockerClientId String
+  blockedClientId String
+  createdAt       DateTime @default(now())
+  blocker         Client   @relation("BlockBlocker", fields: [blockerClientId], references: [id], onDelete: Cascade)
+  blocked         Client   @relation("BlockBlocked", fields: [blockedClientId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerClientId, blockedClientId])
+  @@index([blockedClientId])
+}
+
+model Mute {
+  id             String   @id @default(uuid())
+  muterClientId  String
+  mutedClientId  String
+  createdAt      DateTime @default(now())
+  muter          Client   @relation("MuteMuter", fields: [muterClientId], references: [id], onDelete: Cascade)
+  muted          Client   @relation("MuteMuted", fields: [mutedClientId], references: [id], onDelete: Cascade)
+
+  @@unique([muterClientId, mutedClientId])
+  @@index([mutedClientId])
+}
+
+model Post {
+  id             String        @id @default(uuid())
+  authorClientId String
+  body           String        @db.Text
+  mediaUrl       String?       @db.VarChar(512)
+  status         ContentStatus @default(VISIBLE)
+  createdAt      DateTime      @default(now())
+  editedAt       DateTime?
+  author         Client        @relation("ClientPosts", fields: [authorClientId], references: [id], onDelete: Cascade)
+  comments       Comment[]
+  reactions      Reaction[]
+
+  @@index([authorClientId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Comment {
+  id             String        @id @default(uuid())
+  postId         String
+  authorClientId String
+  body           String        @db.Text
+  status         ContentStatus @default(VISIBLE)
+  createdAt      DateTime      @default(now())
+  post           Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author         Client        @relation("ClientComments", fields: [authorClientId], references: [id], onDelete: Cascade)
+  reactions      Reaction[]
+
+  @@index([postId, createdAt])
+  @@index([authorClientId])
+}
+
+model Reaction {
+  id        String   @id @default(uuid())
+  clientId  String
+  postId    String?
+  commentId String?
+  kind      String   @default("like") @db.VarChar(16)
+  createdAt DateTime @default(now())
+  client    Client   @relation("ClientReactions", fields: [clientId], references: [id], onDelete: Cascade)
+  post      Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, postId, kind])
+  @@unique([clientId, commentId, kind])
+  @@index([postId])
+  @@index([commentId])
+}
+
+model Report {
+  id                 String           @id @default(uuid())
+  reporterClientId   String
+  targetType         ReportTargetType
+  targetId           String
+  reason             ReportReason
+  note               String?          @db.Text
+  status             ReportStatus     @default(OPEN)
+  reviewedByClientId String?
+  createdAt          DateTime         @default(now())
+  reviewedAt         DateTime?
+  reporter           Client           @relation("ClientReports", fields: [reporterClientId], references: [id], onDelete: Cascade)
+  reviewedBy         Client?          @relation("ClientReviewedReports", fields: [reviewedByClientId], references: [id], onDelete: SetNull)
+
+  @@unique([reporterClientId, targetType, targetId])
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+}
+
+model ModerationAction {
+  id            String               @id @default(uuid())
+  targetType    ReportTargetType
+  targetId      String
+  action        ModerationActionType
+  reason        String?              @db.Text
+  actorClientId String?
+  createdAt     DateTime             @default(now())
+  actor         Client?              @relation("ClientModerationActions", fields: [actorClientId], references: [id], onDelete: SetNull)
+
+  @@index([targetType, targetId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id                String                  @id @default(uuid())
+  recipientClientId String
+  type              NotificationType
+  actorClientId     String?
+  targetType        NotificationTargetType?
+  targetId          String?
+  readAt            DateTime?
+  createdAt         DateTime                @default(now())
+  recipient         Client                  @relation("ClientNotifications", fields: [recipientClientId], references: [id], onDelete: Cascade)
+  actor             Client?                 @relation("ClientActorNotifications", fields: [actorClientId], references: [id], onDelete: SetNull)
+
+  @@index([recipientClientId, createdAt])
+  @@index([recipientClientId, readAt])
 }
 
 model Wallet {

@@ -1912,10 +1912,10 @@ describe("readDashboard", () => {
     vi.setSystemTime(new Date("2024-06-30T12:00:00.000Z"))
     try {
       const productDailyMarginsSince = vi.fn(async () => [
-        { productId: "p1", day: "2024-06-03", marginUsdValue: 100 }, // Mon
-        { productId: "p1", day: "2024-06-05", marginUsdValue: 50 },  // Wed same week
-        { productId: "p2", day: "2024-06-04", marginUsdValue: 25 },  // Tue same week
-        { productId: "p1", day: "2024-06-10", marginUsdValue: 70 },  // next week Mon
+        { productId: "p1", productName: "Product 1", day: "2024-06-03", marginUsdValue: 100 }, // Mon
+        { productId: "p1", productName: "Product 1", day: "2024-06-05", marginUsdValue: 50 },  // Wed same week
+        { productId: "p2", productName: "Product 2", day: "2024-06-04", marginUsdValue: 25 },  // Tue same week
+        { productId: "p1", productName: "Product 1", day: "2024-06-10", marginUsdValue: 70 },  // next week Mon
       ])
       const container = fakeContainer({
         orderReport: {
@@ -1930,9 +1930,9 @@ describe("readDashboard", () => {
 
       expect(productDailyMarginsSince).toHaveBeenCalledWith("2024-04-02T12:00:00.000Z")
       expect(dashboard.productWeeklyMargins).toEqual([
-        { productId: "p1", weekStart: "2024-06-03", marginUsdValue: 150 },
-        { productId: "p2", weekStart: "2024-06-03", marginUsdValue: 25 },
-        { productId: "p1", weekStart: "2024-06-10", marginUsdValue: 70 },
+        { productId: "p1", productName: "Product 1", weekStart: "2024-06-03", marginUsdValue: 150 },
+        { productId: "p2", productName: "Product 2", weekStart: "2024-06-03", marginUsdValue: 25 },
+        { productId: "p1", productName: "Product 1", weekStart: "2024-06-10", marginUsdValue: 70 },
       ])
       // existing fields unchanged
       expect(dashboard.summary.series).toHaveLength(90)

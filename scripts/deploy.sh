@@ -107,6 +107,11 @@ if [ ! -d .next/server ] || [ ! -d .next/static ]; then
 fi
 echo "==> build ok: $(cat .next/BUILD_ID)"
 
+if [ -x /opt/mkdocs-venv/bin/mkdocs ] && [ -f "$STAGE/mkdocs.yml" ]; then
+  echo "==> building docs"
+  APP_DIR="$STAGE" OUT=/var/www/moba-4fun-docs bash "$STAGE/scripts/build-docs.sh" || echo "docs build failed (non-fatal)"
+fi
+
 if [ -d "$STAGE/prisma/migrations" ]; then
   echo "==> applying database migrations"
   ( cd "$STAGE" && npx prisma migrate deploy )

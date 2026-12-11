@@ -8,6 +8,7 @@ function makeDb() {
     socialProfile: {
       findUnique: vi.fn(),
       create: vi.fn(),
+      update: vi.fn(),
     },
   } as unknown as PrismaClient
 }
@@ -158,5 +159,62 @@ describe("createPrismaSocialProfileRepository.create", () => {
     await expect(
       repo.create({ clientId: "client-1", handle: "player_one", displayName: "Player One" }),
     ).rejects.toBe(error)
+  })
+})
+
+describe("createPrismaSocialProfileRepository.update", () => {
+  it("updates only provided fields and returns mapped row", async () => {
+    const db = makeDb()
+    const updated = { ...row, displayName: "New Name", bio: null }
+    ;(db.socialProfile.update as ReturnType<typeof vi.fn>).mockResolvedValue(updated)
+    const repo = createPrismaSocialProfileRepository(db)
+
+    const result = await repo.update("client-1", { displayName: "New Name", bio: null })
+
+    expect(db.socialProfile.update).toHaveBeenCalledWith({
+      where: { clientId: "client-1" },
+      data: { displayName: "New Name", bio: null },
+    })
+    expect(result).toEqual({
+      ...mapped,
+      displayName: "New Name",
+      bio: null,
+    })
+  })
+
+  it("updates interests as a copied array", async () => {
+    const db = makeDb()
+    const interests = ["a", "b"]
+    ;(db.socialProfile.update as ReturnType<typeof vi.fn>).mockResolvedValue({ ...row, interests })
+    const repo = createPrismaSocialProfileRepository(db)
+
+    await repo.update("client-1", { interests })
+
+    expect(db.socialProfile.update).toHaveBeenCalledWith({
+      where: { clientId: "client-1" },
+      data: { interests: ["a", "b"] },
+    })
+  })
+
+  it("maps P2025 to null", async () => {
+    const db = makeDb()
+    ;(db.socialProfile.update as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError("Record not found", {
+        code: "P2025",
+        clientVersion: "test",
+      }),
+    )
+    const repo = createPrismaSocialProfileRepository(db)
+
+    await expect(repo.update("missing", { displayName: "X" })).resolves.toBeNull()
+  })
+
+  it("rethrows other errors", async () => {
+    const db = makeDb()
+    const error = new Error("db down")
+    ;(db.socialProfile.update as ReturnType<typeof vi.fn>).mockRejectedValue(error)
+    const repo = createPrismaSocialProfileRepository(db)
+
+    await expect(repo.update("client-1", { displayName: "X" })).rejects.toBe(error)
   })
 })

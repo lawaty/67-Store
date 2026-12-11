@@ -2,10 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { isCostLedgerEnabled, isIngestEnabled, isSocialEnabled } from "./flags"
+import { isCostLedgerEnabled, isIngestEnabled } from "./flags"
 
 const CASES = [
-  { name: "isSocialEnabled", fn: isSocialEnabled, fileEnvKey: "SOCIAL_ENABLED" },
   { name: "isIngestEnabled", fn: isIngestEnabled, fileEnvKey: "INGEST_ENABLED" },
   { name: "isCostLedgerEnabled", fn: isCostLedgerEnabled, fileEnvKey: "COST_LEDGER_ENABLED" },
 ] as const

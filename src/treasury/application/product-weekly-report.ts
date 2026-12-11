@@ -8,6 +8,7 @@ export type { ProductDailyMargin }
 
 export type ProductWeeklyMargin = {
   productId: string
+  productName: string
   weekStart: string
   marginUsdValue: number
 }
@@ -39,8 +40,17 @@ export function rollUpWeeklyByProduct(
   points: ReadonlyArray<ProductDailyMargin>,
 ): ProductWeeklyMargin[] {
   const totals = new Map<string, ProductWeeklyMargin>()
+  const nameByProductId = new Map<string, string>()
 
   for (const point of points) {
+    const productName = String(point.productName)
+    const existingName = nameByProductId.get(point.productId)
+    if (existingName === undefined) {
+      nameByProductId.set(point.productId, productName)
+    } else if (existingName !== productName) {
+      throw new RangeError(`Conflicting productName for productId: ${point.productId}`)
+    }
+
     const dayDate = parseUtcDay(point.day)
     const weekStart = mondayOfWeekUtc(dayDate)
     const key = `${point.productId}\u0000${weekStart}`
@@ -48,12 +58,14 @@ export function rollUpWeeklyByProduct(
     if (existing) {
       totals.set(key, {
         productId: existing.productId,
+        productName: existing.productName,
         weekStart: existing.weekStart,
         marginUsdValue: existing.marginUsdValue + point.marginUsdValue,
       })
     } else {
       totals.set(key, {
         productId: point.productId,
+        productName,
         weekStart,
         marginUsdValue: point.marginUsdValue,
       })
